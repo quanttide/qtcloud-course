@@ -1,6 +1,10 @@
 # CHANGELOG
 
-## [Unreleased]
+## [0.1.0-beta.3] - 2026-12-02
+
+### Added
+
+- 课时 1（AI编程 · 照着做 Hello World）新增 26 秒竖版引导视频：课件页面顶部多一块播放器，课件 `assets/` 随 `sync-material.sh` 一并上站（竖版 1080×1920，可投屏，也可直接发到学员自己的账号）
 
 ### Changed
 
