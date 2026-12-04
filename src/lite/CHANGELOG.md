@@ -1,5 +1,17 @@
 # CHANGELOG
 
+## [Unreleased]
+
+### Added
+
+- 站内完整入口（hash 路由三页）：清单页 `#/` → 课程页 `#/courses/<slug>` → 课时页 `#/courses/<slug>/lessons/<课时>`；课时页内嵌课件正文，地址栏可分享、可直开
+- 课程数据补全课时：每门课挂 `lessons[]`（标题 + profile 课件路径），AI编程 5 课时（含第二章门店看板）、AI创意 2 课时，共 10 份课件随 `sync-material.sh` 上站——不再只有第一课时
+- `slug` 与 `coursePath()` / `lessonPath()` / `lessonSlug()`：路由地址的唯一来源，落位规则仍与 `sync-material.sh` 同一套
+
+### Changed
+
+- 取消引用学员端（qtclass）：删掉 `LITE_URL` 与「去上课 →」外链，课程卡改为「查看课程（N 课时）→」站内入口；课程页对课件还没上站的课给空态
+
 ## [0.1.0-beta.3] - 2026-12-02
 
 ### Added

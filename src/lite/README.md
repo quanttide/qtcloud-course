@@ -1,9 +1,10 @@
 # qtcloud-course-lite
 
-量潮课程云的**课程清单**——正在研发的那本清单，与学员端（qtclass-lite）分工：
+量潮课程云的**课程清单 + 完整入口**——全部课程与课时都在站内点得进去，不跳外部：
 
-- **这里**：全部课程，标上线状态，**带课件预览**——研发中的课也能点开看正文（路径 `courses/<目录>/lessons/<课时>.html`）
-- **学员端**：只放已上线的课，从这里点「去上课」进去
+- **清单页**（`#/`）：四段分级、上线状态，每张卡进课程页
+- **课程页**（`#/courses/<slug>`）：课程介绍 + 全部课时列表
+- **课时页**（`#/courses/<slug>/lessons/<课时>`）：内嵌课件正文（路径 `courses/<目录>/lessons/<课时>.html`），研发中的课也能点开看
 
 ## 分级
 
@@ -14,7 +15,7 @@
 | 领域课程 · 大三 | 在后 | 知识工作、大数据导论、数据工程、课程研发 |
 | 职业课程 · 大四 | 接轨社会 | 职业发展（前置，相当于论文写作教学）、生产实习（相当于毕业论文） |
 
-四段是先后关系：先把 AI 当顺手的工具，再打学科基础、进具体领域，最后接轨社会。上线一门，就把一门从「研发中」翻成「已上线」并挂学员端入口；没上线的先靠「预览课件」被看见。
+四段是先后关系：先把 AI 当顺手的工具，再打学科基础、进具体领域，最后接轨社会。上线一门，就把一门从「研发中」翻成「已上线」；没上线的课靠课程页与课时页被看见。
 
 ## 开发
 
@@ -24,16 +25,16 @@ npm test        # vitest
 npm run lint    # eslint
 npm run build   # tsc -b && vite build
 
-../../scripts/sync-material.sh   # 从 profile 仓搬课件进 public/courses（预览链接要用就先跑）
+../../scripts/sync-material.sh   # 从 profile 仓搬课件进 public/courses（课时页要用就先跑）
 ```
 
 ## 结构
 
 ```
 src/
-├── courses.ts     # 课程清单数据（分级、状态、学员端入口、课件 material 与 materialHref）
-├── App.tsx        # 分级展示 + 上线状态
-└── App.test.tsx   # 顺序、状态计数、入口断言
+├── courses.ts     # 课程清单数据（slug、分级、状态、课时 lessons、materialHref / coursePath / lessonPath）
+├── App.tsx        # hash 路由三页：清单 → 课程页 → 课时页
+└── App.test.tsx   # 顺序、状态计数、课程与课时链接断言
 ```
 
 ## 许可
