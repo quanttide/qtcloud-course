@@ -12,30 +12,32 @@ import {
 } from './courses'
 import './App.css'
 
-/** 站内路由：#/ 清单、#/courses/<slug> 课程页、#/courses/<slug>/lessons/<课时> 课时页（hash 路由，静态站直开可用） */
+/** 站内路由：/ 清单、/courses/<slug> 课程页、/lessons/<课程>/<课时> 课时页（路径路由，不带 #；OSS error_document 兼底首页，深链接直开可用） */
 type Route =
   | { view: 'list' }
   | { view: 'course'; slug: string }
   | { view: 'lesson'; slug: string; lesson: string }
 
-function parseHash(hash: string): Route {
-  const parts = hash.replace(/^#\/?/, '').split('/').filter(Boolean)
-  if (parts[0] !== 'courses' || !parts[1]) return { view: 'list' }
-  if (parts[2] === 'lessons' && parts[3]) {
-    return { view: 'lesson', slug: parts[1], lesson: decodeURIComponent(parts[3]) }
+function parsePath(pathname: string): Route {
+  const parts = pathname.replace(/^\//, '').split('/').filter(Boolean)
+  if (parts[0] === 'courses' && parts[1] && parts.length === 2) {
+    return { view: 'course', slug: parts[1] }
   }
-  return { view: 'course', slug: parts[1] }
+  if (parts[0] === 'lessons' && parts[1] && parts[2]) {
+    return { view: 'lesson', slug: parts[1], lesson: decodeURIComponent(parts[2]) }
+  }
+  return { view: 'list' }
 }
 
 function useRoute(): Route {
-  const [route, setRoute] = useState<Route>(() => parseHash(window.location.hash))
+  const [route, setRoute] = useState<Route>(() => parsePath(window.location.pathname))
   useEffect(() => {
     const onChange = () => {
-      setRoute(parseHash(window.location.hash))
+      setRoute(parsePath(window.location.pathname))
       window.scrollTo(0, 0)
     }
-    window.addEventListener('hashchange', onChange)
-    return () => window.removeEventListener('hashchange', onChange)
+    window.addEventListener('popstate', onChange)
+    return () => window.removeEventListener('popstate', onChange)
   }, [])
   return route
 }
@@ -105,7 +107,7 @@ function CoursePage({ course }: { course: Course }) {
   return (
     <main className="page">
       <nav className="crumbs">
-        <a href="#/">课程清单</a>
+        <a href="/">课程清单</a>
       </nav>
       <header className="detailHead">
         <div className="cardTop">
@@ -153,7 +155,7 @@ function LessonPage({ course, lesson }: { course: Course; lesson: Lesson }) {
   return (
     <main className="page lessonPage">
       <nav className="crumbs">
-        <a href="#/">课程清单</a> / <a href={coursePath(course.slug)}>{course.name}</a>
+        <a href="/">课程清单</a> / <a href={coursePath(course.slug)}>{course.name}</a>
       </nav>
       <header className="detailHead">
         <div className="cardTop">
@@ -173,7 +175,7 @@ function NotFound() {
   return (
     <main className="page">
       <p className="empty">没有这个页面。</p>
-      <a className="preview" href="#/">
+      <a className="preview" href="/">
         回课程清单 →
       </a>
     </main>

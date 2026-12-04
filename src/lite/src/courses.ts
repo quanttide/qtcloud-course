@@ -40,19 +40,19 @@ export function lessonSlug(material: string): string {
   return parts.length > 2 ? parts[parts.length - 2] : parts[parts.length - 1].replace(/\.html$/, '')
 }
 
-/** 课件正文地址（站内静态文件） */
+/** 课件正文地址（站内静态文件）：路径路由下必须绝对——相对路径会按当前页 URL 解析错 */
 export function materialHref(material: string): string {
-  return `courses/${material.split('/')[0]}/lessons/${lessonSlug(material)}.html`
+  return `/courses/${material.split('/')[0]}/lessons/${lessonSlug(material)}.html`
 }
 
-/** 课程页地址 */
+/** 课程页地址（不带 #，路径路由） */
 export function coursePath(slug: string): string {
-  return `#/courses/${slug}`
+  return `/courses/${slug}`
 }
 
-/** 课时页地址 */
+/** 课时页地址（不带 #，路径路由；走 /lessons/ 前缀，与课件目录 /courses/<目录>/lessons/ 错开——preview 的 sirv 会把同形路径猜成 .html 课件文件） */
 export function lessonPath(slug: string, material: string): string {
-  return `#/courses/${slug}/lessons/${lessonSlug(material)}`
+  return `/lessons/${slug}/${lessonSlug(material)}`
 }
 
 /** 分级：通识在前、领域在后 */

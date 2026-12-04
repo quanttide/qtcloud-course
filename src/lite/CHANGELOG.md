@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## [Unreleased]
+
+### Changed
+
+- 链接去掉 `#`：hash 路由改路径路由（课程页 `/courses/<slug>`、课时页 `/lessons/<课程>/<课时>`），深链接可直开、可分享；课时页走 `/lessons/` 前缀与课件目录 `/courses/<目录>/lessons/` 错开（`vite preview` 的 sirv 会把同形路径自动补 `.html` 猜成课件文件）；`materialHref()` 改绝对路径——路径路由下相对路径会按当前页 URL 解析错
+- 兼底依赖 OSS 站点托管的 `error_document = index.html`（`manifests/terraform/lite.tf` 已配），未改 IaC
+
 ## [0.1.0-beta.4] - 2026-12-04
 
 ### Added
