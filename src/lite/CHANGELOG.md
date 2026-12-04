@@ -1,6 +1,6 @@
 # CHANGELOG
 
-## [Unreleased]
+## [0.1.0-beta.5] - 2026-12-04
 
 ### Changed
 
