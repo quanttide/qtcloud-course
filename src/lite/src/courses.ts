@@ -55,11 +55,11 @@ export const courses: Course[] = [
     level: '入门',
     audience: '想把一段文字画出来、第一次用 AI 生图的成员',
     summary:
-      '四步把一段小说变成一张图：先让 AI 教你读懂原文，再让它写提示词、生成图片，最后教你怎么写——提示词不用记。',
-    modules: ['读懂原文', '替你写提示词', '生成图片', '教你写'],
+      '完整做一部漫画：把小说视觉化改写、排 4 页 10 格分镜、一页一页磨出关键格，最后保存发布——先走通整条产线。',
+    modules: ['视觉化改写', '分镜脚本', '逐格制作', '保存发布'],
     online: true,
     url: LITE_URL,
-    material: 'vibe-creating/hello-world.html',
+    material: 'vibe-creating/lesson1-hello-world/index.html',
   },
   {
     name: 'AI办公',
