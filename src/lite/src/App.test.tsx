@@ -5,7 +5,7 @@ import App from './App'
 import { courses, tracks, coursePath, lessonPath, materialHref, lessonSlug } from './courses'
 
 afterEach(() => {
-  window.location.hash = ''
+  window.history.pushState({}, '', '/')
 })
 
 describe('课程清单', () => {
@@ -47,13 +47,13 @@ describe('课程清单', () => {
       courses.map((course) => coursePath(course.slug)),
     )
     for (const link of links) {
-      expect(link.getAttribute('href')).toMatch(/^#\/courses\/[^/]+$/)
+      expect(link.getAttribute('href')).toMatch(/^\/courses\/[^/]+$/)
       expect(link.getAttribute('href')).not.toMatch(/^https?:/)
     }
   })
 
   it('AI编程课程页列出全部 5 个课时，课时链接按 courses/<目录>/lessons/<课时> 落位', () => {
-    window.location.hash = coursePath('vibe-coding')
+    window.history.pushState({}, '', coursePath('vibe-coding'))
     render(<App />)
 
     expect(screen.getByRole('heading', { level: 1, name: 'AI编程' })).toBeInTheDocument()
@@ -71,33 +71,33 @@ describe('课程清单', () => {
     const lesson1 = materialHref(
       'vibe-coding/phase1-intro/lesson1-hello-world/lesson-1-plan.html',
     )
-    expect(lesson1).toBe('courses/vibe-coding/lessons/lesson1-hello-world.html')
+    expect(lesson1).toBe('/courses/vibe-coding/lessons/lesson1-hello-world.html')
     expect(
       materialHref('vibe-coding/phase2-realworld/lesson1-store-dashboard/lesson-1-plan.html'),
-    ).toBe('courses/vibe-coding/lessons/lesson1-store-dashboard.html')
-    expect(hrefs[0]).toBe('#/courses/vibe-coding/lessons/lesson1-hello-world')
+    ).toBe('/courses/vibe-coding/lessons/lesson1-store-dashboard.html')
+    expect(hrefs[0]).toBe('/lessons/vibe-coding/lesson1-hello-world')
   })
 
   it('AI创意课程页列出 2 个课时，AI办公只有 1 个', () => {
-    window.location.hash = coursePath('vibe-creating')
+    window.history.pushState({}, '', coursePath('vibe-creating'))
     const { unmount } = render(<App />)
 
     expect(screen.getAllByRole('listitem')).toHaveLength(2)
     expect(
       within(screen.getAllByRole('listitem')[1]).getByRole('link').getAttribute('href'),
-    ).toBe('#/courses/vibe-creating/lessons/lesson2-key-panel')
+    ).toBe('/lessons/vibe-creating/lesson2-key-panel')
     unmount()
 
-    window.location.hash = coursePath('vibe-working')
+    window.history.pushState({}, '', coursePath('vibe-working'))
     render(<App />)
     expect(screen.getAllByRole('listitem')).toHaveLength(1)
     expect(
       screen.getByRole('link', { name: /总裁查岗/ }).getAttribute('href'),
-    ).toBe('#/courses/vibe-working/lessons/hello-world')
+    ).toBe('/lessons/vibe-working/hello-world')
   })
 
   it('课件还没上站的课程页给空态，不给课时列表', () => {
-    window.location.hash = coursePath('big-data-intro')
+    window.history.pushState({}, '', coursePath('big-data-intro'))
     render(<App />)
 
     expect(screen.getByRole('heading', { level: 1, name: '大数据导论' })).toBeInTheDocument()
@@ -106,22 +106,26 @@ describe('课程清单', () => {
   })
 
   it('课时页嵌入课件正文，并能回课程页与清单', () => {
-    window.location.hash = lessonPath('career-development', 'career-development/hello-world.html')
+    window.history.pushState(
+      {},
+      '',
+      lessonPath('career-development', 'career-development/hello-world.html'),
+    )
     render(<App />)
 
     expect(screen.getByRole('heading', { level: 1, name: /配置你的个人 AI/ })).toBeInTheDocument()
 
     const frame = screen.getByTitle(/配置你的个人 AI/) as HTMLIFrameElement
     expect(frame.tagName).toBe('IFRAME')
-    expect(frame.getAttribute('src')).toBe('courses/career-development/lessons/hello-world.html')
+    expect(frame.getAttribute('src')).toBe('/courses/career-development/lessons/hello-world.html')
 
-    expect(screen.getByRole('link', { name: '课程清单' }).getAttribute('href')).toBe('#/')
+    expect(screen.getByRole('link', { name: '课程清单' }).getAttribute('href')).toBe('/')
     expect(
       screen.getByRole('link', { name: '职业发展' }).getAttribute('href'),
-    ).toBe('#/courses/career-development')
+    ).toBe('/courses/career-development')
     expect(screen.getByRole('link', { name: /新窗口打开课件/ })).toHaveAttribute(
       'href',
-      'courses/career-development/lessons/hello-world.html',
+      '/courses/career-development/lessons/hello-world.html',
     )
   })
 
@@ -132,7 +136,7 @@ describe('课程清单', () => {
       'lesson2-coffee-shop',
     )
     expect(materialHref('vibe-working/hello-world.html')).toBe(
-      'courses/vibe-working/lessons/hello-world.html',
+      '/courses/vibe-working/lessons/hello-world.html',
     )
   })
 
