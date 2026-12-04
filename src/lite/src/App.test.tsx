@@ -1,8 +1,12 @@
 import '@testing-library/jest-dom/vitest'
 import { render, screen, within } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import App from './App'
-import { courses, tracks } from './courses'
+import { courses, tracks, coursePath, lessonPath, materialHref, lessonSlug } from './courses'
+
+afterEach(() => {
+  window.location.hash = ''
+})
 
 describe('课程清单', () => {
   it('通识在前、领域在后，各成一级', () => {
@@ -34,43 +38,102 @@ describe('课程清单', () => {
     expect(names).toEqual(['AI创意', 'AI办公', 'AI编程'])
   })
 
-  it('已上线给学员端入口，研发中的不给', () => {
+  it('每张课程卡都给站内课程页入口，不再指向学员端（qtclass）', () => {
     render(<App />)
 
-    const links = screen.getAllByRole('link', { name: /去上课/ })
-    expect(links).toHaveLength(3)
+    const links = screen.getAllByRole('link', { name: /查看课程/ })
+    expect(links).toHaveLength(courses.length)
+    expect(links.map((link) => link.getAttribute('href'))).toEqual(
+      courses.map((course) => coursePath(course.slug)),
+    )
     for (const link of links) {
-      expect(link).toHaveAttribute('href', 'https://lite.class.quanttide.com/')
+      expect(link.getAttribute('href')).toMatch(/^#\/courses\/[^/]+$/)
+      expect(link.getAttribute('href')).not.toMatch(/^https?:/)
     }
-
-    // 课程研发（原 AI教学）在研发中：有课件可预览，但学员端没课时——不给去上课
-    const devCard = screen.getByText('课程研发').closest('article') as HTMLElement
-    expect(within(devCard).queryByRole('link', { name: /去上课/ })).toBeNull()
-    expect(within(devCard).getByText('研发中')).toBeInTheDocument()
-
-    const wipCard = screen
-      .getByText('大数据导论')
-      .closest('article') as HTMLElement
-    expect(within(wipCard).queryByRole('link')).toBeNull()
-    expect(within(wipCard).getByText('研发中')).toBeInTheDocument()
   })
 
-  it('有课件的课程给预览链接，按 courses/<目录>/lessons/<课时> 落位', () => {
+  it('AI编程课程页列出全部 5 个课时，课时链接按 courses/<目录>/lessons/<课时> 落位', () => {
+    window.location.hash = coursePath('vibe-coding')
     render(<App />)
 
-    const previews = screen.getAllByRole('link', { name: /预览课件/ })
-    expect(previews).toHaveLength(5)
-    const hrefs = previews.map((link) => link.getAttribute('href'))
-    for (const href of hrefs) {
-      expect(href).toMatch(/^courses\/[^/]+\/lessons\/[^/]+\.html$/)
-    }
-    expect(hrefs).toContain('courses/vibe-working/lessons/hello-world.html')
-    expect(hrefs).toContain('courses/career-development/lessons/hello-world.html')
-    // 嵌套课时取课时目录名，不带 phase 层
-    expect(hrefs).toContain('courses/vibe-coding/lessons/lesson1-hello-world.html')
+    expect(screen.getByRole('heading', { level: 1, name: 'AI编程' })).toBeInTheDocument()
 
-    // 课程研发的课件是原 vibe-teaching 改名的 course-development
-    expect(hrefs).toContain('courses/course-development/lessons/hello-world.html')
+    const items = screen.getAllByRole('listitem')
+    expect(items).toHaveLength(5)
+    const hrefs = items.map((item) => within(item).getByRole('link').getAttribute('href'))
+    expect(hrefs).toEqual(
+      courses
+        .find((course) => course.slug === 'vibe-coding')!
+        .lessons.map((lesson) => lessonPath('vibe-coding', lesson.material)),
+    )
+
+    // 嵌套课时取课时目录名，不带 phase 层；正文地址与落位同一套规则
+    const lesson1 = materialHref(
+      'vibe-coding/phase1-intro/lesson1-hello-world/lesson-1-plan.html',
+    )
+    expect(lesson1).toBe('courses/vibe-coding/lessons/lesson1-hello-world.html')
+    expect(
+      materialHref('vibe-coding/phase2-realworld/lesson1-store-dashboard/lesson-1-plan.html'),
+    ).toBe('courses/vibe-coding/lessons/lesson1-store-dashboard.html')
+    expect(hrefs[0]).toBe('#/courses/vibe-coding/lessons/lesson1-hello-world')
+  })
+
+  it('AI创意课程页列出 2 个课时，AI办公只有 1 个', () => {
+    window.location.hash = coursePath('vibe-creating')
+    const { unmount } = render(<App />)
+
+    expect(screen.getAllByRole('listitem')).toHaveLength(2)
+    expect(
+      within(screen.getAllByRole('listitem')[1]).getByRole('link').getAttribute('href'),
+    ).toBe('#/courses/vibe-creating/lessons/lesson2-key-panel')
+    unmount()
+
+    window.location.hash = coursePath('vibe-working')
+    render(<App />)
+    expect(screen.getAllByRole('listitem')).toHaveLength(1)
+    expect(
+      screen.getByRole('link', { name: /总裁查岗/ }).getAttribute('href'),
+    ).toBe('#/courses/vibe-working/lessons/hello-world')
+  })
+
+  it('课件还没上站的课程页给空态，不给课时列表', () => {
+    window.location.hash = coursePath('big-data-intro')
+    render(<App />)
+
+    expect(screen.getByRole('heading', { level: 1, name: '大数据导论' })).toBeInTheDocument()
+    expect(screen.queryAllByRole('listitem')).toHaveLength(0)
+    expect(screen.getByText(/课件还没上站/)).toBeInTheDocument()
+  })
+
+  it('课时页嵌入课件正文，并能回课程页与清单', () => {
+    window.location.hash = lessonPath('career-development', 'career-development/hello-world.html')
+    render(<App />)
+
+    expect(screen.getByRole('heading', { level: 1, name: /配置你的个人 AI/ })).toBeInTheDocument()
+
+    const frame = screen.getByTitle(/配置你的个人 AI/) as HTMLIFrameElement
+    expect(frame.tagName).toBe('IFRAME')
+    expect(frame.getAttribute('src')).toBe('courses/career-development/lessons/hello-world.html')
+
+    expect(screen.getByRole('link', { name: '课程清单' }).getAttribute('href')).toBe('#/')
+    expect(
+      screen.getByRole('link', { name: '职业发展' }).getAttribute('href'),
+    ).toBe('#/courses/career-development')
+    expect(screen.getByRole('link', { name: /新窗口打开课件/ })).toHaveAttribute(
+      'href',
+      'courses/career-development/lessons/hello-world.html',
+    )
+  })
+
+  it('落位规则：平铺取文件名，嵌套取课时目录名', () => {
+    expect(lessonSlug('vibe-working/hello-world.html')).toBe('hello-world')
+    expect(lessonSlug('vibe-creating/lesson1-hello-world/index.html')).toBe('lesson1-hello-world')
+    expect(lessonSlug('vibe-coding/phase1-intro/lesson2-coffee-shop/lesson-2-plan.html')).toBe(
+      'lesson2-coffee-shop',
+    )
+    expect(materialHref('vibe-working/hello-world.html')).toBe(
+      'courses/vibe-working/lessons/hello-world.html',
+    )
   })
 
   it('领域三门都在清单里，生产实习已移到职业发展', () => {

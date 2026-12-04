@@ -135,7 +135,7 @@ section + section {
   background: #1a4a92;
 }
 
-/* 课件预览：次级动作，与「去上课」区分——它不进学员端，只看这门课长什么样 */
+/* 次级动作：新窗口打开课件正文（课时页页眉） */
 .preview {
   margin-top: 8px;
   align-self: flex-start;
@@ -150,4 +150,101 @@ section + section {
 
 .preview:hover {
   background: #dde8f8;
+}
+
+/* 课程页 / 课时页 */
+.crumbs {
+  font-size: 14px;
+  color: #5b6472;
+  margin-bottom: 18px;
+}
+
+.crumbs a {
+  color: #10356b;
+  text-decoration: none;
+}
+
+.crumbs a:hover {
+  text-decoration: underline;
+}
+
+.detailHead {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 32px;
+}
+
+.detailHead h1 {
+  font-size: 26px;
+  font-weight: 800;
+}
+
+.sectionTitle {
+  font-size: 18px;
+  font-weight: 800;
+  color: #10356b;
+  margin-bottom: 14px;
+}
+
+.lessons {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.lessons a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: #fff;
+  border: 1px solid #e4e7ee;
+  border-radius: 12px;
+  padding: 14px 16px;
+  color: #1e2b3d;
+  text-decoration: none;
+}
+
+.lessons a:hover {
+  border-color: #c9d8f0;
+  background: #f7faff;
+}
+
+.lessons .no {
+  font-size: 13px;
+  color: #5b6472;
+  white-space: nowrap;
+}
+
+.lessons .title {
+  flex: 1;
+  font-weight: 700;
+  font-size: 15px;
+}
+
+.lessons .arrow {
+  color: #10356b;
+}
+
+.empty {
+  color: #5b6472;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+/* 课时页：课件正文整页嵌入，站内停留、地址栏可分享 */
+.lessonPage {
+  max-width: 1100px;
+}
+
+.lessonFrame {
+  display: block;
+  width: 100%;
+  height: 72vh;
+  border: 1px solid #e4e7ee;
+  border-radius: 14px;
+  background: #fff;
 }
