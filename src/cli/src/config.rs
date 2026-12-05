@@ -18,8 +18,7 @@ impl AppConfig {
         Self {
             api_base_url: env::var("QTCLOUD_API_BASE_URL")
                 .unwrap_or_else(|_| "http://localhost:8080".to_string()),
-            llm_model: env::var("LLM_MODEL")
-                .unwrap_or_else(|_| "deepseek-v4-flash".to_string()),
+            llm_model: env::var("LLM_MODEL").unwrap_or_else(|_| "deepseek-v4-flash".to_string()),
             llm_base_url: env::var("LLM_BASE_URL")
                 .unwrap_or_else(|_| "https://api.deepseek.com".to_string()),
             llm_api_key: env::var("LLM_API_KEY").unwrap_or_default(),

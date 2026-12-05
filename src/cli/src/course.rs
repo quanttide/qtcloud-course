@@ -1,7 +1,7 @@
 use std::fs;
 use std::path::Path;
 
-use quanttide_agent::{LLM, Message};
+use quanttide_agent::{Message, LLM};
 
 /// 从 Markdown 源文件生成课程蓝图 JSON（Program → Course → Phase → Lesson）。
 ///
@@ -14,15 +14,13 @@ pub fn run_blueprint(from: &Path, to: &Path, topic: Option<&str>, llm: Option<&L
         std::process::exit(1);
     });
 
-    let topic = topic
-        .map(|s| s.to_string())
-        .unwrap_or_else(|| {
-            material
-                .lines()
-                .find(|line| line.starts_with("# "))
-                .map(|line| line.trim_start_matches("# ").trim().to_string())
-                .unwrap_or_else(|| "untitled".to_string())
-        });
+    let topic = topic.map(|s| s.to_string()).unwrap_or_else(|| {
+        material
+            .lines()
+            .find(|line| line.starts_with("# "))
+            .map(|line| line.trim_start_matches("# ").trim().to_string())
+            .unwrap_or_else(|| "untitled".to_string())
+    });
 
     let prompt = format!(
         "你是一位课程设计专家。请以「{}」为主题设计完整的课程蓝图（Program → Course → Phase → Lesson 四级结构）。\n\n\
@@ -193,10 +191,10 @@ fn write_json(json: &serde_json::Value, to: &Path) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use quanttide_agent::{HttpClient, LLM, LLMError};
+    use quanttide_agent::{HttpClient, LLMError, LLM};
     use serde_json::Value;
-    use std::sync::{Arc, Mutex};
     use std::io::Write;
+    use std::sync::{Arc, Mutex};
     use tempfile::NamedTempFile;
 
     struct MockHttpClient {
@@ -288,10 +286,7 @@ mod tests {
         if let Some(body) = request {
             let messages = body["messages"].as_array().unwrap();
             let content = messages[0]["content"].as_str().unwrap();
-            assert!(
-                content.contains("Original"),
-                "提示词应包含已有蓝图内容"
-            );
+            assert!(content.contains("Original"), "提示词应包含已有蓝图内容");
             assert!(
                 content.contains("把标题改成Modified"),
                 "提示词应包含人类指示"
@@ -301,7 +296,6 @@ mod tests {
 
     #[test]
     fn test_write_json_to_file() {
-        use std::io::Write;
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("out.json");
         let json = serde_json::json!({"title": "test"});
@@ -315,7 +309,7 @@ mod tests {
 
     #[test]
     fn test_blueprint_with_input_file() {
-        let response = serde_json::json!({
+        let _response = serde_json::json!({
             "choices": [{
                 "message": {
                     "content": r#"{"title": "T", "description": "D", "courses": []}"#
@@ -329,7 +323,12 @@ mod tests {
         use quanttide_agent::{HttpClient, LLMError};
         struct Mock2(std::sync::Mutex<std::sync::Arc<std::sync::Mutex<Option<serde_json::Value>>>>);
         impl HttpClient for Mock2 {
-            fn post_json(&self, _url: &str, _auth: &str, body: &serde_json::Value) -> Result<serde_json::Value, LLMError> {
+            fn post_json(
+                &self,
+                _url: &str,
+                _auth: &str,
+                body: &serde_json::Value,
+            ) -> Result<serde_json::Value, LLMError> {
                 *self.0.lock().unwrap().lock().unwrap() = Some(body.clone());
                 Ok(serde_json::json!({
                     "choices": [{"message": {"content": r#"{"title":"T","description":"D","courses":[]}"#}, "finish_reason": "stop"}],

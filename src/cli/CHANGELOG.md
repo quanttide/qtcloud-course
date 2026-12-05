@@ -1,5 +1,19 @@
 # CHANGELOG
 
+## 未发布
+
+### Added
+
+- `api` 子命令组：接入课程服务（provider）——`courses` / `lessons <course>` / `scenes <lesson>` / `criteria <lesson>` 读、`get` / `put` / `delete <resource> <id>` 单实体读写删；`put` 以服务端保存后的实体为准打印，更新是否生效不用二次确认
+- 资源类型统一为当前模型：`course` / `lesson` / `scene` / `criterion`（旧 Program/Phase 已从服务端裁掉）
+
+### Changed
+
+- `ProviderClient` 按当前 API 重写：路径去掉 `/v1` 与 `/programs`，改为 `/courses`、`/lessons/{id}/scenes`、`/lessons/{id}/criteria` 等资源根路径；404 单独提示
+- README 的 `import` / `export` 段替换为 `api` 用法（那两个命令代码里早已不存在）
+- 顺手修既有 lint 债：`cargo fmt` 全量与 clippy `-D warnings` 双绿（未用 import、可省略生命周期、`map_or` → `is_some_and`）
+
+
 ## [0.1.0] - 2026-07-17
 
 ### Added

@@ -87,10 +87,18 @@ pub struct ValidationResult {
 pub fn validate_course_json(json: &serde_json::Value) -> ValidationResult {
     let mut errors = Vec::new();
 
-    if !json.get("title").and_then(|v| v.as_str()).is_some_and(|s| !s.is_empty()) {
+    if !json
+        .get("title")
+        .and_then(|v| v.as_str())
+        .is_some_and(|s| !s.is_empty())
+    {
         errors.push("顶层缺少非空 'title' 字段".to_string());
     }
-    if !json.get("description").and_then(|v| v.as_str()).is_some_and(|s| !s.is_empty()) {
+    if !json
+        .get("description")
+        .and_then(|v| v.as_str())
+        .is_some_and(|s| !s.is_empty())
+    {
         errors.push("顶层缺少非空 'description' 字段".to_string());
     }
 
@@ -98,15 +106,26 @@ pub fn validate_course_json(json: &serde_json::Value) -> ValidationResult {
         Some(v) if v.is_array() => v.as_array().unwrap(),
         _ => {
             errors.push("缺少 'courses' 数组".to_string());
-            return ValidationResult { valid: false, errors };
+            return ValidationResult {
+                valid: false,
+                errors,
+            };
         }
     };
 
     for (i, course) in courses.iter().enumerate() {
-        if !course.get("title").and_then(|v| v.as_str()).is_some_and(|s| !s.is_empty()) {
+        if !course
+            .get("title")
+            .and_then(|v| v.as_str())
+            .is_some_and(|s| !s.is_empty())
+        {
             errors.push(format!("courses[{}] 缺少非空 'title' 字段", i));
         }
-        if !course.get("description").and_then(|v| v.as_str()).is_some_and(|s| !s.is_empty()) {
+        if !course
+            .get("description")
+            .and_then(|v| v.as_str())
+            .is_some_and(|s| !s.is_empty())
+        {
             errors.push(format!("courses[{}] 缺少非空 'description' 字段", i));
         }
 
@@ -119,11 +138,25 @@ pub fn validate_course_json(json: &serde_json::Value) -> ValidationResult {
         };
 
         for (j, phase) in phases.iter().enumerate() {
-            if !phase.get("title").and_then(|v| v.as_str()).is_some_and(|s| !s.is_empty()) {
-                errors.push(format!("courses[{}].phases[{}] 缺少非空 'title' 字段", i, j));
+            if !phase
+                .get("title")
+                .and_then(|v| v.as_str())
+                .is_some_and(|s| !s.is_empty())
+            {
+                errors.push(format!(
+                    "courses[{}].phases[{}] 缺少非空 'title' 字段",
+                    i, j
+                ));
             }
-            if !phase.get("description").and_then(|v| v.as_str()).is_some_and(|s| !s.is_empty()) {
-                errors.push(format!("courses[{}].phases[{}] 缺少非空 'description' 字段", i, j));
+            if !phase
+                .get("description")
+                .and_then(|v| v.as_str())
+                .is_some_and(|s| !s.is_empty())
+            {
+                errors.push(format!(
+                    "courses[{}].phases[{}] 缺少非空 'description' 字段",
+                    i, j
+                ));
             }
 
             let lessons = match phase.get("lessons") {
@@ -135,11 +168,25 @@ pub fn validate_course_json(json: &serde_json::Value) -> ValidationResult {
             };
 
             for (k, lesson) in lessons.iter().enumerate() {
-                if !lesson.get("title").and_then(|v| v.as_str()).is_some_and(|s| !s.is_empty()) {
-                    errors.push(format!("courses[{}].phases[{}].lessons[{}] 缺少非空 'title' 字段", i, j, k));
+                if !lesson
+                    .get("title")
+                    .and_then(|v| v.as_str())
+                    .is_some_and(|s| !s.is_empty())
+                {
+                    errors.push(format!(
+                        "courses[{}].phases[{}].lessons[{}] 缺少非空 'title' 字段",
+                        i, j, k
+                    ));
                 }
-                if !lesson.get("description").and_then(|v| v.as_str()).is_some_and(|s| !s.is_empty()) {
-                    errors.push(format!("courses[{}].phases[{}].lessons[{}] 缺少非空 'description' 字段", i, j, k));
+                if !lesson
+                    .get("description")
+                    .and_then(|v| v.as_str())
+                    .is_some_and(|s| !s.is_empty())
+                {
+                    errors.push(format!(
+                        "courses[{}].phases[{}].lessons[{}] 缺少非空 'description' 字段",
+                        i, j, k
+                    ));
                 }
             }
         }
@@ -155,10 +202,18 @@ pub fn validate_course_json(json: &serde_json::Value) -> ValidationResult {
 pub fn validate_lesson_json(json: &serde_json::Value) -> ValidationResult {
     let mut errors = Vec::new();
 
-    if !json.get("title").and_then(|v| v.as_str()).is_some_and(|s| !s.is_empty()) {
+    if !json
+        .get("title")
+        .and_then(|v| v.as_str())
+        .is_some_and(|s| !s.is_empty())
+    {
         errors.push("缺少非空 'title' 字段".to_string());
     }
-    if !json.get("description").and_then(|v| v.as_str()).is_some_and(|s| !s.is_empty()) {
+    if !json
+        .get("description")
+        .and_then(|v| v.as_str())
+        .is_some_and(|s| !s.is_empty())
+    {
         errors.push("缺少非空 'description' 字段".to_string());
     }
 
@@ -166,19 +221,33 @@ pub fn validate_lesson_json(json: &serde_json::Value) -> ValidationResult {
         Some(v) if v.is_array() => v.as_array().unwrap(),
         _ => {
             errors.push("缺少 'scenes' 数组".to_string());
-            return ValidationResult { valid: false, errors };
+            return ValidationResult {
+                valid: false,
+                errors,
+            };
         }
     };
 
     for (i, scene) in scenes.iter().enumerate() {
-        if !scene.get("title").and_then(|v| v.as_str()).is_some_and(|s| !s.is_empty()) {
+        if !scene
+            .get("title")
+            .and_then(|v| v.as_str())
+            .is_some_and(|s| !s.is_empty())
+        {
             errors.push(format!("scenes[{}] 缺少非空 'title' 字段", i));
         }
         if let Some(exception) = scene.get("exception") {
             if !exception.is_object() {
-                errors.push(format!("scenes[{}] 'exception' 必须为对象（含 title/description）", i));
+                errors.push(format!(
+                    "scenes[{}] 'exception' 必须为对象（含 title/description）",
+                    i
+                ));
             } else {
-                if !exception.get("title").and_then(|v| v.as_str()).is_some_and(|s| !s.is_empty()) {
+                if !exception
+                    .get("title")
+                    .and_then(|v| v.as_str())
+                    .is_some_and(|s| !s.is_empty())
+                {
                     errors.push(format!("scenes[{}].exception 缺少非空 'title' 字段", i));
                 }
             }
@@ -195,10 +264,18 @@ pub fn validate_lesson_json(json: &serde_json::Value) -> ValidationResult {
 pub fn validate_scene_json(json: &serde_json::Value) -> ValidationResult {
     let mut errors = Vec::new();
 
-    if !json.get("title").and_then(|v| v.as_str()).is_some_and(|s| !s.is_empty()) {
+    if !json
+        .get("title")
+        .and_then(|v| v.as_str())
+        .is_some_and(|s| !s.is_empty())
+    {
         errors.push("缺少非空 'title' 字段".to_string());
     }
-    if !json.get("description").and_then(|v| v.as_str()).is_some_and(|s| !s.is_empty()) {
+    if !json
+        .get("description")
+        .and_then(|v| v.as_str())
+        .is_some_and(|s| !s.is_empty())
+    {
         errors.push("缺少非空 'description' 字段".to_string());
     }
 
@@ -206,12 +283,19 @@ pub fn validate_scene_json(json: &serde_json::Value) -> ValidationResult {
         Some(v) if v.is_array() => v.as_array().unwrap(),
         _ => {
             errors.push("缺少 'steps' 数组".to_string());
-            return ValidationResult { valid: false, errors };
+            return ValidationResult {
+                valid: false,
+                errors,
+            };
         }
     };
 
     for (i, step) in steps.iter().enumerate() {
-        if !step.get("title").and_then(|v| v.as_str()).is_some_and(|s| !s.is_empty()) {
+        if !step
+            .get("title")
+            .and_then(|v| v.as_str())
+            .is_some_and(|s| !s.is_empty())
+        {
             errors.push(format!("steps[{}] 缺少非空 'title' 字段", i));
         }
     }
