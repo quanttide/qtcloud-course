@@ -138,7 +138,8 @@ func seedProfile(root string, overwrite bool,
 	}
 	topics := []string{}
 	for _, e := range entries {
-		if e.IsDir() {
+		// 跳过 .git 之类：profile 是 git 子模块，工作区里混着版本控制目录
+		if e.IsDir() && !strings.HasPrefix(e.Name(), ".") {
 			topics = append(topics, e.Name())
 		}
 	}
