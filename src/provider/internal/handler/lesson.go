@@ -44,7 +44,13 @@ func (h *LessonHandler) Update(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, `{"error":"`+msg+`"}`, http.StatusBadRequest)
 		return
 	}
-	if h.store.NameExists(l.Title, func(x *domain.Lesson) string { return x.Title }) {
+	// 改名时不能与别的课时重名；标题不变时自己不算冲突（否则更新自己的标题必然 409）
+	if h.store.NameExists(l.Title, func(x *domain.Lesson) string {
+		if x.ID == id {
+			return ""
+		}
+		return x.Title
+	}) {
 		http.Error(w, `{"error":"name already exists"}`, http.StatusConflict)
 		return
 	}
