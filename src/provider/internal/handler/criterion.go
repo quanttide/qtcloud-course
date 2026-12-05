@@ -41,7 +41,11 @@ func (h *CriterionHandler) ListByLesson(w http.ResponseWriter, r *http.Request) 
 		http.Error(w, `{"error":"lesson not found"}`, http.StatusNotFound)
 		return
 	}
-	writeJSON(w, http.StatusOK, h.store.ListWhere("lessonId", lessonID))
+	out := h.store.ListWhere("lessonId", lessonID)
+	if out == nil {
+		out = []*domain.Criterion{}
+	}
+	writeJSON(w, http.StatusOK, out)
 }
 
 // CreateByLesson 在指定课时下创建验收标准。title 全局唯一。
@@ -87,7 +91,29 @@ func (h *CriterionHandler) create(w http.ResponseWriter, r *http.Request, lesson
 	}
 	c.LessonID = lessonID
 	c.SceneID = sceneID
-	writeJSON(w, http.StatusCreated, h.store.Create(&c))
+	created := h.store.Create(&c)
+	// 回填课时/场景侧的 criteria 引用：Criterion 指向归属，归属也要指回标准（引用两端闭合）。
+	if lesson, ok := h.lessonStore.Get(lessonID); ok {
+		lesson.Criteria = appendUnique(lesson.Criteria, created.ID)
+		h.lessonStore.Update(lesson)
+	}
+	if sceneID != "" {
+		if scene, ok := h.sceneStore.Get(sceneID); ok {
+			scene.Criteria = appendUnique(scene.Criteria, created.ID)
+			h.sceneStore.Update(scene)
+		}
+	}
+	writeJSON(w, http.StatusCreated, created)
+}
+
+// appendUnique 追加 id（已存在则不重复），保证回填幂等。
+func appendUnique(ids []string, id string) []string {
+	for _, v := range ids {
+		if v == id {
+			return ids
+		}
+	}
+	return append(ids, id)
 }
 
 func (h *CriterionHandler) Get(w http.ResponseWriter, r *http.Request) {

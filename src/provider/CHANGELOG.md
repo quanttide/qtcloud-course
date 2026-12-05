@@ -1,5 +1,18 @@
 # CHANGELOG
 
+## 未发布
+
+### Added
+
+- `seed --profile <data/profile>`：直接吃课件事实源的各课时 `index.json`（title/description/scenes/exception/acceptance），课程名取 `topic/README.md` 一级标题，课名从「课程名 — 课时N：课时名」剥出；图文课时与视频课时（`--dir`）两种种子并存
+- 本地端到端校验通路：`QTCLOUD_COURSE_STORE=local` 后端（seed 写 `{table}.json`，服务端直接读），此前本地只有 memory/oss 两种，seed 的 local 写出无人能读
+
+### Changed
+
+- 依赖 `quanttide-course-toolkit/packages/go` 升到 v0.1.0-alpha.4：Scene 带 `body`（正文）/ `fallback`（救援方案）/ `sortOrder`（场景顺序），Lesson 带 `method` / `onFail`（验收配置）
+- `POST /lessons/{id}/criteria`、`POST /scenes/{id}/criteria` 写入后回填归属侧的 `criteria` 引用（此前只有 Criterion 指归属，归属找不到自己的标准）
+- `GET /lessons/{id}/scenes`、`GET /courses/{id}/lessons` 按 `sortOrder` 升序返回；空集合返 `[]` 不再 `null`
+
 ## [0.1.1-alpha.5] - 2026-08-27
 
 ### Changed

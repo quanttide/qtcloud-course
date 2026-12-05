@@ -21,4 +21,6 @@ type (
 	Step = course.Step
 	// Choice 是场景内的分支选项，用户选择后跳转到目标场景。
 	Choice = course.Choice
+	// Fallback 是场景做不下去时的救援方案。
+	Fallback = course.Fallback
 )

@@ -69,7 +69,7 @@ func (h *LessonHandler) Delete(w http.ResponseWriter, r *http.Request) {
 // ListByCourse GET /courses/{courseId}/lessons：列出指定课程的课时。
 func (h *LessonHandler) ListByCourse(w http.ResponseWriter, r *http.Request) {
 	courseID := r.PathValue("courseId")
-	writeJSON(w, http.StatusOK, h.store.ListWhere("courseId", courseID))
+	writeJSON(w, http.StatusOK, sortedBySortOrder(h.store.ListWhere("courseId", courseID)))
 }
 
 // CreateByCourse POST /courses/{courseId}/lessons：在指定课程下创建课时。
