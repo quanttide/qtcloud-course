@@ -1,7 +1,7 @@
 use std::fs;
 use std::path::Path;
 
-use quanttide_agent::{LLM, Message};
+use quanttide_agent::{Message, LLM};
 
 /// 从 Markdown 源文件生成场景蓝图 JSON（Scene → Steps）。
 ///
@@ -13,15 +13,13 @@ pub fn run_blueprint(from: &Path, to: &Path, topic: Option<&str>, llm: Option<&L
         std::process::exit(1);
     });
 
-    let topic = topic
-        .map(|s| s.to_string())
-        .unwrap_or_else(|| {
-            material
-                .lines()
-                .find(|line| line.starts_with("# "))
-                .map(|line| line.trim_start_matches("# ").trim().to_string())
-                .unwrap_or_else(|| "untitled".to_string())
-        });
+    let topic = topic.map(|s| s.to_string()).unwrap_or_else(|| {
+        material
+            .lines()
+            .find(|line| line.starts_with("# "))
+            .map(|line| line.trim_start_matches("# ").trim().to_string())
+            .unwrap_or_else(|| "untitled".to_string())
+    });
 
     let prompt = format!(
         "你是一位课程设计专家。请为场景「{}」设计详细的步骤蓝图。\n\n\
@@ -87,13 +85,18 @@ fn send_and_write(full_prompt: &str, to: &Path, llm: Option<&LLM>) {
     let default_llm;
     let llm_ref: &LLM = match llm {
         Some(l) => l,
-        None => { default_llm = LLM::default(); &default_llm }
+        None => {
+            default_llm = LLM::default();
+            &default_llm
+        }
     };
     let messages = vec![Message::new("user", full_prompt)];
-    let resp = llm_ref.complete(&messages, Default::default()).unwrap_or_else(|e| {
-        eprintln!("错误：{}", e);
-        std::process::exit(1);
-    });
+    let resp = llm_ref
+        .complete(&messages, Default::default())
+        .unwrap_or_else(|e| {
+            eprintln!("错误：{}", e);
+            std::process::exit(1);
+        });
     let json = quanttide_agent::parse_structured_output(&resp.content).unwrap_or_else(|e| {
         eprintln!("错误：无法从 LLM 回复中解析 JSON - {}", e);
         eprintln!("原始回复：\n{}", resp.content);

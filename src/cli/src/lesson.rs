@@ -1,7 +1,7 @@
 use std::fs;
 use std::path::Path;
 
-use quanttide_agent::{LLM, Message};
+use quanttide_agent::{Message, LLM};
 
 /// 从 Markdown 源文件生成课时蓝图 JSON（Lesson → Scene）。
 ///
@@ -16,15 +16,13 @@ pub fn run_blueprint(from: &Path, to: &Path, topic: Option<&str>, llm: Option<&L
         std::process::exit(1);
     });
 
-    let topic = topic
-        .map(|s| s.to_string())
-        .unwrap_or_else(|| {
-            material
-                .lines()
-                .find(|line| line.starts_with("# "))
-                .map(|line| line.trim_start_matches("# ").trim().to_string())
-                .unwrap_or_else(|| "untitled".to_string())
-        });
+    let topic = topic.map(|s| s.to_string()).unwrap_or_else(|| {
+        material
+            .lines()
+            .find(|line| line.starts_with("# "))
+            .map(|line| line.trim_start_matches("# ").trim().to_string())
+            .unwrap_or_else(|| "untitled".to_string())
+    });
 
     let llm_ref = resolve_llm(llm);
 
@@ -66,10 +64,12 @@ fn step1_extract_scenes(material: &str, topic: &str, llm: &LLM) -> serde_json::V
 
     let full_prompt = format!("{}\n\n## 原始资料\n\n{}", prompt, material);
     let messages = vec![Message::new("user", &full_prompt)];
-    let resp = llm.complete(&messages, Default::default()).unwrap_or_else(|e| {
-        eprintln!("错误：第 1 遍 LLM 调用失败 - {}", e);
-        std::process::exit(1);
-    });
+    let resp = llm
+        .complete(&messages, Default::default())
+        .unwrap_or_else(|e| {
+            eprintln!("错误：第 1 遍 LLM 调用失败 - {}", e);
+            std::process::exit(1);
+        });
     quanttide_agent::parse_structured_output(&resp.content).unwrap_or_else(|e| {
         eprintln!("错误：无法从第 1 遍结果解析 JSON - {}", e);
         eprintln!("原始回复：\n{}", resp.content);
@@ -77,7 +77,12 @@ fn step1_extract_scenes(material: &str, topic: &str, llm: &LLM) -> serde_json::V
     })
 }
 
-fn step2_orchestrate(raw_scenes: &serde_json::Value, material: &str, topic: &str, llm: &LLM) -> serde_json::Value {
+fn step2_orchestrate(
+    raw_scenes: &serde_json::Value,
+    material: &str,
+    topic: &str,
+    llm: &LLM,
+) -> serde_json::Value {
     let raw_json = serde_json::to_string_pretty(raw_scenes).unwrap();
     let prompt = format!(
         "你是一位课程设计专家。以下是「{}」课时的原始操作步骤列表（无序、无异常关联）：\n\n\
@@ -106,10 +111,12 @@ fn step2_orchestrate(raw_scenes: &serde_json::Value, material: &str, topic: &str
 
     let full_prompt = format!("{}\n\n## 原始资料（供参考案例）\n\n{}", prompt, material);
     let messages = vec![Message::new("user", &full_prompt)];
-    let resp = llm.complete(&messages, Default::default()).unwrap_or_else(|e| {
-        eprintln!("错误：第 2 遍 LLM 调用失败 - {}", e);
-        std::process::exit(1);
-    });
+    let resp = llm
+        .complete(&messages, Default::default())
+        .unwrap_or_else(|e| {
+            eprintln!("错误：第 2 遍 LLM 调用失败 - {}", e);
+            std::process::exit(1);
+        });
     quanttide_agent::parse_structured_output(&resp.content).unwrap_or_else(|e| {
         eprintln!("错误：无法从第 2 遍结果解析 JSON - {}", e);
         eprintln!("原始回复：\n{}", resp.content);
@@ -117,7 +124,7 @@ fn step2_orchestrate(raw_scenes: &serde_json::Value, material: &str, topic: &str
     })
 }
 
-fn resolve_llm<'a>(llm: Option<&'a LLM>) -> &'a LLM {
+fn resolve_llm(llm: Option<&LLM>) -> &LLM {
     match llm {
         Some(l) => l,
         None => Box::leak(Box::new(LLM::default())),
@@ -163,13 +170,18 @@ pub fn run_design(file: &Path, instruction: &str, to: &Path, llm: Option<&LLM>) 
     let default_llm;
     let llm_ref: &LLM = match llm {
         Some(l) => l,
-        None => { default_llm = LLM::default(); &default_llm }
+        None => {
+            default_llm = LLM::default();
+            &default_llm
+        }
     };
     let messages = vec![Message::new("user", &full_prompt)];
-    let resp = llm_ref.complete(&messages, Default::default()).unwrap_or_else(|e| {
-        eprintln!("错误：{}", e);
-        std::process::exit(1);
-    });
+    let resp = llm_ref
+        .complete(&messages, Default::default())
+        .unwrap_or_else(|e| {
+            eprintln!("错误：{}", e);
+            std::process::exit(1);
+        });
     let json = quanttide_agent::parse_structured_output(&resp.content).unwrap_or_else(|e| {
         eprintln!("错误：无法从 LLM 回复中解析 JSON - {}", e);
         eprintln!("原始回复：\n{}", resp.content);

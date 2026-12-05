@@ -29,31 +29,45 @@ qtcloud-course course <topic> --input-path /path/to/materials.md
 qtcloud-course validate blueprint.json
 ```
 
-### 导入/导出课程数据
+### 读写课程服务（`api`）
+
+CLI 是 Studio 的验证层：内容实体的读写都走课程服务（provider），改完以服务端返回值为准。
 
 ```bash
-# 导入课程结构到 Provider API
-qtcloud-course import blueprint.json
+# 看：课程 → 课时 → 场景 → 验收标准
+qtcloud-course api courses
+qtcloud-course api lessons vibe-creating
+qtcloud-course api scenes vibe-creating-lesson1-hello-world
+qtcloud-course api criteria vibe-creating-lesson1-hello-world
 
-# 从 Provider API 导出课程数据
-qtcloud-course export <program-id> --output-path exported.json
+# 单个实体（course / lesson / scene / criterion）
+qtcloud-course api get lesson vibe-creating-lesson1-hello-world
+
+# 更新：拿完整实体改 JSON 再整体 PUT，打印服务端保存后的结果
+qtcloud-course api get lesson vibe-creating-lesson1-hello-world > lesson.json
+# 编辑 lesson.json 后
+qtcloud-course api put lesson vibe-creating-lesson1-hello-world lesson.json
+
+# 删除
+qtcloud-course api delete course .git
 ```
+
+课时 ID 规律：`<课程目录>-<课时目录>`（如 `vibe-creating-lesson1-hello-world`、`vibe-coding-lesson1-setup`）。
 
 ### 快速验证管线
 
 ```bash
-# 一键走通 CLI ↔ Provider 数据管线
-qtcloud-course course "Git 入门" --format json --output-path blueprint.json
-qtcloud-course validate blueprint.json
-qtcloud-course import blueprint.json
-qtcloud-course export <program-id> --output-path roundtrip.json
+# 蓝图 → 预览 → 推到课程服务 → 读回核对
+qtcloud-course lesson blueprint --from materials.md --to lesson.json
+qtcloud-course lesson preview --from lesson.json --to lesson.html
+qtcloud-course api get lesson <id> > before.json
 ```
 
 ## 环境变量
 
 | 变量 | 说明 | 默认值 |
 |------|------|--------|
-| `QTCLOUD_API_BASE_URL` | Provider API 地址 | `http://localhost:8080` |
+| `QTCLOUD_API_BASE_URL` | 课程服务地址（生产：`https://qtcloudrse-prod-lsqdodhmqh.cn-hangzhou.fcapp.run`） | `http://localhost:8080` |
 | `LLM_API_KEY` | DeepSeek API 密钥 | 必填（course 子命令） |
 | `LLM_MODEL` | LLM 模型名 | `deepseek-v4-flash` |
 | `LLM_BASE_URL` | LLM API 地址 | `https://api.deepseek.com` |

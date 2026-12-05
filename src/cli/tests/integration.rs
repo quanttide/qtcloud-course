@@ -6,7 +6,7 @@ use std::time::Duration;
 
 use serde_json::Value;
 
-use qtcloud_course_cli::provider::ProviderClient;
+use qtcloud_course_cli::provider::{ProviderClient, Resource};
 use qtcloud_course_cli::types::validate_course_json;
 
 // ── Helper: Mock Provider 服务器 ──────────────────────────────
@@ -70,37 +70,48 @@ fn handle_connection(stream: TcpStream, stored: &Mutex<Option<Value>>) {
         String::new()
     };
 
-    // 构造响应
-    let response = if request_line.starts_with("POST /api/v1/programs") {
-        let trimmed = body_str.trim();
-        if !trimmed.is_empty() {
-            if let Ok(value) = serde_json::from_str::<Value>(trimmed) {
-                *stored.lock().unwrap() = Some(value);
-            }
-        }
-        let resp_body = "{\"id\": \"test-program-id\"}";
+    // 构造响应：按当前 API 路由（无 /v1 前缀，资源根路径）
+    let json_response = |status: &str, body: String| {
         format!(
-            "HTTP/1.1 201 Created\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
-            resp_body.len(),
-            resp_body
+            "HTTP/1.1 {}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
+            status,
+            body.len(),
+            body
         )
-    } else if request_line.starts_with("GET /api/v1/programs/") {
-        let data = stored.lock().unwrap();
-        match data.as_ref() {
-            Some(value) => {
-                let resp_body = serde_json::to_string(value).unwrap();
-                format!(
-                    "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
-                    resp_body.len(),
-                    resp_body
-                )
-            }
-            None => {
-                "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".to_string()
-            }
+    };
+    let not_found =
+        || "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".to_string();
+
+    let response = if request_line.starts_with("DELETE /") {
+        "HTTP/1.1 204 No Content\r\nConnection: close\r\n\r\n".to_string()
+    } else if request_line.starts_with("PUT /lessons/") || request_line.starts_with("PUT /scenes/")
+    {
+        // 更新：把请求体存下并回显（CLI 以服务端返回值为准）
+        let trimmed = body_str.trim();
+        if let Ok(value) = serde_json::from_str::<Value>(trimmed) {
+            *stored.lock().unwrap() = Some(value.clone());
+            json_response("200 OK", serde_json::to_string(&value).unwrap())
+        } else {
+            not_found()
         }
+    } else if request_line.starts_with("GET /courses") {
+        json_response(
+            "200 OK",
+            "[{\"id\":\"vibe-creating\",\"name\":\"氛围创作课程\",\"sortOrder\":1}]".to_string(),
+        )
+    } else if request_line.starts_with("GET /lessons/") && request_line.contains("/scenes ") {
+        json_response(
+            "200 OK",
+            "[{\"id\":\"scen-1\",\"lessonId\":\"less-1\",\"title\":\"场景一\",\"sortOrder\":1,\"body\":\"正文\"}]"
+                .to_string(),
+        )
+    } else if request_line.starts_with("GET /lessons/") {
+        json_response(
+            "200 OK",
+            "{\"id\":\"vibe-creating-lesson1-hello-world\",\"courseId\":\"vibe-creating\",\"title\":\"完整制作你的第一部漫画\"}".to_string(),
+        )
     } else {
-        "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".to_string()
+        not_found()
     };
 
     // 写入响应
@@ -110,11 +121,7 @@ fn handle_connection(stream: TcpStream, stored: &Mutex<Option<Value>>) {
 // ── Fixture 辅助 ─────────────────────────────────────────────
 
 fn fixture_path(name: &str) -> String {
-    format!(
-        "{}/tests/fixtures/{}",
-        env!("CARGO_MANIFEST_DIR"),
-        name
-    )
+    format!("{}/tests/fixtures/{}", env!("CARGO_MANIFEST_DIR"), name)
 }
 
 fn load_fixture(name: &str) -> Value {
@@ -203,87 +210,114 @@ fn test_validate_missing_scenes() {
         }]
     });
     let result = validate_course_json(&json);
-    assert!(result.valid, "缺少 scenes 应合法（场景层可选）: {:?}", result.errors);
+    assert!(
+        result.valid,
+        "缺少 scenes 应合法（场景层可选）: {:?}",
+        result.errors
+    );
 }
 
-// ── 场景 2：import/export 与 Provider 交互 ───────────────────
+// ── 场景 2：读课程服务与更新数据 ──────────────────────────────
 
 #[test]
-fn test_import_sends_correct_request() {
+fn test_client_courses_lists_courses() {
+    let (base_url, _stored) = start_mock_provider();
+    let data = ProviderClient::new(&base_url)
+        .courses()
+        .expect("列课程应成功");
+
+    assert!(data.is_array(), "课程列表应是数组");
+    assert_eq!(data[0]["id"].as_str(), Some("vibe-creating"));
+}
+
+#[test]
+fn test_client_lesson_and_scenes() {
+    let (base_url, _stored) = start_mock_provider();
+    let client = ProviderClient::new(&base_url);
+
+    let lesson = client.lesson("vibe-creating-lesson1-hello-world").unwrap();
+    assert_eq!(lesson["title"].as_str(), Some("完整制作你的第一部漫画"));
+
+    let scenes = client
+        .lesson_scenes("vibe-creating-lesson1-hello-world")
+        .unwrap();
+    assert_eq!(scenes[0]["body"].as_str(), Some("正文"));
+}
+
+#[test]
+fn test_client_put_lesson_sends_body_and_returns_saved() {
     let (base_url, stored) = start_mock_provider();
     let client = ProviderClient::new(&base_url);
 
-    let program = load_fixture("valid_blueprint.json");
-    let result = client.import(&program);
+    let body = serde_json::json!({
+        "courseId": "vibe-creating",
+        "title": "完整制作你的第一部漫画",
+        "description": "改过的描述",
+        "method": "real-world"
+    });
+    let saved = client
+        .put(Resource::Lesson, "vibe-creating-lesson1-hello-world", &body)
+        .expect("更新应成功");
 
-    assert!(result.is_ok(), "import 应成功: {:?}", result.err());
-
+    assert_eq!(
+        saved["description"].as_str(),
+        Some("改过的描述"),
+        "返回值应是服务端保存后的实体"
+    );
     let stored_data = stored.lock().unwrap();
-    assert!(stored_data.is_some(), "mock server 应收到数据");
-    if let Some(ref data) = *stored_data {
-        assert_eq!(
-            data["title"].as_str().unwrap(),
-            "Git 入门与协作",
-            "mock server 收到的数据应包含正确 title"
-        );
-    }
-}
-
-#[test]
-fn test_import_export_roundtrip() {
-    let (base_url, _stored) = start_mock_provider();
-    let client = ProviderClient::new(&base_url);
-
-    // 导入
-    let program = load_fixture("valid_blueprint.json");
-    let import_result = client.import(&program);
-    assert!(import_result.is_ok(), "import 应成功");
-
-    // 导出
-    let export_result = client.export("test-program-id");
-    assert!(export_result.is_ok(), "export 应成功: {:?}", export_result.err());
-
-    // 验证 roundtrip 一致
-    let exported = export_result.unwrap();
     assert_eq!(
-        exported["title"].as_str().unwrap(),
-        "Git 入门与协作",
-        "roundtrip 后 title 应一致"
-    );
-    assert_eq!(
-        exported["description"].as_str().unwrap(),
-        "从零掌握 Git 版本控制，理解核心概念并能在团队中协作",
-        "roundtrip 后 description 应一致"
-    );
-    assert!(
-        exported["courses"].is_array(),
-        "roundtrip 后应包含 courses 数组"
+        stored_data.as_ref().unwrap()["description"].as_str(),
+        Some("改过的描述"),
+        "mock server 应收到更新请求体"
     );
 }
 
 #[test]
-fn test_import_connection_refused() {
+fn test_client_connection_refused() {
     let client = ProviderClient::new("http://127.0.0.1:1");
-
-    let program = load_fixture("valid_blueprint.json");
-    let result = client.import(&program);
-
+    let result = client.courses();
     assert!(result.is_err(), "连接被拒绝时应返回错误");
-    let err = result.err().unwrap();
+}
+
+#[test]
+fn test_client_get_nonexistent() {
+    let (base_url, _stored) = start_mock_provider();
+    let result = ProviderClient::new(&base_url).get_one(Resource::Criterion, "no-such-criterion");
+    assert!(result.is_err(), "不存在的实体应返回错误");
+    assert!(result.unwrap_err().contains("404"), "错误信息应提示 404");
+}
+
+#[test]
+fn test_client_delete_course() {
+    let (base_url, _stored) = start_mock_provider();
+    let result = ProviderClient::new(&base_url).delete(Resource::Course, ".git");
+    assert!(result.is_ok(), "删除应成功: {:?}", result.err());
+}
+
+#[test]
+fn test_client_delete_missing_returns_error() {
+    let client = ProviderClient::new("http://127.0.0.1:1");
     assert!(
-        err.contains("导入失败") || err.contains("Connection refused"),
-        "错误信息应包含连接失败提示: {}",
-        err
+        client.delete(Resource::Course, "x").is_err(),
+        "连不上应报错"
     );
 }
 
 #[test]
-fn test_export_nonexistent_program() {
-    let (base_url, _stored) = start_mock_provider();
-    let client = ProviderClient::new(&base_url);
-
-    let result = client.export("nonexistent-id");
-    assert!(result.is_err(), "导出不存在的 program 应失败");
+fn test_resource_parse_aliases() {
+    assert!(matches!(
+        Resource::parse("criteria").unwrap(),
+        Resource::Criterion
+    ));
+    assert!(matches!(
+        Resource::parse("lesson").unwrap(),
+        Resource::Lesson
+    ));
+    assert_eq!(Resource::Scene.path(), "scenes");
+    assert!(
+        Resource::parse("program").is_err(),
+        "旧模型 program 已不存在"
+    );
 }
 
 // ── 场景 3：验证 CLI 核心逻辑可处理 fixture ─────────────────

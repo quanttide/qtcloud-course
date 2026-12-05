@@ -79,7 +79,10 @@ h1 {{ text-align:center; font-size:22px; margin-bottom:4px; color:#f1f5f9; }}
 {}
 </div></body>
 </html>"#,
-            esc(title), esc(title), esc(desc), content
+            esc(title),
+            esc(title),
+            esc(desc),
+            content
         ),
     };
     full
@@ -141,9 +144,13 @@ fn render_course_content(data: &serde_json::Value) -> String {
 
 fn render_lesson_content(data: &serde_json::Value) -> String {
     let scenes = data["scenes"].as_array().cloned().unwrap_or_default();
-    let total_exc = scenes.iter().filter(|sc| {
-        sc.get("exception").map_or(false, |e| e.is_object() && e["title"].as_str().is_some())
-    }).count();
+    let total_exc = scenes
+        .iter()
+        .filter(|sc| {
+            sc.get("exception")
+                .is_some_and(|e| e.is_object() && e["title"].as_str().is_some())
+        })
+        .count();
 
     let mut html = format!(
         r#"<div style="display:flex;justify-content:center;gap:20px;margin-bottom:24px;">
@@ -151,7 +158,8 @@ fn render_lesson_content(data: &serde_json::Value) -> String {
 <div style="text-align:center;"><div style="font-size:28px;font-weight:700;color:#38bdf8;">{}</div><div style="font-size:11px;color:#64748b;">异常分支</div></div>
 </div>
 <div style="display:flex;align-items:flex-start;gap:0;overflow-x:auto;padding:10px 0;justify-content:center;">"#,
-        scenes.len(), total_exc,
+        scenes.len(),
+        total_exc,
     );
 
     for (i, sc) in scenes.iter().enumerate() {
@@ -203,7 +211,8 @@ fn render_scene_content(data: &serde_json::Value) -> String {
 <div style="font-size:18px;font-weight:600;margin-bottom:8px;">{}</div>
 <div style="font-size:13px;color:#94a3b8;line-height:1.5;margin-bottom:16px;padding-bottom:16px;border-bottom:1px solid #334155;">{}</div>
 <div class="steps" style="display:flex;flex-direction:column;gap:8px;">"#,
-        esc(title), esc(desc),
+        esc(title),
+        esc(desc),
     );
     if let Some(steps) = data["steps"].as_array() {
         for (i, step) in steps.iter().enumerate() {
@@ -226,7 +235,9 @@ fn render_scene_content(data: &serde_json::Value) -> String {
 // ── Helpers ──
 
 fn esc(s: &str) -> String {
-    s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+    s.replace("&", "&amp;")
+        .replace("<", "&lt;")
+        .replace(">", "&gt;")
 }
 fn truncate(s: &str, max: usize) -> String {
     if s.len() <= max {
@@ -337,7 +348,11 @@ mod tests {
     fn test_wrap_html_custom_template() {
         let dir = tempfile::tempdir().unwrap();
         let tpl_path = dir.path().join("template.html");
-        std::fs::write(&tpl_path, "<html><title>{{TITLE}}</title><body>{{CONTENT}}</body></html>").unwrap();
+        std::fs::write(
+            &tpl_path,
+            "<html><title>{{TITLE}}</title><body>{{CONTENT}}</body></html>",
+        )
+        .unwrap();
         let html = wrap_html("测试", "", "hello", Some(&tpl_path));
         assert!(html.contains("<title>测试</title>"));
         assert!(html.contains("hello"));
@@ -349,7 +364,11 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let input = dir.path().join("input.json");
         let output = dir.path().join("output.html");
-        std::fs::write(&input, r#"{"title":"测试","description":"d","steps":[{"title":"s","description":"d"}]}"#).unwrap();
+        std::fs::write(
+            &input,
+            r#"{"title":"测试","description":"d","steps":[{"title":"s","description":"d"}]}"#,
+        )
+        .unwrap();
         run_scene(&input, &output, None);
         let html = std::fs::read_to_string(&output).unwrap();
         assert!(html.contains("测试"));
@@ -361,7 +380,11 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let input = dir.path().join("input.json");
         let output = dir.path().join("output.html");
-        std::fs::write(&input, r#"{"title":"课时","description":"d","scenes":[{"title":"场景1","description":"d"}]}"#).unwrap();
+        std::fs::write(
+            &input,
+            r#"{"title":"课时","description":"d","scenes":[{"title":"场景1","description":"d"}]}"#,
+        )
+        .unwrap();
         run_lesson(&input, &output, None);
         let html = std::fs::read_to_string(&output).unwrap();
         assert!(html.contains("课时"));
