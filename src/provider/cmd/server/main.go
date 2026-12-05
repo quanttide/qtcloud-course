@@ -18,9 +18,27 @@ func main() {
 		log.Fatalf("router init: %v", err)
 	}
 	log.Printf("qtcloud-course-provider starting on %s (store=%s)", cfg.ListenAddr, cfg.Store)
-	if err := http.ListenAndServe(cfg.ListenAddr, mux); err != nil {
+	if err := http.ListenAndServe(cfg.ListenAddr, withCORS(mux)); err != nil {
 		log.Fatalf("server error: %v", err)
 	}
+}
+
+// withCORS 允许浏览器端跨域读内容 API。
+//
+// 站点（lite.course.cloud.quanttide.com）与服务（FC）不同源，前端直接 fetch 需要 CORS；
+// 内容接口全是公开只读 + 少数写接口，这里放行任意来源，写接口的实际权限后续由令牌层决定。
+func withCORS(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		h := w.Header()
+		h.Set("Access-Control-Allow-Origin", "*")
+		h.Set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
+		h.Set("Access-Control-Allow-Headers", "Content-Type")
+		if r.Method == http.MethodOptions {
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
 }
 
 // newRouter 创建并配置所有路由，可单独测试。

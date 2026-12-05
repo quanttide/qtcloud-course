@@ -1,5 +1,6 @@
-# 课程云 provider：多阶段构建 + 内置 vibe-coding 课程数据。
-# 启动时先 seed（幂等，写入 OSS——FC 可读写对象存储、容器回收数据仍在）再启动服务。
+# 课程云 provider：多阶段构建，镜像只跑服务、不带内容数据。
+# 内容（课件正文/场景/验收标准）由 seed 写入对象存储，服务启动时从 OSS 读出——
+# 数据不进镜像：改课件不需要重建镜像，也不会有两份事实源。
 # OSS 配置（QTCLOUD_OSS_*）由 FC 环境变量注入（见 manifests/terraform/fc.tf）。
 
 FROM golang:1.26-alpine AS build
@@ -26,13 +27,8 @@ COPY --from=build /out/course-server /usr/local/bin/course-server
 COPY --from=build /out/course-seed /usr/local/bin/course-seed
 COPY --from=build /out/course-seed-catalog /usr/local/bin/course-seed-catalog
 
-# vibe-coding 课程数据（场景 + 视频 URL 源）
-ARG VIBE_CODING_DIR=./data/vibe-coding
-COPY ${VIBE_CODING_DIR} /data/vibe-coding
-
 USER app
 EXPOSE 8080
 
-# 启动：先 seed 氛围编程场景（vibe-coding，含视频），再 seed 公开课程目录（5 门课 + 生产实习正文），
-# 最后服务；数据写入 OSS 桶（QTCLOUD_COURSE_STORE=oss，配置由 FC 环境变量注入），发版更新
-CMD ["sh", "-c", "QTCLOUD_COURSE_STORE=oss /usr/local/bin/course-seed --dir /data/vibe-coding && QTCLOUD_COURSE_STORE=oss /usr/local/bin/course-seed-catalog && QTCLOUD_COURSE_STORE=oss /usr/local/bin/course-server"]
+# 启动即服务：内容已在对象存储里（部署流程负责装载），容器不 seed、不改数据
+CMD ["/usr/local/bin/course-server"]
