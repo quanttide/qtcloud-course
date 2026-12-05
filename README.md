@@ -6,7 +6,8 @@ AI原生课程研发与授课中心。
 
 - `src/studio`：Flutter 客户端（课程制作 Studio，四级 CRUD + 发布 + JSON 导入导出）
 - `src/provider`：Go provider 服务端（课程内容 API，Program/Course/Phase/Lesson/Scene）
-- `src/cli`：CLI 工具（blueprint 子命令等）
+- `src/cli`：CLI 工具（blueprint 子命令、`api` 读写课程服务）
+- `src/site`：产品站（单页，介绍课程云与四端状态；静态 HTML，无构建）
 
 ## Provider 存储
 
