@@ -108,3 +108,23 @@ jobs:
       - name: Terraform Apply
         working-directory: manifests/terraform
         run: terraform apply -input=false -no-color tfplan
+
+      # 内容不进镜像：部署完服务后把课件事实源（profile 仓）与视频课时数据装进数据桶。
+      # 课件改了重跑这一步即可（--overwrite 删旧重建），不必重建镜像。
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.26'
+          cache-dependency-path: src/provider/go.sum
+
+      - name: Load course content into OSS
+        working-directory: src/provider
+        env:
+          QTCLOUD_COURSE_STORE: oss
+          QTCLOUD_OSS_ENDPOINT: oss-${{ env.TF_VAR_region }}.aliyuncs.com
+          QTCLOUD_OSS_BUCKET: qtcloud-course-provider
+          QTCLOUD_OSS_ACCESS_KEY_ID: ${{ secrets.ALIYUN_ACCESS_KEY_ID }}
+          QTCLOUD_OSS_ACCESS_KEY_SECRET: ${{ secrets.ALIYUN_ACCESS_KEY_SECRET }}
+        run: |
+          git clone --depth 1 https://github.com/quanttide/quanttide-profile-of-course-development.git /tmp/profile
+          go run ./cmd/seed --profile /tmp/profile --dir ./data/vibe-coding --overwrite
