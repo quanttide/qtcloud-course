@@ -64,6 +64,12 @@ variable "oss_studio_bucket" {
 }
 
 
+variable "oss_site_bucket" {
+  description = "课程云产品站桶名（OSS 全局唯一；可覆盖，默认 qtcloud-course-site）"
+  type        = string
+  default     = "qtcloud-course-site"
+}
+
 variable "oss_lite_bucket" {
   description = "课程清单 lite 站点桶名（OSS 全局唯一；可覆盖，默认 qtcloud-course-lite）"
   type        = string
