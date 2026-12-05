@@ -5,11 +5,13 @@ import {
   coursePath,
   lessonPath,
   materialHref,
-  lessonSlug,
   getCourse,
+  getLesson,
   type Course,
   type Lesson,
 } from './courses'
+import { fetchCriteria, fetchLesson, fetchScenes, type ApiCriterion, type ApiLesson, type ApiScene } from './api'
+import { Markdown } from './Markdown'
 import './App.css'
 
 /** 站内路由：/ 清单、/courses/<slug> 课程页、/lessons/<课程>/<课时> 课时页（路径路由，不带 #；OSS error_document 兼底首页，深链接直开可用） */
@@ -157,17 +159,129 @@ function LessonPage({ course, lesson }: { course: Course; lesson: Lesson }) {
       <nav className="crumbs">
         <a href="/">课程清单</a> / <a href={coursePath(course.slug)}>{course.name}</a>
       </nav>
-      <header className="detailHead">
-        <div className="cardTop">
-          <h1>{lesson.title}</h1>
-          <StatusBadge online={course.online} />
-        </div>
-        <a className="preview" href={href} target="_blank" rel="noopener">
-          新窗口打开课件 →
-        </a>
-      </header>
-      <iframe className="lessonFrame" src={href} title={lesson.title} />
+      {lesson.lessonId ? (
+        <ContentLesson key={lesson.lessonId} lessonId={lesson.lessonId} />
+      ) : (
+        <>
+          <header className="detailHead">
+            <div className="cardTop">
+              <h1>{lesson.title}</h1>
+              <StatusBadge online={course.online} />
+            </div>
+            <a className="preview" href={href} target="_blank" rel="noopener">
+              新窗口打开课件 →
+            </a>
+          </header>
+          <iframe className="lessonFrame" src={href} title={lesson.title} />
+        </>
+      )}
     </main>
+  )
+}
+
+/** 内容实体的加载状态：正文与验收都来自课程服务 */
+type ContentState =
+  | { status: 'loading' }
+  | { status: 'error'; message: string }
+  | { status: 'ready'; lesson: ApiLesson; scenes: ApiScene[]; criteria: ApiCriterion[] }
+
+/** 课时页：按课程服务的内容实体渲染（标题、场景正文、救援方案、验收标准） */
+function ContentLesson({ lessonId }: { lessonId: string }) {
+  const [state, setState] = useState<ContentState>({ status: 'loading' })
+
+  useEffect(() => {
+    let alive = true
+    Promise.all([fetchLesson(lessonId), fetchScenes(lessonId), fetchCriteria(lessonId)])
+      .then(([apiLesson, scenes, criteria]) => {
+        if (alive) setState({ status: 'ready', lesson: apiLesson, scenes, criteria })
+      })
+      .catch((error: unknown) => {
+        if (alive) {
+          setState({ status: 'error', message: error instanceof Error ? error.message : '课程服务不可用' })
+        }
+      })
+    return () => {
+      alive = false
+    }
+  }, [lessonId])
+
+  if (state.status === 'loading') {
+    return <p className="empty">正在从课程服务取课件……</p>
+  }
+  if (state.status === 'error') {
+    return <p className="empty">课件没取到（{state.message}）。稍后刷新重试。</p>
+  }
+
+  const { lesson, scenes, criteria } = state
+  const criteriaById = new Map(criteria.map((item) => [item.id, item]))
+  const lessonCriteria = criteria.filter((item) => !item.sceneId)
+
+  return (
+    <article className="contentLesson">
+      <header className="detailHead">
+        <h1>{lesson.title}</h1>
+        {lesson.description ? <p className="summary">{lesson.description}</p> : null}
+        <p className="source">正文与验收来自课程服务 · {scenes.length} 个场景</p>
+      </header>
+
+      <ol className="scenes">
+        {scenes.map((scene) => {
+          const sceneCriteria = (scene.criteria ?? [])
+            .map((id) => criteriaById.get(id))
+            .filter((item): item is ApiCriterion => item !== undefined)
+          return (
+            <li key={scene.id} className="scene">
+              <h2>
+                <span className="no">第 {scene.sortOrder ?? '?'} 步</span>
+                {scene.title}
+              </h2>
+              {scene.videoUrl ? (
+                <video className="sceneVideo" src={scene.videoUrl} controls preload="metadata" />
+              ) : null}
+              {scene.body ? (
+                <div className="body">
+                  <Markdown text={scene.body} />
+                </div>
+              ) : null}
+              {scene.steps && scene.steps.length > 0 ? (
+                <ol className="steps">
+                  {scene.steps.map((step) => (
+                    <li key={step.order}>{step.content}</li>
+                  ))}
+                </ol>
+              ) : null}
+              {scene.verifyTip ? <p className="verify">做完怎么确认：{scene.verifyTip}</p> : null}
+              {scene.fallback ? (
+                <aside className="fallback">
+                  <strong>卡住了 · {scene.fallback.title}</strong>
+                  <p>{scene.fallback.description}</p>
+                </aside>
+              ) : null}
+              {sceneCriteria.length > 0 ? (
+                <ul className="criteria">
+                  {sceneCriteria.map((item) => (
+                    <li key={item.id}>{item.title}</li>
+                  ))}
+                </ul>
+              ) : null}
+            </li>
+          )
+        })}
+      </ol>
+
+      {lessonCriteria.length > 0 ? (
+        <section className="acceptance" aria-labelledby="acceptance-title">
+          <h2 id="acceptance-title">这一课怎么算做完</h2>
+          <ul className="criteria">
+            {lessonCriteria.map((item) => (
+              <li key={item.id}>{item.title}</li>
+            ))}
+          </ul>
+          {lesson.method ? <p className="method">判定方式：{lesson.method}</p> : null}
+          {lesson.onFail ? <p className="method">没过怎么办：{lesson.onFail}</p> : null}
+        </section>
+      ) : null}
+    </article>
   )
 }
 
@@ -195,7 +309,7 @@ export default function App() {
       document.title = `${course.name} · 量潮课程云`
       return
     }
-    const lesson = course.lessons.find((item) => lessonSlug(item.material) === route.lesson)
+    const lesson = getLesson(course, route.lesson)
     document.title = lesson ? `${lesson.title} · ${course.name}` : '量潮课程云 · 课程清单'
   }, [route, course])
 
@@ -203,6 +317,6 @@ export default function App() {
   if (!course) return <NotFound />
   if (route.view === 'course') return <CoursePage course={course} />
 
-  const lesson = course.lessons.find((item) => lessonSlug(item.material) === route.lesson)
+  const lesson = getLesson(course, route.lesson)
   return lesson ? <LessonPage course={course} lesson={lesson} /> : <NotFound />
 }

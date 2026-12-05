@@ -12,6 +12,11 @@ export interface Lesson {
   title: string
   /** 课件路径：data/profile 下的相对路径，构建时由 scripts/sync-material.sh 搬进 public/courses */
   material: string
+  /**
+   * 课程服务里的课时 ID（有结构化正文的课时才有）。
+   * 有它就按内容实体渲染（标题/场景/救援/验收都来自服务）；没有就退回成品课件 iframe。
+   */
+  lessonId?: string
 }
 
 export interface Course {
@@ -79,8 +84,13 @@ export const courses: Course[] = [
       {
         title: '完整制作你的第一部漫画',
         material: 'vibe-creating/lesson1-hello-world/index.html',
+        lessonId: 'vibe-creating-lesson1-hello-world',
       },
-      { title: '关键格 · 用 AI 生成你的第一张图', material: 'vibe-creating/lesson2-key-panel/index.html' },
+      {
+        title: '关键格 · 用 AI 生成你的第一张图',
+        material: 'vibe-creating/lesson2-key-panel/index.html',
+        lessonId: 'vibe-creating-lesson2-key-panel',
+      },
     ],
   },
   {
@@ -193,10 +203,21 @@ export const courses: Course[] = [
     summary: '以微型创业和真实交付为牵引，完成学习、Demo、进度和立项闭环。',
     modules: ['理解业务', '识别机会', '验证 Demo', '提交立项'],
     online: false,
-    lessons: [],
+    lessons: [
+      {
+        title: '使用量潮第二大脑',
+        material: 'production-internship/lesson1-second-brain/index.html',
+        lessonId: 'production-internship-lesson1-second-brain',
+      },
+    ],
   },
 ]
 
 export function getCourse(slug: string): Course | undefined {
   return courses.find((course) => course.slug === slug)
+}
+
+/** 按路由里的课时 slug 找课时；找不到返回 undefined */
+export function getLesson(course: Course, lessonSlugValue: string): Lesson | undefined {
+  return course.lessons.find((item) => lessonSlug(item.material) === lessonSlugValue)
 }

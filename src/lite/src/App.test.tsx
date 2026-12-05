@@ -1,6 +1,6 @@
 import '@testing-library/jest-dom/vitest'
 import { render, screen, within } from '@testing-library/react'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 import { courses, tracks, coursePath, lessonPath, materialHref, lessonSlug } from './courses'
 
@@ -127,6 +127,70 @@ describe('课程清单', () => {
       'href',
       '/courses/career-development/lessons/hello-world.html',
     )
+  })
+
+  it('有内容实体的课时：正文、救援方案、验收都从课程服务取', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string) => {
+        const body = (data: unknown) => Promise.resolve({ ok: true, json: () => Promise.resolve(data) })
+        if (url.endsWith('/lessons/vibe-creating-lesson1-hello-world')) {
+          return body({
+            id: 'vibe-creating-lesson1-hello-world',
+            courseId: 'vibe-creating',
+            title: '完整制作你的第一部漫画',
+            description: '走通一条从文字到作品的产线。',
+            method: 'real-world',
+            onFail: '按各场景救援后重做',
+          })
+        }
+        if (url.endsWith('/scenes')) {
+          return body([
+            {
+              id: 'scene-1',
+              lessonId: 'vibe-creating-lesson1-hello-world',
+              title: '小说视觉化改写',
+              body: '把文字**视觉化**，心理活动要变成看得见的画面。',
+              sortOrder: 1,
+              fallback: { title: '片段太长', description: '先截取一个片段' },
+            },
+          ])
+        }
+        if (url.endsWith('/criteria')) {
+          return body([
+            { id: 'cri-1', lessonId: 'vibe-creating-lesson1-hello-world', title: '完成一部漫画草稿', description: '' },
+            { id: 'cri-2', lessonId: 'vibe-creating-lesson1-hello-world', title: '遮住文字仍读得通', description: '' },
+          ])
+        }
+        return Promise.reject(new Error(`unexpected ${url}`))
+      }),
+    )
+
+    window.history.pushState({}, '', '/lessons/vibe-creating/lesson1-hello-world')
+    render(<App />)
+
+    // 正文来自服务：标题、场景、救援方案、两级验收
+    expect(await screen.findByRole('heading', { level: 1, name: '完整制作你的第一部漫画' })).toBeInTheDocument()
+    expect(await screen.findByText('小说视觉化改写')).toBeInTheDocument()
+    expect(screen.getByText(/心理活动要变成看得见的画面/)).toBeInTheDocument()
+    expect(screen.getByText('卡住了 · 片段太长')).toBeInTheDocument()
+    expect(screen.getByText('这一课怎么算做完')).toBeInTheDocument()
+    expect(screen.getByText('完成一部漫画草稿')).toBeInTheDocument()
+    expect(screen.getByText('遮住文字仍读得通')).toBeInTheDocument()
+    expect(screen.getByText(/判定方式：real-world/)).toBeInTheDocument()
+
+    // 不再嵌成品课件
+    expect(document.querySelector('iframe')).toBeNull()
+    vi.unstubAllGlobals()
+  })
+
+  it('内容实体的课时：服务不可用时给提示，不白屏', async () => {
+    vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new Error('网络不通'))))
+    window.history.pushState({}, '', '/lessons/vibe-creating/lesson1-hello-world')
+    render(<App />)
+
+    expect(await screen.findByText(/课件没取到/)).toBeInTheDocument()
+    vi.unstubAllGlobals()
   })
 
   it('落位规则：平铺取文件名，嵌套取课时目录名', () => {
