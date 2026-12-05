@@ -72,6 +72,26 @@ func newStores(cfg *config.Config) (handler.CourseStorer, handler.LessonStorer, 
 			return nil, nil, nil, nil, err
 		}
 		return cs, ls, ss, cris, nil
+	case "local":
+		// 本地文件后端：seed --local 写出的 {table}.json 由服务端直接读，用于本地端到端核对。
+		backend := store.NewLocal()
+		cs, err := store.NewOSSCourseStore(backend)
+		if err != nil {
+			return nil, nil, nil, nil, err
+		}
+		ls, err := store.NewOSSLessonStore(backend)
+		if err != nil {
+			return nil, nil, nil, nil, err
+		}
+		ss, err := store.NewOSSSceneStore(backend)
+		if err != nil {
+			return nil, nil, nil, nil, err
+		}
+		cris, err := store.NewOSSCriterionStore(backend)
+		if err != nil {
+			return nil, nil, nil, nil, err
+		}
+		return cs, ls, ss, cris, nil
 	default: // memory（默认/测试）
 		return store.NewCourseStore(), store.NewLessonStore(), store.NewSceneStore(), store.NewCriterionStore(), nil
 	}

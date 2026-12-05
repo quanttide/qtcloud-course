@@ -7,7 +7,7 @@ import "os"
 type Config struct {
 	ListenAddr string // 监听地址，默认 ":8080"
 	DataDir    string // 数据目录，默认 "./data"
-	Store      string // 存储后端：oss | memory（默认 memory，测试/开发）
+	Store      string // 存储后端：oss | local | memory（默认 memory，测试/开发）
 	// OSS 配置（Store=oss 时必填，QTCLOUD_OSS_* 前缀，对齐 qtcloud-crowd）
 	OSSEndpoint        string // 如 oss-cn-hangzhou.aliyuncs.com
 	OSSBucket          string // 课程数据桶

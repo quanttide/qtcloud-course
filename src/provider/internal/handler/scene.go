@@ -24,7 +24,7 @@ func (h *SceneHandler) ListByLesson(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, `{"error":"lesson not found"}`, http.StatusNotFound)
 		return
 	}
-	writeJSON(w, http.StatusOK, h.store.ListWhere("lessonId", lessonID))
+	writeJSON(w, http.StatusOK, sortedBySortOrder(h.store.ListWhere("lessonId", lessonID)))
 }
 
 // CreateByLesson 在指定课时下创建场景。
