@@ -1,0 +1,646 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>量潮课程云 - QuantTide</title>
+    <meta name="description" content="量潮课程云：AI 原生课程研发与授课中心。课件正本、内容服务、学员站点、课时工作台与内容管线，一套内容贯穿到底。" />
+    <style>
+      :root {
+        --bg: #f7f8f3;
+        --ink: #20272a;
+        --ink-strong: #15231b;
+        --gold: #9a8552;
+        --gold-soft: #cbbf9f;
+        --line: #e3e4dc;
+        --card: #ffffff;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: Inter, 'PingFang SC', 'Microsoft YaHei', system-ui, -apple-system, sans-serif;
+        font-size: 16px;
+        line-height: 1.7;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      .wrap {
+        max-width: 940px;
+        margin: 0 auto;
+        padding: 72px 24px 96px;
+      }
+
+      /* ── 首屏 ── */
+      .hero h1 {
+        margin: 0;
+        font-size: 44px;
+        font-weight: 800;
+        letter-spacing: 1px;
+        color: var(--ink-strong);
+      }
+
+      .hero .lede {
+        margin: 14px 0 0;
+        max-width: 620px;
+        font-size: 17px;
+        color: #3c4a44;
+      }
+
+      .hero .act {
+        margin-top: 28px;
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        flex-wrap: wrap;
+      }
+
+      .primary {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        background: var(--ink-strong);
+        color: #f7f8f3;
+        text-decoration: none;
+        font-size: 15px;
+        font-weight: 600;
+        padding: 12px 22px;
+        border-radius: 10px;
+      }
+
+      .primary:hover {
+        background: #1e332a;
+      }
+
+      .act .note {
+        font-size: 13px;
+        color: #6b7a72;
+      }
+
+      /* ── 区块通用 ── */
+      section {
+        margin-top: 72px;
+      }
+
+      .kicker {
+        font-size: 18px;
+        font-weight: 800;
+        color: var(--gold);
+        margin: 0 0 18px;
+      }
+
+      .sub {
+        margin: -8px 0 18px;
+        font-size: 14px;
+        color: #6b7a72;
+        max-width: 640px;
+      }
+
+      /* ── 数字条 ── */
+      .figures {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        gap: 12px;
+      }
+
+      .figure {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 18px 18px 14px;
+      }
+
+      .figure b {
+        display: block;
+        font-size: 28px;
+        font-weight: 800;
+        color: var(--ink-strong);
+        line-height: 1.2;
+      }
+
+      .figure span {
+        font-size: 13px;
+        color: #6b7a72;
+      }
+
+      /* ── 架构四层 ── */
+      .layer {
+        display: flex;
+        align-items: center;
+        gap: 20px;
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-left: 3px solid var(--gold-soft);
+        border-radius: 10px;
+        padding: 16px 20px;
+        margin-bottom: 10px;
+      }
+
+      .layer .name {
+        flex: 0 0 96px;
+        font-size: 15px;
+        font-weight: 700;
+        color: var(--ink-strong);
+      }
+
+      .layer .items {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      .pill {
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        padding: 5px 14px;
+        font-size: 14px;
+        color: #35423c;
+        background: #fff;
+      }
+
+      .pill.on {
+        border-color: var(--gold-soft);
+        color: #6f5f33;
+        background: #fbf8f0;
+      }
+
+      .layer .hint {
+        margin-left: auto;
+        font-size: 13px;
+        color: #8b978f;
+        text-align: right;
+        white-space: nowrap;
+      }
+
+      /* ── 状态 ── */
+      .statusCard {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 24px 26px 20px;
+      }
+
+      .statusHead {
+        display: flex;
+        align-items: baseline;
+        gap: 14px;
+        padding-bottom: 16px;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .statusHead .ver {
+        font-size: 26px;
+        font-weight: 800;
+        color: var(--ink-strong);
+      }
+
+      .statusHead .label {
+        font-size: 13px;
+        color: #6b7a72;
+      }
+
+      .stages {
+        display: grid;
+        grid-template-columns: 118px repeat(4, minmax(0, 1fr)) 96px;
+        row-gap: 12px;
+        column-gap: 10px;
+        align-items: center;
+        margin-top: 18px;
+      }
+
+      .stages .head {
+        font-size: 13px;
+        color: #8b978f;
+        text-align: center;
+      }
+
+      .row {
+        display: contents;
+      }
+
+      .row-name {
+        font-size: 15px;
+        font-weight: 600;
+      }
+
+      .row-ver {
+        font-size: 13px;
+        color: #8b978f;
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .bar {
+        height: 12px;
+        border-radius: 999px;
+        background: #eceee7;
+      }
+
+      .bar.done {
+        background: var(--gold-soft);
+      }
+
+      .bar.now {
+        background: var(--gold);
+      }
+
+      /* ── 发布图：渠道树 ── */
+      .flow {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 28px 26px;
+      }
+
+      .tree {
+        display: grid;
+        grid-template-columns: 216px 1fr;
+        gap: 0 40px;
+        align-items: center;
+      }
+
+      .node {
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: #fff;
+        padding: 12px 14px;
+        text-align: center;
+      }
+
+      .node .step {
+        display: block;
+        font-size: 13px;
+        color: #8b978f;
+      }
+
+      .node .title {
+        font-size: 15px;
+        font-weight: 700;
+        color: var(--ink-strong);
+      }
+
+      .node .dot {
+        display: block;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--gold);
+        margin: 8px auto 0;
+      }
+
+      .node.todo {
+        border-style: dashed;
+        background: transparent;
+      }
+
+      .node.todo .dot {
+        background: #dcdcd2;
+      }
+
+      .branches {
+        list-style: none;
+        margin: 0;
+        padding: 0 0 0 26px;
+        border-left: 1px solid var(--gold-soft);
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+
+      .branches li {
+        position: relative;
+      }
+
+      .branches li::before {
+        content: '';
+        position: absolute;
+        left: -26px;
+        top: 50%;
+        width: 20px;
+        border-top: 1px solid var(--gold-soft);
+      }
+
+      .branches li.todo::before {
+        border-top-style: dashed;
+        border-color: #dcdcd2;
+      }
+
+      .branches li .node {
+        text-align: left;
+        display: grid;
+        grid-template-columns: 40px 1fr auto;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .branches li .node .step,
+      .branches li .node .title {
+        display: inline;
+      }
+
+      .branches li .node .dot {
+        margin: 0;
+      }
+
+      .branchHead {
+        border-left: 1px solid var(--gold-soft);
+        padding: 0 0 0 26px;
+        margin-bottom: 14px;
+      }
+
+      .laterNote {
+        margin-top: 22px;
+        padding-top: 18px;
+        border-top: 1px dashed var(--line);
+        font-size: 13px;
+        color: #8b978f;
+      }
+
+      .laterNote .node {
+        display: inline-block;
+        margin-left: 10px;
+        padding: 8px 12px;
+      }
+
+      .laterNote .node {
+        display: inline-flex;
+        align-items: baseline;
+        gap: 8px;
+      }
+
+      .laterNote .node .step,
+      .laterNote .node .title {
+        display: inline;
+        font-size: 14px;
+      }
+
+      /* ── 页脚 ── */
+      footer {
+        margin-top: 72px;
+        padding-top: 20px;
+        border-top: 1px solid var(--line);
+        font-size: 13px;
+        color: #8b978f;
+        display: flex;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
+      }
+
+      footer a {
+        color: #6f5f33;
+        text-decoration: none;
+      }
+
+      footer a:hover {
+        text-decoration: underline;
+      }
+
+      @media (max-width: 820px) {
+        .hero h1 {
+          font-size: 34px;
+        }
+        .figures {
+          grid-template-columns: repeat(2, 1fr);
+        }
+        /* 窄屏不用表格：每端一块，名字 / 四条 / 版本各占一行 */
+        .stages {
+          display: block;
+        }
+        .stages .head {
+          display: none;
+        }
+        .row {
+          display: block;
+          margin-top: 16px;
+        }
+        .row:first-of-type {
+          margin-top: 4px;
+        }
+        .row-name {
+          display: block;
+        }
+        .row .bar {
+          display: inline-block;
+          width: calc(25% - 6px);
+          margin-right: 6px;
+        }
+        .row-ver {
+          display: block;
+          text-align: left;
+          margin-top: 6px;
+          white-space: nowrap;
+        }
+        .layer {
+          flex-wrap: wrap;
+          gap: 6px 14px;
+        }
+        .layer .items {
+          flex: 1 1 100%;
+        }
+        .tree {
+          grid-template-columns: 1fr;
+          gap: 18px 0;
+        }
+        .branches {
+          border-left: none;
+          padding-left: 0;
+        }
+        .branches li::before,
+        .branchHead {
+          display: none;
+        }
+        .flowGrid {
+          grid-template-columns: 1fr;
+        }
+        .flowGrid .col2,
+        .flowGrid .col3 {
+          grid-column: 1;
+        }
+        svg.links {
+          display: none;
+        }
+        .layer .hint {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <!-- 首屏：这是什么 + 唯一主行动 -->
+      <header class="hero">
+        <h1>量潮课程云</h1>
+        <p class="lede">
+          一门课从一份 Markdown 正本，走到学员能直接打开看的页面。内容只写一遍，站点、工作台、命令行读的是同一份。
+        </p>
+        <div class="act">
+          <a class="primary" href="https://lite.course.cloud.quanttide.com/">进去看课 →</a>
+          <span class="note">14 门课程，10 个课时有正文，现在就能翻</span>
+        </div>
+      </header>
+
+      <!-- 真实数字：先给能核对的量 -->
+      <section aria-labelledby="now">
+        <h2 class="kicker" id="now">现在有什么</h2>
+        <p class="sub">
+          数字取自课程服务当前返回，不是规划值。36 个课时实体里有 10 个已经有正文，其余是课程目录占位，还没写。
+        </p>
+        <div class="figures">
+          <div class="figure"><b>14</b><span>门课程</span></div>
+          <div class="figure"><b>36</b><span>个课时</span></div>
+          <div class="figure"><b>59</b><span>个场景</span></div>
+          <div class="figure"><b>27</b><span>段可读正文</span></div>
+          <div class="figure"><b>11</b><span>条验收标准</span></div>
+        </div>
+      </section>
+
+      <!-- 架构：内容怎么流到学员眼前 -->
+      <section aria-labelledby="arch">
+        <h2 class="kicker" id="arch">内容怎么走</h2>
+        <p class="sub">一条线，四段。每一段只做一件事，事实源只有一个。</p>
+
+        <div class="layer">
+          <div class="name">内容</div>
+          <div class="items">
+            <span class="pill">课件正本 · Markdown + 结构化课时</span>
+            <span class="pill">场景 · 救援方案 · 验收标准</span>
+          </div>
+          <div class="hint">唯一事实源</div>
+        </div>
+
+        <div class="layer">
+          <div class="name">服务</div>
+          <div class="items">
+            <span class="pill">课程内容 API</span>
+            <span class="pill">内容数据桶</span>
+          </div>
+          <div class="hint">数据不进镜像，改内容不发版</div>
+        </div>
+
+        <div class="layer">
+          <div class="name">端</div>
+          <div class="items">
+            <span class="pill">学员站</span>
+            <span class="pill">课时工作台</span>
+            <span class="pill">内容管线 CLI</span>
+          </div>
+          <div class="hint">同一份内容，三种用法</div>
+        </div>
+
+        <div class="layer">
+          <div class="name">交付</div>
+          <div class="items">
+            <span class="pill">课程站点</span>
+            <span class="pill">GitHub Release</span>
+            <span class="pill">crates.io</span>
+          </div>
+          <div class="hint">版本各自独立</div>
+        </div>
+      </section>
+
+      <!-- 状态：四端各自到哪一步 -->
+      <section aria-labelledby="state">
+        <h2 class="kicker" id="state">各端做到哪了</h2>
+        <p class="sub">四段进度依次是：设计 → 骨架 → 预览 → 上线。</p>
+
+        <div class="statusCard">
+          <div class="statusHead">
+            <span class="label">产品版本</span>
+            <span class="ver">v0.1.0</span>
+          </div>
+
+          <div class="stages" role="table" aria-label="各端进度">
+            <span></span><span class="head">设计</span><span class="head">骨架</span><span class="head">预览</span><span class="head">上线</span><span></span>
+
+            <div class="row">
+              <span class="row-name">学员站</span>
+              <span class="bar done"></span><span class="bar done"></span><span class="bar done"></span><span class="bar now"></span>
+              <span class="row-ver">0.1.0-beta.7</span>
+            </div>
+
+            <div class="row">
+              <span class="row-name">服务端</span>
+              <span class="bar done"></span><span class="bar done"></span><span class="bar now"></span><span class="bar "></span>
+              <span class="row-ver">0.1.1-alpha.7</span>
+            </div>
+
+            <div class="row">
+              <span class="row-name">课时工作台</span>
+              <span class="bar done"></span><span class="bar now"></span><span class="bar "></span><span class="bar "></span>
+              <span class="row-ver">0.1.0-alpha.5</span>
+            </div>
+
+            <div class="row">
+              <span class="row-name">内容管线</span>
+              <span class="bar done"></span><span class="bar done"></span><span class="bar done"></span><span class="bar now"></span>
+              <span class="row-ver">0.1.0-beta.4</span>
+            </div>
+
+
+          </div>
+        </div>
+      </section>
+
+      <!-- 发布：一个版本从哪出去 -->
+      <section aria-labelledby="ship">
+        <h2 class="kicker" id="ship">版本从哪出去</h2>
+        <p class="sub">实线是已通的路径，虚线是还没做的。</p>
+
+        <div class="flow">
+          <div class="tree">
+            <div class="node">
+              <span class="step">0</span>
+              <span class="title">GitHub Release</span>
+              <span class="dot"></span>
+            </div>
+
+            <div>
+              <div class="branchHead"></div>
+              <ul class="branches">
+                <li>
+                  <div class="node">
+                    <span class="step">1</span>
+                    <span class="title">课程站点 · lite.course.cloud.quanttide.com</span>
+                    <span class="dot"></span>
+                  </div>
+                </li>
+                <li>
+                  <div class="node">
+                    <span class="step">2.1</span>
+                    <span class="title">crates.io · 内容管线 CLI</span>
+                    <span class="dot"></span>
+                  </div>
+                </li>
+                <li class="todo">
+                  <div class="node todo">
+                    <span class="step">2.2</span>
+                    <span class="title">npm · 内容管线（换语言后）</span>
+                    <span class="dot"></span>
+                  </div>
+                </li>
+              </ul>
+              <p class="laterNote">
+                还在做
+                <span class="node todo"><span class="step">3.1</span><span class="title">桌面版 Windows / Mac</span></span>
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <footer>
+        <span>量潮课程云 · QuantTide Course Cloud</span>
+        <span>
+          <a href="https://lite.course.cloud.quanttide.com/">看课</a> ·
+          <a href="https://github.com/quanttide/qtcloud-course">GitHub</a>
+        </span>
+      </footer>
+    </div>
+  </body>
+</html>
