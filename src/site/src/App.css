@@ -1,5 +1,5 @@
 .page {
-  max-width: 60rem;
+  max-width: 46rem;
   margin: 0 auto;
   padding: 4rem 1.5rem 5rem;
   color: #20272a;
@@ -14,14 +14,13 @@
 }
 
 .hero .lede {
-  max-width: 38rem;
-  font-size: 1rem;
-  line-height: 1.75;
+  font-size: 1.05rem;
+  line-height: 1.7;
   color: #3c4a44;
 }
 
-.hero .act {
-  margin-top: 1.6rem;
+.hero .primary {
+  margin-top: 1.5rem;
 }
 
 .primary {
@@ -54,46 +53,19 @@ h2 {
 }
 
 .foot {
-  margin-top: 4rem;
-  padding-top: 1.4rem;
-  border-top: 1px solid #e3e4dc;
-  font-size: 0.86rem;
-  color: #6b7a72;
-}
-
-.parts {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem 1.6rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+  gap: 0.4rem 1.4rem;
+  margin-top: 4rem;
+  padding-top: 1.2rem;
+  border-top: 1px solid #e3e4dc;
+  font-size: 0.82rem;
+  color: #8b9a92;
 }
 
-.parts li {
-  display: flex;
-  align-items: baseline;
-  gap: 0.4rem;
-}
-
-.parts a {
+.foot a {
   text-decoration: underline;
-  text-underline-offset: 0.2em;
-}
-
-.parts .pver {
-  font-size: 0.78rem;
-  color: #a49b88;
-  font-variant-numeric: tabular-nums;
-}
-
-.foot .links {
-  margin-top: 0.8rem;
-}
-
-.foot .links a {
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
+  text-underline-offset: 0.22em;
 }
 
 @media (max-width: 40rem) {

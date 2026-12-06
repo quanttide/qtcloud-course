@@ -20,31 +20,40 @@ describe('课程云官网', () => {
     expect(primary[0]).toHaveAttribute('href', 'https://lite.course.cloud.quanttide.com/')
   })
 
-  it('课程册逐门列，行数与课程数一致', () => {
+  it('课程册：一行一门课，格子数就是这门课的课时数', () => {
     const { container } = render(<App />)
-    expect(container.querySelectorAll('.row')).toHaveLength(courses.courses.length)
+    const rows = [...container.querySelectorAll('.grid li')]
+    expect(rows).toHaveLength(courses.courses.length)
+    rows.forEach((row, i) => {
+      expect(row.querySelectorAll('.dot')).toHaveLength(courses.courses[i].lessons)
+    })
     for (const c of courses.courses) {
       expect(screen.getByText(c.name)).toBeInTheDocument()
     }
   })
 
-  it('学员站有课时才给链接，并写出它自己的课时数', () => {
+  it('格子只画有课时的，总格数等于课时总数', () => {
+    const { container } = render(<App />)
+    const total = courses.courses.reduce((n, c) => n + c.lessons, 0)
+    expect(container.querySelectorAll('.grid .dot')).toHaveLength(total)
+  })
+
+  it('学员站有内容的课名可点，没有的不可点', () => {
     render(<App />)
     const on = courses.courses.filter((c) => c.liteLessons > 0)
     const off = courses.courses.filter((c) => c.liteLessons === 0)
-    const links = screen.getAllByRole('link', { name: /^学员站 \d+ 课时 →$/ })
+    const links = screen.getAllByRole('link').filter((a) => a.className === 'nm on')
     expect(links).toHaveLength(on.length)
     expect(links[0]).toHaveAttribute('href', expect.stringContaining('lite.course.cloud.quanttide.com/courses/'))
-    expect(screen.getAllByText('学员站没挂课时')).toHaveLength(off.length)
+    for (const c of off) {
+      expect(screen.getByText(c.name).tagName).toBe('SPAN')
+    }
   })
 
-  it('内容链三段：内容、服务、端', () => {
+  it('内容链三个节点', () => {
     const { container } = render(<App />)
-    expect(screen.getByRole('img', { name: /内容链路三段/ })).toBeInTheDocument()
-    for (const t of ['内容', '服务', '端']) {
-      expect(screen.getAllByText(t).length).toBeGreaterThan(0)
-    }
-    expect(container.querySelectorAll('.layer')).toHaveLength(3)
+    expect(screen.getByRole('img', { name: /内容链路/ })).toBeInTheDocument()
+    expect(container.querySelectorAll('.node')).toHaveLength(3)
   })
 
   it('不写服务里没有的东西', () => {
@@ -53,13 +62,14 @@ describe('课程云官网', () => {
     expect(text).not.toMatch(/救援方案|可读正文|交付/)
   })
 
-  it('页脚列出五个平台组件与各自版本', () => {
+  it('页脚只有组件名，不挂版本号', () => {
     const { container } = render(<App />)
-    expect(container.querySelectorAll('.parts li')).toHaveLength(versions.parts.length)
+    const footLinks = container.querySelectorAll('.foot a')
+    expect(footLinks).toHaveLength(versions.parts.length + 1)
     for (const p of versions.parts) {
       expect(screen.getByRole('link', { name: p.name })).toHaveAttribute('href', p.home)
-      expect(screen.getByText(p.ver)).toBeInTheDocument()
     }
+    expect(container.textContent).not.toMatch(/0\.1\.0-alpha\.1|0\.1\.0-beta/)
   })
 
   it('平台组件不占独立小节', () => {
