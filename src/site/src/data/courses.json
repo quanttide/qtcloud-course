@@ -1,0 +1,123 @@
+{
+  "generatedAt": "2026-12-06",
+  "source": "https://api.quanttide.com/qtcloud-course",
+  "courses": [
+    {
+      "id": "prod",
+      "name": "生产实习",
+      "lessons": 20,
+      "scenes": 20,
+      "written": 0,
+      "liteLessons": 0
+    },
+    {
+      "id": "vibe-coding",
+      "name": "氛围编程",
+      "lessons": 4,
+      "scenes": 6,
+      "written": 0,
+      "liteLessons": 5
+    },
+    {
+      "id": "big-data-intro",
+      "name": "大数据导论",
+      "lessons": 2,
+      "scenes": 2,
+      "written": 0,
+      "liteLessons": 0
+    },
+    {
+      "id": "vibe-creating",
+      "name": "氛围创作课程",
+      "lessons": 2,
+      "scenes": 11,
+      "written": 11,
+      "liteLessons": 2,
+      "lessonsWithBody": null
+    },
+    {
+      "id": "data-engineering",
+      "name": "数据工程",
+      "lessons": 2,
+      "scenes": 2,
+      "written": 0,
+      "liteLessons": 0
+    },
+    {
+      "id": "knowledge-work",
+      "name": "知识工作",
+      "lessons": 2,
+      "scenes": 2,
+      "written": 0,
+      "liteLessons": 0
+    },
+    {
+      "id": "communication-management",
+      "name": "沟通管理课程",
+      "lessons": 1,
+      "scenes": 3,
+      "written": 3,
+      "liteLessons": 0,
+      "lessonsWithBody": null
+    },
+    {
+      "id": "software-engineering",
+      "name": "软件工程课程",
+      "lessons": 1,
+      "scenes": 9,
+      "written": 9,
+      "liteLessons": 0,
+      "lessonsWithBody": null
+    },
+    {
+      "id": "production-internship",
+      "name": "生产实习课程",
+      "lessons": 1,
+      "scenes": 4,
+      "written": 4,
+      "liteLessons": 1,
+      "lessonsWithBody": null
+    },
+    {
+      "id": "devops-engineering",
+      "name": "DevOps 工程课程",
+      "lessons": 1,
+      "scenes": 6,
+      "written": 6,
+      "liteLessons": 0,
+      "lessonsWithBody": null
+    },
+    {
+      "id": "vibe-working",
+      "name": "氛围工作课程",
+      "lessons": 0,
+      "scenes": 0,
+      "written": 0,
+      "liteLessons": 1
+    },
+    {
+      "id": "course-development",
+      "name": "课程研发课程",
+      "lessons": 0,
+      "scenes": 0,
+      "written": 0,
+      "liteLessons": 1
+    },
+    {
+      "id": "career-development",
+      "name": "职业发展课程",
+      "lessons": 0,
+      "scenes": 0,
+      "written": 0,
+      "liteLessons": 1
+    },
+    {
+      "id": "english-language",
+      "name": "english-language",
+      "lessons": 0,
+      "scenes": 0,
+      "written": 0,
+      "liteLessons": 0
+    }
+  ]
+}

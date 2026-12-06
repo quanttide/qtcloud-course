@@ -54,10 +54,6 @@ h2 {
 }
 
 .foot {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.6rem 1.4rem;
-  justify-content: space-between;
   margin-top: 4rem;
   padding-top: 1.4rem;
   border-top: 1px solid #e3e4dc;
@@ -65,7 +61,37 @@ h2 {
   color: #6b7a72;
 }
 
-.foot a {
+.parts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.parts li {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+}
+
+.parts a {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.parts .pver {
+  font-size: 0.78rem;
+  color: #a49b88;
+  font-variant-numeric: tabular-nums;
+}
+
+.foot .links {
+  margin-top: 0.8rem;
+}
+
+.foot .links a {
   text-decoration: underline;
   text-underline-offset: 0.2em;
 }
