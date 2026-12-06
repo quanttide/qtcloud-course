@@ -98,12 +98,33 @@ export const courses: Course[] = [
     slug: 'vibe-working',
     track: '通识',
     level: '入门',
-    audience: '想让 AI 替自己跑公开网站、拿现状报告的成员',
+    audience: '想学会站在总裁位置上看市场、判断这笔钱该不该花的成员',
     summary:
-      '当一回总裁：发一句话让 AI 去公开网站采集部门现状，交一份能逐条核对的报告——查不到的它得老实写查不到，不许编。',
-    modules: ['一句话指令', 'AI 采集', '现状报告', '验收核对'],
+      '编程课让它好玩，办公课让它挣钱。学生一进门就是总裁，五课只回答一件事：已经有人玩的东西怎么换成钱。先扒同类小游戏的广告怎么放，再定广告换什么奖励；然后只用公开信号反推日活三档——评价率自己算，不用行业平均；接着出改动建议并算出三档收益区间，最坏那档写在第一屏；最后讲给真人听，让他问你这数怎么来的。全程零内部数据。',
+    modules: ['扒同类', '奖励设计', '反推日活', '算区间', '讲给真人'],
     online: true,
-    lessons: [{ title: '总裁查岗 · 一句话摸清家底', material: 'vibe-working/hello-world.html' }],
+    lessons: [
+      {
+        title: '扒同类的广告怎么放',
+        material: 'vibe-working/phase1-intro/lesson1-competitive-ad-teardown/index.html',
+      },
+      {
+        title: '广告换什么奖励',
+        material: 'vibe-working/phase1-intro/lesson2-reward-design/index.html',
+      },
+      {
+        title: '反推日活，只用公开信号',
+        material: 'vibe-working/phase1-intro/lesson3-dau-inference/index.html',
+      },
+      {
+        title: '出改动建议，算三档区间',
+        material: 'vibe-working/phase1-intro/lesson4-ad-change-proposal/index.html',
+      },
+      {
+        title: '讲给真人听，让他问你这数怎么来的',
+        material: 'vibe-working/phase1-intro/lesson5-pitch-to-insider/index.html',
+      },
+    ],
   },
   {
     name: 'AI编程',
