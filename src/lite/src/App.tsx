@@ -12,7 +12,13 @@ import {
 } from './courses'
 import { fetchCriteria, fetchLesson, fetchScenes, type ApiCriterion, type ApiLesson, type ApiScene } from './api'
 import { Markdown } from './Markdown'
+import versions from './data/versions.json'
 import './App.css'
+
+/** 站点与学员站各自的版本：与课程站点同源（scripts/gen-versions.mjs 写这一份），不在两处手抄 */
+const PART_VER = Object.fromEntries(
+  (versions as { parts: { scope: string; ver: string }[] }).parts.map((p) => [p.scope, p.ver]),
+)
 
 /** 站内路由：/ 清单、/courses/<slug> 课程页、/lessons/<课程>/<课时> 课时页（路径路由，不带 #；OSS error_document 兼底首页，深链接直开可用） */
 type Route =
@@ -101,6 +107,11 @@ function ListPage() {
           </div>
         </section>
       ))}
+
+      <footer className="foot">
+        <span>学员站 v{PART_VER.lite}</span>
+        <a href="https://course.cloud.quanttide.com/">课程站点 v{PART_VER.site} →</a>
+      </footer>
     </main>
   )
 }

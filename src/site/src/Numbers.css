@@ -1,0 +1,48 @@
+.figures {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.8rem;
+}
+
+.figure {
+  padding: 1rem 0.9rem;
+  border: 1px solid #e3e4dc;
+  border-radius: 0.75rem;
+  background: #fff;
+}
+
+.figure b {
+  display: block;
+  font-size: 1.9rem;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  color: #15231b;
+}
+
+.figure span {
+  display: block;
+  margin-top: 0.35rem;
+  font-size: 0.82rem;
+  color: #6b7a72;
+}
+
+.figures .note {
+  grid-column: 1 / -1;
+  margin-top: 0.2rem;
+  font-size: 0.82rem;
+  color: #8b9a92;
+}
+
+.figures.compact {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (max-width: 40rem) {
+  .figures {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .figure b {
+    font-size: 1.6rem;
+  }
+}

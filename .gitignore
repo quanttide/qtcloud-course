@@ -20,3 +20,7 @@ manifests/terraform/.terraform.lock.hcl
 node_modules/
 dist/
 src/lite/public/courses/
+
+# Site 构建产物（src/site 由 CI 构建后上传 OSS，不入仓）
+src/site/dist/
+src/site/node_modules/

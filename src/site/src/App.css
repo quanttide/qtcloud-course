@@ -1,0 +1,84 @@
+.page {
+  max-width: 60rem;
+  margin: 0 auto;
+  padding: 4rem 1.5rem 5rem;
+  color: #20272a;
+}
+
+.hero h1 {
+  margin: 0 0 1rem;
+  font-size: clamp(1.6rem, 3.4vw, 2.4rem);
+  line-height: 1.25;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.hero .lede {
+  max-width: 38rem;
+  font-size: 1rem;
+  line-height: 1.75;
+  color: #3c4a44;
+}
+
+.hero .act {
+  margin-top: 1.6rem;
+}
+
+.primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.7rem 1.35rem;
+  border-radius: 0.6rem;
+  background: #15231b;
+  color: #f7f8f3;
+  font-size: 0.94rem;
+  font-weight: 600;
+}
+
+.primary:hover {
+  background: #1e332a;
+}
+
+section + section,
+.hero + section {
+  margin-top: 2.8rem;
+}
+
+h2 {
+  margin: 0 0 1.1rem;
+  font-size: 0.86rem;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  color: #9a8552;
+}
+
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 1.4rem;
+  justify-content: space-between;
+  margin-top: 4rem;
+  padding-top: 1.4rem;
+  border-top: 1px solid #e3e4dc;
+  font-size: 0.86rem;
+  color: #6b7a72;
+}
+
+.foot a {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+@media (max-width: 40rem) {
+  .page {
+    padding: 2.4rem 1rem 3rem;
+  }
+  section + section,
+  .hero + section {
+    margin-top: 2.6rem;
+  }
+  h2 {
+    font-size: 0.95rem;
+  }
+}

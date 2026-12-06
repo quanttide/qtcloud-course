@@ -1,0 +1,77 @@
+.board {
+  margin: 1.4rem 0 0;
+}
+
+.board svg {
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+/* 窄屏紧凑版：320 单位的图放大不超过 420px，字号始终在可读区间 */
+.board svg.compact {
+  display: block;
+  max-width: 420px;
+  margin-inline: auto;
+}
+
+.ver rect {
+  fill: #fbf8f2;
+  stroke: #e4ddc9;
+}
+
+.verLabel {
+  font-size: 13px;
+  font-weight: 700;
+  fill: #a49b88;
+}
+
+.verNum {
+  font-size: 40px;
+  font-weight: 800;
+  fill: #6f5f3a;
+}
+
+.head {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  fill: #b3aca0;
+}
+
+.row {
+  opacity: 0;
+  animation: fadeIn 0.6s ease forwards;
+}
+
+@keyframes fadeIn {
+  to { opacity: 1; }
+}
+
+.partName {
+  font-size: 15px;
+  font-weight: 800;
+  fill: #4a544f;
+}
+
+.partVer {
+  font-size: 12px;
+  font-weight: 600;
+  fill: #a49b88;
+}
+
+.seg {
+  fill: #f0ece1;
+  stroke: #e4ded0;
+  transition: fill 0.5s ease, stroke 0.5s ease;
+}
+
+.seg.on {
+  fill: #cbbf9f;
+  stroke: #b39a63;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .row { animation: none; opacity: 1; }
+  .seg { transition: none; }
+}

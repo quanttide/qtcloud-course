@@ -381,3 +381,21 @@ section + section {
   color: #5b6472;
   font-size: 13px;
 }
+
+/* 页脚：只放版本与回指课程站点，不抢学员的主行动 */
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.4rem;
+  justify-content: space-between;
+  margin-top: 3.2rem;
+  padding-top: 1.2rem;
+  border-top: 1px solid #e3e4dc;
+  font-size: 0.82rem;
+  color: #8b9a92;
+}
+
+.foot a {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}

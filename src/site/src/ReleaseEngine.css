@@ -1,0 +1,210 @@
+.engine {
+  margin: 1.8rem 0 0;
+}
+
+.engine svg {
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+/* 窄屏紧凑版：320 单位的图放大不超过 420px，字号始终在可读区间 */
+.engine svg.compact {
+  display: block;
+  max-width: 420px;
+  margin-inline: auto;
+}
+
+.st .card {
+  fill: #fbfaf6;
+  stroke: #ded8c9;
+  transition: fill 0.8s ease, stroke 0.8s ease, opacity 0.8s ease;
+}
+
+.st .name {
+  font-size: 16px;
+  font-weight: 800;
+  fill: #3a4340;
+  transition: fill 0.8s ease, opacity 0.8s ease;
+}
+
+.st .idx {
+  font-size: 13px;
+  font-weight: 800;
+  fill: #b3aca0;
+  transition: fill 0.8s ease;
+}
+
+.st .dot {
+  fill: #e8e3d6;
+  stroke: #ded8c9;
+  transition: fill 0.8s ease, stroke 0.8s ease;
+}
+
+.wire {
+  fill: none;
+  stroke: #e2ddd0;
+  stroke-width: 2;
+  stroke-dasharray: 6 8;
+  transition: stroke 0.9s ease, stroke-dasharray 0.9s ease;
+}
+
+/* 幕一起，0 站亮 */
+.engine[data-phase='1'] .s0 .card,
+.engine[data-phase='2'] .s0 .card,
+.engine[data-phase='3'] .s0 .card,
+.engine[data-phase='4'] .s0 .card,
+.engine[data-phase='5'] .s0 .card { fill: #fdfaf3; stroke: #cbbf9f; }
+
+.engine[data-phase='1'] .s0 .dot,
+.engine[data-phase='2'] .s0 .dot,
+.engine[data-phase='3'] .s0 .dot,
+.engine[data-phase='4'] .s0 .dot,
+.engine[data-phase='5'] .s0 .dot { fill: #b39a63; stroke: #b39a63; }
+
+.engine[data-phase='1'] .s0 .idx,
+.engine[data-phase='2'] .s0 .idx,
+.engine[data-phase='3'] .s0 .idx,
+.engine[data-phase='4'] .s0 .idx,
+.engine[data-phase='5'] .s0 .idx { fill: #8a6f34; }
+
+/* 幕二：官网 */
+.engine[data-phase='2'] .w1,
+.engine[data-phase='3'] .w1,
+.engine[data-phase='4'] .w1,
+.engine[data-phase='5'] .w1 { stroke: #cbbf9f; stroke-dasharray: 0; }
+
+.engine[data-phase='2'] .s1 .card,
+.engine[data-phase='3'] .s1 .card,
+.engine[data-phase='4'] .s1 .card,
+.engine[data-phase='5'] .s1 .card { fill: #fdfaf3; stroke: #cbbf9f; }
+
+.engine[data-phase='2'] .s1 .dot,
+.engine[data-phase='3'] .s1 .dot,
+.engine[data-phase='4'] .s1 .dot,
+.engine[data-phase='5'] .s1 .dot { fill: #b39a63; stroke: #b39a63; }
+
+.engine[data-phase='2'] .s1 .idx,
+.engine[data-phase='3'] .s1 .idx,
+.engine[data-phase='4'] .s1 .idx,
+.engine[data-phase='5'] .s1 .idx { fill: #8a6f34; }
+
+/* 幕三：FlatPark 在人工审 */
+.engine[data-phase='3'] .w2,
+.engine[data-phase='4'] .w2,
+.engine[data-phase='5'] .w2 { stroke: #cbbf9f; stroke-dasharray: 0; }
+
+.engine[data-phase='3'] .s21 .card,
+.engine[data-phase='4'] .s21 .card,
+.engine[data-phase='5'] .s21 .card { fill: #fdfaf3; stroke: #cbbf9f; }
+
+.engine[data-phase='3'] .s21 .idx,
+.engine[data-phase='4'] .s21 .idx,
+.engine[data-phase='5'] .s21 .idx { fill: #8a6f34; }
+
+.s21 .ring {
+  fill: none;
+  stroke: #c9a25f;
+  stroke-width: 2;
+  stroke-dasharray: 4 6;
+  opacity: 0;
+  transition: opacity 0.6s ease;
+}
+
+.engine[data-phase='3'] .s21 .ring { opacity: 0.9; animation: spin 3s linear infinite; }
+.engine[data-phase='4'] .s21 .ring,
+.engine[data-phase='5'] .s21 .ring { opacity: 0; }
+
+@keyframes spin {
+  to { stroke-dashoffset: -40; }
+}
+
+.engine[data-phase='4'] .s21 .dot,
+.engine[data-phase='5'] .s21 .dot { fill: #b39a63; stroke: #b39a63; }
+
+/* 幕四：Snap */
+.engine[data-phase='4'] .w3,
+.engine[data-phase='5'] .w3 { stroke: #cbbf9f; stroke-dasharray: 0; }
+
+.engine[data-phase='4'] .s22 .card,
+.engine[data-phase='5'] .s22 .card { fill: #fdfaf3; stroke: #cbbf9f; }
+
+.engine[data-phase='4'] .s22 .dot,
+.engine[data-phase='5'] .s22 .dot { fill: #b39a63; stroke: #b39a63; }
+
+.engine[data-phase='4'] .s22 .idx,
+.engine[data-phase='5'] .s22 .idx { fill: #8a6f34; }
+
+/* 幕五：还发 Windows 与 Mac，先后没定——所以整组是虚线 */
+.ghost {
+  fill: none;
+  stroke: #cdc6b5;
+  stroke-width: 2;
+  stroke-dasharray: 5 7;
+  opacity: 0;
+  transition: opacity 0.9s ease;
+}
+
+.engine[data-phase='5'] .ghost { opacity: 1; }
+
+.ghostCard {
+  stroke-dasharray: 7 7;
+  stroke: #d5cebd;
+  fill: #fcfbf7;
+}
+
+.engine[data-phase='5'] .win .card,
+.engine[data-phase='5'] .mac .card { opacity: 1; }
+
+.engine[data-phase='5'] .win .name,
+.engine[data-phase='5'] .mac .name { fill: #7d7669; }
+
+.win .card, .mac .card { opacity: 0.55; }
+
+.qmark {
+  fill: #f3efe4;
+  stroke: #cdc6b5;
+  stroke-width: 1.5;
+  stroke-dasharray: 4 5;
+  opacity: 0;
+  transition: opacity 0.9s ease;
+}
+
+.qglyph {
+  font-size: 14px;
+  font-weight: 800;
+  fill: #a49b88;
+  opacity: 0;
+  transition: opacity 0.9s ease;
+}
+
+.engine[data-phase='5'] .qmark,
+.engine[data-phase='5'] .qglyph { opacity: 1; }
+
+/* 人的光标：只在人工审那一站出现一次 */
+.cursor {
+  fill: #20272a;
+  opacity: 0;
+  transform: translate(430px, 348px);
+  transition: opacity 0.6s ease, transform 0.9s ease;
+}
+
+.engine[data-phase='3'] .cursor { opacity: 1; transform: translate(452px, 342px); }
+.engine[data-phase='4'] .cursor { opacity: 0; transform: translate(452px, 342px); }
+
+@media (prefers-reduced-motion: reduce) {
+  .st .card, .st .dot, .st .idx, .wire, .s21 .ring, .cursor, .ghost, .qmark, .qglyph {
+    transition: none;
+    animation: none;
+  }
+}
+
+/* 紧凑版：光标跟到 FlatPark 卡的右下角 */
+.engine.compact .cursor {
+  transform: translate(254px, 296px);
+}
+
+.engine.compact[data-phase='3'] .cursor,
+.engine.compact[data-phase='4'] .cursor {
+  transform: translate(270px, 290px);
+}
