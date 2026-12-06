@@ -2,34 +2,23 @@
 
 量潮课程云的开发指引。
 
-## 入门
+## 五个组件
 
-1. 阅读 [specification/index.md](../../specification/index.md) 了解领域架构
-2. 阅读 [specification/course/index.md](../../specification/course/index.md) 了解课程树模型
-3. 查看 [studio ROADMAP](../../../src/studio/ROADMAP.md) 了解当前开发目标
+| 组件 | 路径 | 语言 | 干什么 | 线上 |
+|------|------|------|--------|------|
+| provider | `src/provider` | Go | 课程内容 API（Course / Lesson / Scene / Criterion 四资源） | `api.quanttide.com/qtcloud-course` |
+| lite | `src/lite` | React + TS | 学员站：课程列表、课时页、成品课件 | `lite.course.cloud.quanttide.com` |
+| site | `src/site` | React + TS | 宣传站：一句话、一张结构图、一个入口 | `course.cloud.quanttide.com` |
+| studio | `src/studio` | Flutter | 课时工作台：Markdown 写课时、预览、存盘 | `studio.course.cloud.quanttide.com` |
+| cli | `src/cli` | Rust | 命令行读写课程服务 | crates.io |
 
-## 技术映射
+## 文档
 
-| 领域实体 | 代码位置 | 数据源 |
-|---------|---------|--------|
-| Program | `lib/models/program.dart` | assets JSON / API |
-| Course | `lib/models/program.dart` | assets JSON / API |
-| Phase | `lib/models/phase.dart` | assets JSON / API |
-| Lesson | `lib/models/program.dart` | `loadLesson()` 按需加载 |
-| Scene | `lib/models/scene.dart` | `loadLesson()` 按需加载 |
-| Step | `lib/models/scene.dart` | `loadLesson()` 按需加载 |
-| ClassTeaching | `lib/models/class_teaching.dart` | assets JSON / API |
+- [architecture.md](architecture.md) — 组件分层与数据流
+- [data-model.md](data-model.md) — 服务端四资源的字段对照
+- [testing.md](testing.md) — 各组件门禁
+- [upgrade.md](upgrade.md) — provider 升级与 OSS 持久化
+- [roadmap.md](roadmap.md) — 待办与判断记录
+- [design-reflection-2026-12-06.md](design-reflection-2026-12-06.md) — 站点照抄产品仓的设计偏差反思（归档，勿改）
 
-数据服务：`lib/services/data_service.dart` 通过 `CourseDataService` 统一管理，assets / API 双数据源。
-
-## 相关文档
-
-- [architecture.md](architecture.md) — 分层结构与数据流
-- [data-model.md](data-model.md) — 模型层级与 JSON 字段对照
-- [workflow.md](workflow.md) — 从蓝图到落地：CLI 与 Studio 能力对照
-- [testing.md](testing.md) — 单元测试与集成测试职责划分
-- [upgrade.md](upgrade.md) — Provider 升级指南（代码/内容两类 + OSS 持久化方案）
-- [specification/index.md](../../specification/index.md) — 领域架构与设计规则
-- [specification/course/tree.md](../../specification/course/tree.md) — 课程树字段规格
-- [specification/class/teaching.md](../../specification/class/teaching.md) — ClassTeaching 字段规格
-- [ROADMAP.md](../../../ROADMAP.md) — 产品路线图
+内容正本不在本仓，在 `data/profile`（子模块 `quanttide-profile-of-course-development`）。
