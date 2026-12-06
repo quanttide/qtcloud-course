@@ -1,75 +1,47 @@
 # ROADMAP
 
-> 产品级版本规划，侧重测试与文档。各 scope 详细路线图见 `src/*/ROADMAP.md`。
+> 产品级版本规划。五个 scope 各自 tag 各自发版，没有统一出口。
 
 ## 背景
 
-LMS 能力（考核、班级 / 学员、认证、学生端播放器）已全部迁到学习云（`quanttide-learn`），不在本仓
-（量潮学习云），本仓库回归**课程制作**单一职责。
+LMS 能力（考核、班级 / 学员、认证、学生端播放器）已全部迁到学习云（`quanttide-learn`），不在本仓。本仓回归**课程制作与供给**单一职责。
 
-**现状基线：**
+## 现状基线
 
-- Studio：Scene 编辑器 / 分支选项 / 本地持久化 / JSON 导入导出 已完成
-- Provider：课程内容 API（program / course / phase / lesson / scene）已就绪，SQLite 与视频上传待实施
-- CLI：课程数据管线（`course` / `validate` / `import` / `export`）已发布 v0.1.0
+| scope | 做到哪 |
+|-------|--------|
+| provider | Course / Lesson / Scene / Criterion 四资源 CRUD，OSS 持久化，跑在函数计算上，网关 26 条 |
+| lite | 学员站：10 门课入口，有 `lessonId` 的按服务渲染、没有的走成品课件 iframe，本地 5 门有结构化课时 |
+| site | 宣传站：一句话、一张结构图、一个入口，51 字，不取课程数据 |
+| studio | 课时工作台：Markdown 写课时、预览、存盘（`lesson_md` + `lesson_store` + `directive` 注册表） |
+| cli | `api` 子命令读写课程服务，版本仍在 beta |
 
-## [v0.1] — 课程制作完善（进行中）
+## 当前要收的口子
 
-> **目标**：Studio 作为独立本地软件完成课程制作，编辑内容持久化不丢失。
+### 课程的存在性
 
-### 交付物
+- [x] 0 课时的课降 `draft`——`published` 不该表示「这条记录存在」
+- [ ] `draft` 要有消费者：lite 的课程入口现在写在 `courses.ts` 里（`online: false`），与服务的 `status` 是两套表达，合成一套
 
-- [x] Scene 编辑器 —— 创建/编辑/删除/排序场景和步骤
-- [x] 分支选项 UI —— 步骤内分支选择、跳转目标场景配置
-- [x] 本地模式默认 —— 不依赖 Provider API，默认读取本地 JSON
-- [x] 本地持久化 —— 编辑内容自动保存到 `~/.qtcloud-course/data/`
-- [x] JSON 导出/导入 —— 文件选择器导入导出课程结构
+### 内容的两套形态
 
-### 测试
+- [ ] 场景没有正文：服务里 Scene 只有 `id/lessonId/slug/title/verifyTip/videoUrl/choices`，`body` 恒空，lite 的 `ApiScene.body?` 从未取到值
+- [ ] Course 没有编排字段：`track / level / audience / summary / modules` 只活在 lite 的 `courses.ts` 里，服务无对应字段，正本里也没有
+- [ ] 成品课件（iframe）与结构化课时（服务）长期并存，哪些课该收敛到哪一边没有决策
 
-- [x] Studio：`dart analyze` 零报错
-- [x] Studio：`flutter test` 全部通过
-- [ ] CI：push 自动跑 `flutter test` + `dart analyze`
+### 交付链
 
-### 文档
+- [ ] lite 课时页返回 HTTP 404（OSS error_document 兜底到 index.html，前端正常但状态码不对）
+- [ ] 桶、CDN、provider 函数与触发器都不在 IaC 里，重建要手点
+- [ ] crates.io 上 `qtcloud-course-cli` 的 `0.1.0` 比仓里的 beta 高，`cargo install` 会装到老版本
 
-- [ ] README 更新：本地模式说明、开发指南
+## 技术栈：studio 不动，provider 与 cli 保持现语言
 
-## [v0.2] — 课程生产链路（规划中）
+**2026-12-05 评估过把 provider 与 cli 换成 TypeScript，结论是不换。**
 
-> **目标**：课程内容可发布、可同步、可供给学习云。
+换的理由不是「少几门语言」，是把内容模型搬进编译期——同一套模型有 course-toolkit 的 go / python / dart 三份包，lite 手写 `src/api.ts` 的三组类型。但迁移的代价大于收益：provider 换 TS 要逐字段对拍旧版输出才能切，cli 换成 npm 分发则用户侧要有 Node、且阻塞在 Rust 的 `quanttide-agent`。两个 provider（course / drama）都保持 Go。
 
-### 交付物
-
-- [ ] 课程上架流程（草稿 → 审核 → 发布）
-- [ ] 互动视频上传与管理（Provider 视频上传 API）
-- [ ] CLI `publish` / `sync` 子命令
-- [ ] 课程数据对接 `qtcloud-learn`（内容供给学习云）
-
-### 测试
-
-- [ ] CLI publish / sync 测试
-- [ ] 集成测试：制作 → 上架 → 供给学习云
-
-### 文档
-
-- [ ] 上架流程文档
-- [ ] 部署文档（视频存储）
-
-## 待定 — 技术栈：语言统一（未开工）
-
-**2026-12-05 决定：studio 继续用 Flutter；provider 与 cli 计划换 TypeScript，暂不开工。**
-
-换的理由不是「少几门语言」，是把内容模型搬进编译期。今天的实况：同一套模型有 course-toolkit 的 go / python / dart 三份包，lite 手写 `src/api.ts` 的三组类型，studio 与 lite 之间靠「字段改动必须同步」的人为约定。一个共享的 TS 类型包能把这类不一致变成编译错误。
-
-**顺序与判据**
-
-1. 先加模型包：`quanttide-course-toolkit/packages/ts`，lite 立刻改用它——不动 Go/Rust 一行代码，先把今天的手抄成本吃掉
-2. 再搬 provider：验收判据是输出逐字段一致——先留一份 Go 版对当前数据桶的 dump 当基准，TS 版跑同一份数据比对，不一致不许切；迁移期两版可同时读同一个桶，出事能立刻退回
-3. 最后搬 cli：阻塞在 `quanttide-agent`（Rust crate，提供 `Message` / `LLM` / `parse_structured_output`），需要 TS 实现或改直连 LLM；分发方式从 cargo / crates.io 换成 npm，用户侧要有 Node
-4. `tests/` 的 pytest 跟着 provider 一起换
-
-**studio 为什么不动**
+**studio 为什么不换**
 
 Flutter 一条代码库覆盖 macOS / Windows / Linux / Web，桌面端 `dart:io` 直读写 `data/profile` 正本目录——「打开正本、保存即写回」是它的核心能力。候选方案逐个否掉：
 
@@ -79,6 +51,7 @@ Flutter 一条代码库覆盖 macOS / Windows / Linux / Web，桌面端 `dart:io
 
 ## 质量门禁
 
-- [ ] `go test ./... -count=1` 保持 90%+ 覆盖率
-- [ ] `flutter test` + `dart analyze` CI 门禁
-- [ ] 各版本发布前 CLI 验证流程可脚本化跑通
+- [ ] provider：`go test ./...` 覆盖率 90%+
+- [ ] studio：`flutter test` + `dart analyze` 进 CI
+- [ ] site / lite：`npm run lint` + `npm test` + `npm run build` 三绿才发版
+- [ ] cli：`cargo fmt --check` + `clippy -D warnings` + `cargo test`
