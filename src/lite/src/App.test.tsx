@@ -26,16 +26,16 @@ describe('课程清单', () => {
   it('每门课都标上线状态', () => {
     render(<App />)
 
-    expect(screen.getAllByText('已上线')).toHaveLength(3)
+    expect(screen.getAllByText('已上线')).toHaveLength(4)
     expect(screen.getAllByText('研发中')).toHaveLength(6)
   })
 
-  it('通识顺序：AI创意 → AI办公 → AI编程（AI教学已改课程研发，移到领域）', () => {
+  it('通识顺序：AI创意 → AI办公 → AI编程 → AI写作（AI教学已改课程研发，移到领域）', () => {
     const names = courses
       .filter((course) => course.track === '通识')
       .map((course) => course.name)
 
-    expect(names).toEqual(['AI创意', 'AI办公', 'AI编程'])
+    expect(names).toEqual(['AI创意', 'AI办公', 'AI编程', 'AI写作'])
   })
 
   it('每张课程卡都给站内课程页入口，不再指向学员端（qtclass）', () => {

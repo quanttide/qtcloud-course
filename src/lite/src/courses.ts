@@ -63,7 +63,7 @@ export function lessonPath(slug: string, material: string): string {
 /** 分级：通识在前、领域在后 */
 // 四段课程轴，先后关系：通识(大一) → 学科(大二) → 领域(大三) → 职业(大四)
 export const tracks: { track: Track; stage: string; note: string }[] = [
-  { track: '通识', stage: '大一', note: '先把 AI 当成顺手的工具：三门已上线。' },
+  { track: '通识', stage: '大一', note: '先把 AI 当成顺手的工具：四门已上线。' },
   { track: '学科', stage: '大二', note: '学科基础课，还在建设。' },
   { track: '领域', stage: '大三', note: '对齐具体领域的课程，还在研发，上线一门翻一门。' },
   { track: '职业', stage: '大四', note: '接轨社会的两级：职业发展是前置，生产实习是毕业论文。' },
@@ -132,6 +132,39 @@ export const courses: Course[] = [
       {
         title: '门店看板 · 从游戏出发做真实的经营看板',
         material: 'vibe-coding/phase2-realworld/lesson1-store-dashboard/lesson-1-plan.html',
+      },
+    ],
+  },
+  {
+    name: 'AI写作',
+    slug: 'vibe-writing',
+    track: '通识',
+    level: '入门',
+    audience: '想把脑子里的故事写成短篇、又不确定自己写得好不好的成员',
+    summary:
+      '三个故事，同一套方法：把一个底层营生和一个高位身份缝成一句话，再按雪花写作法扩成一段；换个壳长出第二个，在别人给的约束卡里生出第三个。接着两次复核——先换一个完全不同的模型在零上下文下盲评、评论发回原模型照改到收敛，再交给三位真人读者取交集改一轮。',
+    modules: ['缝元素', '换壳', '约束卡', '盲评', '给真人读'],
+    online: true,
+    lessons: [
+      {
+        title: '缝两个元素，压成一句话',
+        material: 'vibe-writing/phase1-intro/lesson1-one-line-theme/index.html',
+      },
+      {
+        title: '换个壳，又是新故事',
+        material: 'vibe-writing/phase1-intro/lesson2-new-shell/index.html',
+      },
+      {
+        title: '这回，你说了不算',
+        material: 'vibe-writing/phase1-intro/lesson3-within-constraints/index.html',
+      },
+      {
+        title: '换个模型，盲评一遍',
+        material: 'vibe-writing/phase1-intro/lesson4-cross-model-review/index.html',
+      },
+      {
+        title: '拿出去，给人读',
+        material: 'vibe-writing/phase1-intro/lesson5-readers/index.html',
       },
     ],
   },
