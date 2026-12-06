@@ -141,7 +141,10 @@ jobs:
         run: |
           if [ -d dist/courses ]; then
             find dist/courses -type f | while read -r f; do
-              ossutil cp "$f" "oss://${{ env.OSS_BUCKET }}/$f" -f --meta "Cache-Control:no-cache"
+              # 去掉 dist/ 前缀：桶里路径是 courses/<课>/lessons/<课时>.html，
+              # 用 $f 直拼会把课件写成 dist/courses/... 的孤儿对象
+              rel="${f#dist/}"
+              ossutil cp "$f" "oss://${{ env.OSS_BUCKET }}/$rel" -f --meta "Cache-Control:no-cache"
             done
           else
             echo "dist/courses 不存在（courses.ts 无 material？），跳过"
