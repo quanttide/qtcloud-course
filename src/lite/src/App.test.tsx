@@ -78,7 +78,7 @@ describe('课程清单', () => {
     expect(hrefs[0]).toBe('/lessons/vibe-coding/lesson1-hello-world')
   })
 
-  it('AI创意课程页列出 2 个课时，AI办公只有 1 个', () => {
+  it('AI创意课程页列出 2 个课时，AI办公列出 5 个', () => {
     window.history.pushState({}, '', coursePath('vibe-creating'))
     const { unmount } = render(<App />)
 
@@ -90,10 +90,13 @@ describe('课程清单', () => {
 
     window.history.pushState({}, '', coursePath('vibe-working'))
     render(<App />)
-    expect(screen.getAllByRole('listitem')).toHaveLength(1)
+    expect(screen.getAllByRole('listitem')).toHaveLength(5)
     expect(
-      screen.getByRole('link', { name: /总裁查岗/ }).getAttribute('href'),
-    ).toBe('/lessons/vibe-working/hello-world')
+      within(screen.getAllByRole('listitem')[0]).getByRole('link').getAttribute('href'),
+    ).toBe('/lessons/vibe-working/lesson1-competitive-ad-teardown')
+    expect(
+      within(screen.getAllByRole('listitem')[4]).getByRole('link').getAttribute('href'),
+    ).toBe('/lessons/vibe-working/lesson5-pitch-to-insider')
   })
 
   it('课件还没上站的课程页给空态，不给课时列表', () => {
