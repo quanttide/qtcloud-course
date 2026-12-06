@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## [Unreleased]
+
+### Added
+
+- 课程清单页脚加版本行：学员站与课程站点各自版本取自 `scripts/gen-versions.mjs` 生成的同名数据文件，与课程站点同源；并回指 https://course.cloud.quanttide.com/
+
 ## [0.1.0-beta.10] - 2026-12-05
 
 ### Changed

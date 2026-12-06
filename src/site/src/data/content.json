@@ -1,0 +1,11 @@
+{
+  "measuredAt": "2026-12-06",
+  "source": "课程服务 /courses /lessons /criteria 当前返回，逐课时数 /lessons/{id}/scenes",
+  "figures": [
+    { "value": 14, "label": "门课程" },
+    { "value": 36, "label": "个课时" },
+    { "value": 65, "label": "个场景" },
+    { "value": 33, "label": "段正文" },
+    { "value": 11, "label": "条验收标准" }
+  ]
+}
