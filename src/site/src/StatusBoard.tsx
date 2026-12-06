@@ -22,7 +22,7 @@ const C_ROW_TOP = 148
 const C_ROW_H = 46
 
 const reached = parts.map((p) => `${p.name}到${STAGES[p.stage - 1]}`).join('、')
-const ARIA = `各端进度：站点版本 v${product}；${reached}`
+const ARIA = `各端进度：产品版本 v${product}；${reached}`
 
 export default function StatusBoard({ compact = false }: { compact?: boolean }) {
   return (
@@ -31,7 +31,7 @@ export default function StatusBoard({ compact = false }: { compact?: boolean }) 
         <svg className="compact" viewBox={`0 0 ${C_W} ${C_ROW_TOP + (parts.length - 1) * C_ROW_H + 44}`}>
           <g className="ver">
             <rect x="0" y="8" width={C_W} height="96" rx="16" />
-            <text className="verLabel" x="20" y="44">站点版本</text>
+            <text className="verLabel" x="20" y="44">产品版本</text>
             <text className="verNum" x="18" y="86">v{product}</text>
           </g>
 
@@ -67,7 +67,7 @@ export default function StatusBoard({ compact = false }: { compact?: boolean }) 
         <svg viewBox={`0 0 960 ${ROW_Y + (parts.length - 1) * ROW_H + 48}`}>
           <g className="ver">
             <rect x="0" y="8" width="316" height="104" rx="18" />
-            <text className="verLabel" x="26" y="46">站点版本</text>
+            <text className="verLabel" x="26" y="46">产品版本</text>
             <text className="verNum" x="24" y="90">v{product}</text>
           </g>
 

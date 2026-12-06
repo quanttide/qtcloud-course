@@ -40,7 +40,7 @@ describe('课程云官网', () => {
 
   it('进度图：五个组件，段数按 stage 累计', () => {
     const { container } = render(<App />)
-    expect(screen.getByRole('img', { name: new RegExp(`站点版本 v${versions.product}`) })).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: new RegExp(`产品版本 v${versions.product}`) })).toBeInTheDocument()
     expect(container.querySelectorAll('.row')).toHaveLength(versions.parts.length)
     const expected = versions.parts.reduce((n, p) => n + p.stage, 0)
     expect(container.querySelectorAll('.seg.on')).toHaveLength(expected)

@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-12-06T04:14:13.127Z",
-  "product": "0.1.1",
+  "generatedAt": "2026-12-06T04:16:20.995Z",
+  "product": "0.1.0-alpha.1",
   "parts": [
     {
       "name": "课程站点",
       "scope": "site",
-      "ver": "0.1.1",
+      "ver": "0.1.0-alpha.1",
       "stage": 4
     },
     {
