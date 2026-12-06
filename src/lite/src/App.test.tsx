@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom/vitest'
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 import { courses, tracks, coursePath, lessonPath, materialHref, lessonSlug } from './courses'
@@ -157,6 +157,13 @@ describe('课程清单', () => {
               sortOrder: 1,
               fallback: { title: '片段太长', description: '先截取一个片段' },
             },
+            {
+              id: 'scene-2',
+              lessonId: 'vibe-creating-lesson1-hello-world',
+              title: '按镜头切分',
+              body: '一个镜头一屏，别把三件事塞进一张图。',
+              sortOrder: 2,
+            },
           ])
         }
         if (url.endsWith('/criteria')) {
@@ -172,15 +179,31 @@ describe('课程清单', () => {
     window.history.pushState({}, '', '/lessons/vibe-creating/lesson1-hello-world')
     render(<App />)
 
-    // 正文来自服务：标题、场景、救援方案、两级验收
+    // 首屏只有第一个场景，第二个场景与验收都还没出现
     expect(await screen.findByRole('heading', { level: 1, name: '完整制作你的第一部漫画' })).toBeInTheDocument()
     expect(await screen.findByText('小说视觉化改写')).toBeInTheDocument()
     expect(screen.getByText(/心理活动要变成看得见的画面/)).toBeInTheDocument()
     expect(screen.getByText('卡住了 · 片段太长')).toBeInTheDocument()
+    expect(screen.getByText('第 1 / 2 步')).toBeInTheDocument()
+    expect(screen.queryByText('按镜头切分')).toBeNull()
+    expect(screen.queryByText('这一课怎么算做完')).toBeNull()
+
+    // 做完第一步 → 第二步
+    fireEvent.click(screen.getByRole('button', { name: /做完这一步，下一步/ }))
+    expect(screen.getByText('按镜头切分')).toBeInTheDocument()
+    expect(screen.queryByText('小说视觉化改写')).toBeNull()
+    expect(screen.getByText('第 2 / 2 步')).toBeInTheDocument()
+
+    // 走完最后一步 → 验收标准
+    fireEvent.click(screen.getByRole('button', { name: /做完这一步，看验收/ }))
     expect(screen.getByText('这一课怎么算做完')).toBeInTheDocument()
     expect(screen.getByText('完成一部漫画草稿')).toBeInTheDocument()
     expect(screen.getByText('遮住文字仍读得通')).toBeInTheDocument()
     expect(screen.getByText(/判定方式：real-world/)).toBeInTheDocument()
+
+    // 可以回退：退回第二步内容
+    fireEvent.click(screen.getByRole('button', { name: /上一步/ }))
+    expect(screen.getByText('按镜头切分')).toBeInTheDocument()
 
     // 不再嵌成品课件
     expect(document.querySelector('iframe')).toBeNull()

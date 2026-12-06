@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-06T08:56:27.187Z",
+  "generatedAt": "2026-12-06T09:01:22.060Z",
   "product": "0.1.0-alpha.1",
   "parts": [
     {
@@ -13,7 +13,7 @@
       "name": "学员站",
       "scope": "lite",
       "home": "https://lite.course.cloud.quanttide.com/",
-      "ver": "0.1.0-beta.12",
+      "ver": "0.1.0-beta.13",
       "stage": 4
     },
     {
