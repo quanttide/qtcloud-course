@@ -254,19 +254,74 @@ section + section {
   max-width: 820px;
 }
 
-.contentLesson .source {
-  color: #5b6472;
-  font-size: 13px;
+/* 逐场景推进：一次只出现一个场景 */
+.progress {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 6px;
 }
 
-.scenes {
-  list-style: none;
-  margin: 0;
-  padding: 0;
+.progress .bar {
   display: flex;
-  flex-direction: column;
-  gap: 20px;
-  counter-reset: scene;
+  gap: 6px;
+  flex: 1;
+  max-width: 320px;
+}
+
+.progress .dot {
+  flex: 1;
+  height: 4px;
+  border-radius: 999px;
+  background: #e4e7ee;
+}
+
+.progress .dot.on {
+  background: #1f6feb;
+}
+
+.progress .count {
+  color: #5b6472;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 22px;
+}
+
+.pager button {
+  font: inherit;
+  border-radius: 10px;
+  padding: 11px 20px;
+  cursor: pointer;
+  border: 1px solid transparent;
+}
+
+.pager .primary {
+  background: #10356b;
+  color: #fff;
+  font-weight: 700;
+  margin-left: auto;
+}
+
+.pager .primary:hover {
+  background: #0b2850;
+}
+
+.pager .ghost {
+  background: transparent;
+  border-color: #d7dbe4;
+  color: #33405a;
+}
+
+.pager .ghost:disabled {
+  opacity: 0.4;
+  cursor: default;
 }
 
 .scene {
