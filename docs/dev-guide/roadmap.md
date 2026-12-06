@@ -33,7 +33,7 @@ LMS 能力（考核、班级 / 学员、认证、学生端播放器）已全部�
 
 - [ ] lite 课时页返回 HTTP 404（OSS error_document 兜底到 index.html，前端正常但状态码不对）
 - [ ] 桶、CDN、provider 函数与触发器都不在 IaC 里，重建要手点
-- [ ] crates.io 上 `qtcloud-course-cli` 的 `0.1.0` 比仓里的 beta 高，`cargo install` 会装到老版本
+- [ ] crates.io 上还压着 7 月的 `0.1.0` 正式版：`0.1.1-alpha.1` 已发且 `max_version` 已是它，但 `cargo install` 默认跳过 pre-release、仍装 `0.1.0`。要真装到新版，只能 yank `0.1.0` 或发一个稳定版
 
 ## 技术栈：studio 不动，provider 与 cli 保持现语言
 
