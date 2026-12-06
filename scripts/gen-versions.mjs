@@ -24,12 +24,13 @@ const grab = (file, re) => {
   return m[1]
 }
 
+// home：这个组件的线上入口。站点页脚直接渲染它，不在页面里手抄地址。
 const parts = [
-  { name: '课程站点', scope: 'site', ver: grab(path.join(SRC, 'src/site/package.json'), /"version":\s*"([^"]+)"/), stage: 4 },
-  { name: '学员站', scope: 'lite', ver: grab(path.join(SRC, 'src/lite/package.json'), /"version":\s*"([^"]+)"/), stage: 4 },
-  { name: '内容服务', scope: 'provider', ver: grab(path.join(SRC, 'src/provider/CHANGELOG.md'), /##\s*\[?([0-9]+\.[0-9]+\.[0-9]+(?:-[a-z]+\.[0-9]+)?)/), stage: 4 },
-  { name: '内容管线', scope: 'cli', ver: grab(path.join(SRC, 'src/cli/Cargo.toml'), /^version\s*=\s*"([^"]+)"/m), stage: 4 },
-  { name: '课时工作台', scope: 'studio', ver: grab(path.join(SRC, 'src/studio/pubspec.yaml'), /^version:\s*(\S+)/m), stage: 3 },
+  { name: '课程站点', scope: 'site', home: 'https://course.cloud.quanttide.com/' , ver: grab(path.join(SRC, 'src/site/package.json'), /"version":\s*"([^"]+)"/), stage: 4 },
+  { name: '学员站', scope: 'lite', home: 'https://lite.course.cloud.quanttide.com/', ver: grab(path.join(SRC, 'src/lite/package.json'), /"version":\s*"([^"]+)"/), stage: 4 },
+  { name: '内容服务', scope: 'provider', home: 'https://api.quanttide.com/qtcloud-course', ver: grab(path.join(SRC, 'src/provider/CHANGELOG.md'), /##\s*\[?([0-9]+\.[0-9]+\.[0-9]+(?:-[a-z]+\.[0-9]+)?)/), stage: 4 },
+  { name: '内容管线', scope: 'cli', home: 'https://crates.io/crates/qtcloud-course-cli', ver: grab(path.join(SRC, 'src/cli/Cargo.toml'), /^version\s*=\s*"([^"]+)"/m), stage: 4 },
+  { name: '课时工作台', scope: 'studio', home: 'https://studio.course.cloud.quanttide.com/', ver: grab(path.join(SRC, 'src/studio/pubspec.yaml'), /^version:\s*(\S+)/m), stage: 3 },
 ]
 
 // 产品版本：仓里没有 VERSION 文件时，取站点自己的版本当作整体版本
