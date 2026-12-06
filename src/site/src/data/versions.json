@@ -1,12 +1,12 @@
 {
-  "generatedAt": "2026-12-06T04:30:11.822Z",
+  "generatedAt": "2026-12-06T04:30:54.729Z",
   "product": "0.1.0-alpha.1",
   "parts": [
     {
       "name": "课程站点",
       "scope": "site",
       "home": "https://course.cloud.quanttide.com/",
-      "ver": "0.1.0-alpha.1",
+      "ver": "0.1.0-alpha.2",
       "stage": 4
     },
     {

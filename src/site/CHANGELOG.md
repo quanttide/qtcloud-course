@@ -1,5 +1,20 @@
 # CHANGELOG
 
+## [0.1.0-alpha.2] - 2026-12-06
+
+### Changed
+
+- 课程云管的单元是课程：删「各端做到哪了」五组件四段进度条与「版本从哪出去」串行发布图（后者是 qtcloud-product 的叙事，本仓是五个 scope 各自 tag 各自出口），平台组件降到页脚一行
+- 内容链从四段改三段，删「交付」与「救援方案」（场景实体里没有 fallback，验收标准挂在课时级），首屏说清哪三个端在读正本
+- 课程册改点阵：一格一个课时，长度即课时数，空位不画；学员站有内容的课名可点（绿 + 下划线）
+- 数字改由 `scripts/gen-courses.mjs` 从课程服务生成 `src/data/courses.json`，不在组件里手抄
+- 首屏 lede 压到一句，页脚去掉版本号，页面宽度 60rem → 46rem
+- 反思归档：`docs/dev-guide/design-reflection-2026-12-06.md`
+
+### Fixed
+
+- 「studio 未发布」等表述对照线上核实：课时工作台有 `studio.course.cloud.quanttide.com`，Deploy Studio 也跑过
+
 ## [0.1.0-alpha.1] - 2026-12-06
 
 ### Changed
