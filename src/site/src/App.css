@@ -52,22 +52,6 @@ h2 {
   color: #9a8552;
 }
 
-.foot {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem 1.4rem;
-  margin-top: 4rem;
-  padding-top: 1.2rem;
-  border-top: 1px solid #e3e4dc;
-  font-size: 0.82rem;
-  color: #8b9a92;
-}
-
-.foot a {
-  text-decoration: underline;
-  text-underline-offset: 0.22em;
-}
-
 @media (max-width: 40rem) {
   .page {
     padding: 2.4rem 1rem 3rem;

@@ -4,10 +4,8 @@ import fs from 'node:fs'
 import path from 'node:path'
 
 const SRC = path.resolve(import.meta.dirname, '..')
-const OUTS = [
-  path.join(SRC, 'src/site/src/data/versions.json'),
-  path.join(SRC, 'src/lite/src/data/versions.json'),
-]
+// 站点是宣传站，不放版本数据；学员站页脚要显示版本，所以只写它这一份。
+const OUTS = [path.join(SRC, 'src/lite/src/data/versions.json')]
 
 const STAGE_NOTE = {
   site: '4 上线 · 有线上地址 course.cloud.quanttide.com',
