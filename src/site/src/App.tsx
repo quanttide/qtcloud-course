@@ -1,5 +1,5 @@
 import './App.css'
-import Courses from './Courses'
+import Anatomy from './Anatomy'
 import Architecture from './Architecture'
 import versions from './data/versions.json'
 
@@ -19,8 +19,8 @@ export default function App() {
       </header>
 
       <section>
-        <h2>课程册</h2>
-        <Courses />
+        <h2>一门课</h2>
+        <Anatomy />
       </section>
 
       <section>
