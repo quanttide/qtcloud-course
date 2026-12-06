@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## [0.1.1-alpha.1] - 2026-12-06
+
+### Changed
+
+- 版本越到 `0.1.0` 之上：crates.io 上 7 月发的 `0.1.0` 正式版压着 beta 序列，`cargo install qtcloud-course-cli` 装的是那个老版本；补丁位抬到 1 才盖得住
+- 包描述改为当前职责（读写课程服务），原文写的是「从 Markdown 生成课程蓝图」，那个能力早就不在 cli 里
+
 ## [0.1.0-beta.4] - 2026-12-05
 
 ### Added

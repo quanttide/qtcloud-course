@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-06T08:34:05.811Z",
+  "generatedAt": "2026-12-06T08:41:55.491Z",
   "product": "0.1.0-alpha.1",
   "parts": [
     {
@@ -13,7 +13,7 @@
       "name": "学员站",
       "scope": "lite",
       "home": "https://lite.course.cloud.quanttide.com/",
-      "ver": "0.1.0-beta.11",
+      "ver": "0.1.0-beta.12",
       "stage": 4
     },
     {
@@ -27,7 +27,7 @@
       "name": "内容管线",
       "scope": "cli",
       "home": "https://crates.io/crates/qtcloud-course-cli",
-      "ver": "0.1.0-beta.4",
+      "ver": "0.1.1-alpha.1",
       "stage": 4
     },
     {
