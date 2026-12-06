@@ -3,28 +3,12 @@
   "source": "https://api.quanttide.com/qtcloud-course",
   "courses": [
     {
-      "id": "prod",
-      "name": "生产实习",
-      "lessons": 20,
-      "scenes": 20,
-      "written": 0,
-      "liteLessons": 0
-    },
-    {
       "id": "vibe-coding",
       "name": "氛围编程",
-      "lessons": 4,
-      "scenes": 6,
+      "lessons": 2,
+      "scenes": 3,
       "written": 0,
       "liteLessons": 5
-    },
-    {
-      "id": "big-data-intro",
-      "name": "大数据导论",
-      "lessons": 2,
-      "scenes": 2,
-      "written": 0,
-      "liteLessons": 0
     },
     {
       "id": "vibe-creating",
@@ -34,22 +18,6 @@
       "written": 11,
       "liteLessons": 2,
       "lessonsWithBody": null
-    },
-    {
-      "id": "data-engineering",
-      "name": "数据工程",
-      "lessons": 2,
-      "scenes": 2,
-      "written": 0,
-      "liteLessons": 0
-    },
-    {
-      "id": "knowledge-work",
-      "name": "知识工作",
-      "lessons": 2,
-      "scenes": 2,
-      "written": 0,
-      "liteLessons": 0
     },
     {
       "id": "communication-management",
@@ -102,6 +70,14 @@
       "scenes": 0,
       "written": 0,
       "liteLessons": 1
+    },
+    {
+      "id": "data-engineering",
+      "name": "数据工程",
+      "lessons": 0,
+      "scenes": 0,
+      "written": 0,
+      "liteLessons": 0
     },
     {
       "id": "career-development",
