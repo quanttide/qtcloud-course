@@ -1,13 +1,8 @@
 import './App.css'
 import Anatomy from './Anatomy'
-import Architecture from './Architecture'
-import versions from './data/versions.json'
 
-type Part = { name: string; scope: string; home: string }
-
-// 页面只有三块：一句话进站、课程册点阵、内容链。平台组件收在页脚一行。
+// 宣传站只有三样东西：一句话、一张结构图、一个入口。
 export default function App() {
-  const parts = (versions as { parts: Part[] }).parts
   return (
     <main className="page">
       <header className="hero">
@@ -22,20 +17,6 @@ export default function App() {
         <h2>一门课</h2>
         <Anatomy />
       </section>
-
-      <section>
-        <h2>内容怎么走</h2>
-        <Architecture />
-      </section>
-
-      <footer className="foot">
-        {parts.map((p) => (
-          <a key={p.scope} href={p.home}>
-            {p.name}
-          </a>
-        ))}
-        <a href="https://github.com/quanttide/qtcloud-course">GitHub</a>
-      </footer>
     </main>
   )
 }
