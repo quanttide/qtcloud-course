@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## [0.1.0-beta.14] - 2026-12-06
+
+### Changed
+
+- **生产实习改按四周 Phase 口径上线**：摘要改为「四周合成一个 Phase，一周一类任务」，模块由「理解业务／识别机会／验证 Demo／提交立项」改为「测评与记录／提案／贡献／外部反馈」，`online` 置为 true
+- 课时清空：原「使用量潮第二大脑」一条课件（profile 里缺 html，线上点进去是空的）撤下；四周课时现由课堂 Lite（`lite.class.quanttide.com/courses/production-internship`）承载，本站课件未上站前不列空壳课时，课程页走空态
+
 ## [0.1.0-beta.13] - 2026-12-06
 
 ### Changed

@@ -26,8 +26,8 @@ describe('课程清单', () => {
   it('每门课都标上线状态', () => {
     render(<App />)
 
-    expect(screen.getAllByText('已上线')).toHaveLength(4)
-    expect(screen.getAllByText('研发中')).toHaveLength(6)
+    expect(screen.getAllByText('已上线')).toHaveLength(5)
+    expect(screen.getAllByText('研发中')).toHaveLength(5)
   })
 
   it('通识顺序：AI创意 → AI办公 → AI编程 → AI写作（AI教学已改课程研发，移到领域）', () => {
@@ -228,6 +228,18 @@ describe('课程清单', () => {
     expect(materialHref('vibe-working/hello-world.html')).toBe(
       '/courses/vibe-working/lessons/hello-world.html',
     )
+  })
+
+  it('生产实习按四周 Phase 上线，课件未上站时课程页给空态', () => {
+    const course = courses.find((item) => item.slug === 'production-internship')!
+    expect(course.online).toBe(true)
+    expect(course.modules).toEqual(['测评与记录', '提案', '贡献', '外部反馈'])
+    expect(course.lessons).toEqual([])
+
+    window.history.pushState({}, '', '/courses/production-internship')
+    render(<App />)
+    expect(screen.getByRole('heading', { level: 1, name: '生产实习' })).toBeInTheDocument()
+    expect(screen.getByText(/四周合成一个 Phase/)).toBeInTheDocument()
   })
 
   it('领域三门都在清单里，生产实习已移到职业发展', () => {
