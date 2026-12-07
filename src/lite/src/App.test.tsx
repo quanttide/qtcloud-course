@@ -242,15 +242,12 @@ describe('课程清单', () => {
     expect(screen.getByText(/四周合成一个 Phase/)).toBeInTheDocument()
   })
 
-  it('领域三门都在清单里，生产实习已移到职业发展', () => {
-    const domain = courses.filter((course) => course.track === '领域')
+  it('大数据导论移到大二，领域只剩三门', () => {
+    const discipline = courses.filter((course) => course.track === '学科')
+    expect(discipline.map((course) => course.name)).toEqual(['大数据导论'])
 
-    expect(domain.map((course) => course.name)).toEqual([
-      '知识工作',
-      '大数据导论',
-      '数据工程',
-      '课程研发',
-    ])
+    const domain = courses.filter((course) => course.track === '领域')
+    expect(domain.map((course) => course.name)).toEqual(['知识工作', '数据工程', '课程研发'])
 
     // 大四接轨社会：职业发展是前置，生产实习是毕业论文
     const senior = courses.filter((course) => course.track === '职业')
