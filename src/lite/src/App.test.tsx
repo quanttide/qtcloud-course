@@ -78,14 +78,17 @@ describe('课程清单', () => {
     expect(hrefs[0]).toBe('/lessons/vibe-coding/lesson1-hello-world')
   })
 
-  it('AI创意课程页列出 2 个课时，AI办公列出 5 个', () => {
+  it('AI创意课程页列出 3 个课时，AI办公列出 5 个', () => {
     window.history.pushState({}, '', coursePath('vibe-creating'))
     const { unmount } = render(<App />)
 
-    expect(screen.getAllByRole('listitem')).toHaveLength(2)
+    expect(screen.getAllByRole('listitem')).toHaveLength(3)
     expect(
       within(screen.getAllByRole('listitem')[1]).getByRole('link').getAttribute('href'),
     ).toBe('/lessons/vibe-creating/lesson2-key-panel')
+    expect(
+      within(screen.getAllByRole('listitem')[2]).getByRole('link').getAttribute('href'),
+    ).toBe('/lessons/vibe-creating/lesson3-readers')
     unmount()
 
     window.history.pushState({}, '', coursePath('vibe-working'))
