@@ -77,8 +77,8 @@ export const courses: Course[] = [
     level: '入门',
     audience: '想把一段文字画出来、第一次用 AI 生图的成员',
     summary:
-      '完整做一部漫画：把小说视觉化改写、排 4 页 10 格分镜、一页一页磨出关键格，出完再让 AI 遮字自检、把替画面讲故事的文字精简掉，最后保存发布——先走通整条产线。',
-    modules: ['视觉化改写', '分镜脚本', '逐格制作', '文字瘦身', '保存发布'],
+      '完整做一部漫画：把小说视觉化改写、排 4 页 10 格分镜、一页一页磨出关键格，出完再让 AI 遮字自检、把替画面讲故事的文字精简掉，最后保存发布——先走通整条产线；再回头磨一张关键格；最后拿给三位身份不同的读者看，只问三问、记原话、取交集改一轮重发。',
+    modules: ['视觉化改写', '分镜脚本', '逐格制作', '文字瘦身', '保存发布', '读者反馈'],
     online: true,
     lessons: [
       {
@@ -90,6 +90,11 @@ export const courses: Course[] = [
         title: '关键格 · 用 AI 生成你的第一张图',
         material: 'vibe-creating/lesson2-key-panel/index.html',
         lessonId: 'vibe-creating-lesson2-key-panel',
+      },
+      {
+        // 课程服务里还没灌这条课时，先走成品课件 iframe；灌进服务后再补 lessonId
+        title: '拿出去 · 找三位读者看你的漫画',
+        material: 'vibe-creating/lesson3-readers/index.html',
       },
     ],
   },
