@@ -253,17 +253,14 @@ export const courses: Course[] = [
     slug: 'production-internship',
     track: '职业',
     level: '实训',
-    audience: '公司内部培训、实训基地学员',
-    summary: '以微型创业和真实交付为牵引，完成学习、Demo、进度和立项闭环。',
-    modules: ['理解业务', '识别机会', '验证 Demo', '提交立项'],
-    online: false,
-    lessons: [
-      {
-        title: '使用量潮第二大脑',
-        material: 'production-internship/lesson1-second-brain/index.html',
-        lessonId: 'production-internship-lesson1-second-brain',
-      },
-    ],
+    audience: '大四——拿企业真实课题当毕业论文、结课要拿短期实习证明的学员',
+    summary:
+      '企业的毕业论文：四周合成一个 Phase，一周一类任务，前一周的产物是后一周的起点——第一周测评四个业务线 Lite，第二周把卡点提成 Issue，第三周在受理的 Issue 上开出带署名的 commit，第四周找陌生人替我们走一遍收原话。结课按积分结算，由实训基地出证明。',
+    modules: ['测评与记录', '提案', '贡献', '外部反馈'],
+    online: true,
+    // 课时现由课堂 Lite（lite.class.quanttide.com/courses/production-internship）承载，
+    // 四周各一课；本站课件还没上站，先只给课程入口，不列空壳课时
+    lessons: [],
   },
 ]
 
