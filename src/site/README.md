@@ -24,6 +24,6 @@ npm run build    # 产物在 dist/，CI 上传到 OSS
 
 ## 发布
 
-推送 `site/*` tag 触发 [deploy-site.yml](../../.github/workflows/deploy-site.yml)：lint + test → 构建 → 上传 OSS 桶 `qtcloud-course-admin` → 刷新 CDN `course.cloud.quanttide.com`。
+推送 `site/*` tag 触发 [deploy-site.yml](../../.github/workflows/deploy-site.yml)：lint + test → 构建 → 上传 OSS 桶 `qtcloud-course-site` → 刷新 CDN `course.cloud.quanttide.com`。
 
 tag 形如 `site/v0.1.0-alpha.4`，版本号写在 `package.json`。

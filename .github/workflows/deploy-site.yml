@@ -2,10 +2,11 @@
 #
 # 链路：
 #   site/* tag → npm ci → npm run build（Vite + React）→ ossutil cp dist/
-#   → OSS 桶 qtcloud-course-admin → 阿里云 CDN（course.cloud.quanttide.com）→ 用户浏览器
+#   → OSS 桶 qtcloud-course-site → 阿里云 CDN（course.cloud.quanttide.com）→ 用户浏览器
 #
-# 关于基础设施：桶 qtcloud-course-admin 与 CDN 域名 course.cloud.quanttide.com
-# 于 2026-08-23 创建，不在本仓 Terraform 状态里，故本 workflow 只做上传与刷新，
+# 关于基础设施：桶 qtcloud-course-site 于 2026-12-09 创建（原 qtcloud-course-admin
+# 因命名不符同族 -site 后缀而弃用），CDN 域名 course.cloud.quanttide.com 于 2026-08-23
+# 创建，均不在本仓 Terraform 状态里，故本 workflow 只做上传与刷新，
 # 不建资源（重复 AddCdnDomain 会报 DomainAlreadyExist）。要纳管需先 terraform import。
 #
 # 所需 GitHub secrets（org / repo 级）：
@@ -24,7 +25,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  OSS_BUCKET: qtcloud-course-admin
+  OSS_BUCKET: qtcloud-course-site
   OSS_ENDPOINT: oss-cn-hangzhou.aliyuncs.com
   CDN_DOMAIN: course.cloud.quanttide.com
 
