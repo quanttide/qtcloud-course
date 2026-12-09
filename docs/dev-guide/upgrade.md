@@ -81,7 +81,7 @@ tfstate，生产建议后续改用 FC 密钥管理/配置中心注入。
 
 ### 部署（FC）
 
-`src/provider/Dockerfile` 启动顺序（幂等，数据源固定在镜像内，发版即更新）：
+`src/provider/Dockerfile` 只跑服务；内容装载由部署流程的 seed 步骤完成（幂等，改内容重跑 seed 即可）：
 
 ```sh
 QTCLOUD_COURSE_STORE=oss course-seed --profile /tmp/profile && \
