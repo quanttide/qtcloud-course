@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## [0.1.0-rc.5] - 2026-12-09
+
+### Changed
+
+- **课程清单改从 OSS 取，代码里不再硬编码业务数据**：`src/courses.ts` 里 10 门课与四段分级整份搬到学员站桶根 `/catalog.json`（`Cache-Control: no-cache`），启动时 `loadCatalog()` 拉取，取不到给提示、不回退代码里的副本；本地开发把对象取到 `public/catalog.json`（gitignore，不入仓）。构建产物里已无课程名
+
 ## [0.1.0-rc.4] - 2026-12-09
 
 ### Changed

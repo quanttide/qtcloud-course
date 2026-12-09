@@ -1,14 +1,17 @@
-// 种子命令：量潮大数据微专业 5 门课目录。
+// 种子命令：课程目录（阶梯顺序与暂未开放课程的占位课时）+ 生产实习内容。
+//
+// 目录是业务数据，不在代码里：读数据桶 source/catalog/courses.json 与
+// source/catalog/prod-internship.json。本地验证用 local 后端时，把这两个对象取到
+// cwd 下的同名路径即可（local 后端的 key 就是文件路径）。
 //
 // 用法（生产/FC）：QTCLOUD_COURSE_STORE=oss QTCLOUD_OSS_*=<配置> go run ./cmd/seed-catalog
-// 用法（本地验证）：go run ./cmd/seed-catalog（默认 local——cwd 下生成 courses.json 等）
-// 幂等：已存在 Course("prod") 时跳过。SortOrder 定义课程阶梯顺序。
-// 生产实习内容来自内置 data/prod-internship.json（赵交付的真实数据，go:embed）。
+// 用法（本地验证）：go run ./cmd/seed-catalog（默认 local）
+// 幂等：已存在 Course("prod") 时跳过。SortOrder 按 courses.json 里的顺序。
 
 package main
 
 import (
-	_ "embed"
+	"context"
 	"encoding/json"
 	"fmt"
 	"log"
@@ -18,31 +21,26 @@ import (
 	"github.com/quanttide/qtcloud-course-provider/internal/store"
 )
 
-//go:embed data/prod-internship.json
-var prodInternshipJSON []byte
+// 目录事实源（相对数据桶根；local 后端即 cwd 下的同名路径）。
+const (
+	catalogKey = "source/catalog/courses.json"
+	prodKey    = "source/catalog/prod-internship.json"
+)
 
+// courseSpec 是 courses.json 里的一门课；Lessons 是暂未开放课程的占位课时。
 type courseSpec struct {
-	id, name, description, status string
+	ID          string   `json:"id"`
+	Name        string   `json:"name"`
+	Description string   `json:"description"`
+	Status      string   `json:"status"`
+	Lessons     []string `json:"lessons"`
 }
 
-// 5 门课（①-⑤ 阶梯，SortOrder 1-5）。生产实习（prod）与氛围编程（vibe-coding，真实场景+视频）published 可学习，
-// 其余 locked（暂未开放）。
-var courseSpecs = []courseSpec{
-	{"knowledge-work", "知识工作", "高效知识工作的方法与工具", "draft"},
-	{"vibe-coding", "氛围编程", "AI 辅助编程实战（Vibe Coding）", "published"},
-	{"big-data-intro", "大数据导论", "大数据基础概念与行业全景", "draft"},
-	{"data-engineering", "数据工程", "数据采集、清洗与建模工程实践", "draft"},
-	{"prod", "生产实习", "走进真实业务：认识量潮、学会做事、发现机会、Sell Your Demo", "published"},
+type catalogJSON struct {
+	Courses []courseSpec `json:"courses"`
 }
 
-// 其余课程每门 2 课时占位（暂未开放）。
-var otherLessons = map[string][]string{
-	"knowledge-work":   {"高效阅读与信息整理", "知识管理工具实践"},
-	"big-data-intro":   {"大数据全景", "大数据技术栈导览"},
-	"data-engineering": {"数据管线入门", "数据质量与治理"},
-}
-
-// courseJSON 生产实习数据文件结构（data/prod-internship/course.json）。
+// courseJSON 是生产实习数据结构（source/catalog/prod-internship.json）。
 type courseJSON struct {
 	Name    string `json:"name"`
 	Modules []struct {
@@ -68,38 +66,63 @@ func main() {
 		return
 	}
 
-	// 生产实习数据（赵交付，go:embed 内置）
-	var prod courseJSON
-	if err := json.Unmarshal(prodInternshipJSON, &prod); err != nil {
-		log.Fatalf("parse course.json: %v", err)
-	}
+	catalog := loadCatalog(backend)
+	prod := loadProd(backend)
 	log.Printf("生产实习数据：%d 模块", len(prod.Modules))
 
-	for i, spec := range courseSpecs {
+	for i, spec := range catalog.Courses {
 		course := courses.Create(&domain.Course{
-			Name:        spec.name,
-			Description: spec.description,
-			Status:      spec.status,
+			Name:        spec.Name,
+			Description: spec.Description,
+			Status:      spec.Status,
 			SortOrder:   i + 1,
 		})
 		if course == nil {
 			log.Fatal("写入失败：对象存储不可达？请检查 QTCLOUD_OSS_* 配置")
 		}
 		// id 固定（前端契约：生产实习 id=prod；其余按 slug）
-		courses.SetID(course, spec.id)
-		course.ID = spec.id
+		courses.SetID(course, spec.ID)
+		course.ID = spec.ID
 
 		switch {
-		case spec.id == "prod":
+		case spec.ID == "prod":
 			seedProd(lessons, scenes, course, prod)
-		case spec.id == "vibe-coding":
-			// 氛围编程的真实场景（含视频）由 cmd/seed 提供（Dockerfile 启动时先执行），
-			// 此处不建占位课时，避免覆盖
+		case spec.ID == "vibe-coding":
+			// 氛围编程的真实场景（含视频）由 cmd/seed 提供，此处不建占位课时，避免覆盖
 		default:
 			seedLocked(lessons, scenes, course, spec)
 		}
 	}
-	log.Printf("seeded %d courses", len(courseSpecs))
+	log.Printf("seeded %d courses", len(catalog.Courses))
+}
+
+// loadCatalog 读目录事实源；取不到就停——没有代码里的副本可退。
+func loadCatalog(backend store.Store) catalogJSON {
+	raw, err := backend.Get(context.Background(), catalogKey)
+	if err != nil {
+		log.Fatalf("读 %s 失败: %v（先把数据桶里的 source/catalog/ 取到本地同名路径）", catalogKey, err)
+	}
+	var catalog catalogJSON
+	if err := json.Unmarshal(raw, &catalog); err != nil {
+		log.Fatalf("parse %s: %v", catalogKey, err)
+	}
+	if len(catalog.Courses) == 0 {
+		log.Fatalf("%s 里没有课程", catalogKey)
+	}
+	return catalog
+}
+
+// loadProd 读生产实习内容。
+func loadProd(backend store.Store) courseJSON {
+	raw, err := backend.Get(context.Background(), prodKey)
+	if err != nil {
+		log.Fatalf("读 %s 失败: %v（先把数据桶里的 source/catalog/ 取到本地同名路径）", prodKey, err)
+	}
+	var prod courseJSON
+	if err := json.Unmarshal(raw, &prod); err != nil {
+		log.Fatalf("parse %s: %v", prodKey, err)
+	}
+	return prod
 }
 
 // seedProd 生产实习：模块展平为课时（跨模块按 SortOrder 全序），正文存 Scene.VerifyTip。
@@ -131,7 +154,7 @@ func seedProd(lessons *store.OSSStore[domain.Lesson], scenes *store.OSSStore[dom
 
 // seedLocked 暂未开放课程：课时占位。
 func seedLocked(lessons *store.OSSStore[domain.Lesson], scenes *store.OSSStore[domain.Scene], course *domain.Course, spec courseSpec) {
-	for i, title := range otherLessons[spec.id] {
+	for i, title := range spec.Lessons {
 		lesson := lessons.Create(&domain.Lesson{
 			CourseID:  course.ID,
 			Title:     title,

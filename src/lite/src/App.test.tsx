@@ -2,16 +2,102 @@ import '@testing-library/jest-dom/vitest'
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
-import { courses, tracks, coursePath, lessonPath, materialHref, lessonSlug } from './courses'
+import {
+  coursePath,
+  lessonPath,
+  materialHref,
+  lessonSlug,
+  getCourse,
+  getLesson,
+  type Catalog,
+} from './courses'
+
+/**
+ * 测试清单是合成数据：业务目录放在学员站桶的 /catalog.json，仓里不放真目录。
+ * 断言只对结构与落位规则负责，具体哪门课上线去问 OSS 上那份对象。
+ */
+const catalog: Catalog = {
+  tracks: [
+    { track: '通识', stage: '大一', note: '通识说明' },
+    { track: '学科', stage: '大二', note: '学科说明' },
+    { track: '领域', stage: '大三', note: '领域说明' },
+    { track: '职业', stage: '大四', note: '职业说明' },
+  ],
+  courses: [
+    {
+      name: '示例课甲',
+      slug: 'demo-a',
+      track: '通识',
+      level: '入门',
+      audience: '示例读者',
+      summary: '示例摘要甲',
+      modules: ['模块一', '模块二'],
+      online: true,
+      lessons: [
+        {
+          title: '第一课（走课程服务）',
+          material: 'demo-a/phase1/lesson1/index.html',
+          lessonId: 'demo-a-lesson1',
+        },
+        { title: '第二课（成品课件）', material: 'demo-a/phase1/lesson2/index.html' },
+      ],
+    },
+    {
+      name: '示例课乙',
+      slug: 'demo-b',
+      track: '通识',
+      level: '进阶',
+      audience: '示例读者',
+      summary: '示例摘要乙',
+      modules: ['模块一'],
+      online: false,
+      lessons: [],
+    },
+    {
+      name: '示例课丙',
+      slug: 'demo-c',
+      track: '职业',
+      level: '实训',
+      audience: '示例读者',
+      summary: '示例摘要丙',
+      modules: ['模块一'],
+      online: true,
+      lessons: [{ title: '结业课', material: 'demo-c/hello-world.html' }],
+    },
+  ],
+}
+
+type Body = { ok: true; json: () => Promise<unknown> }
+
+const body = (data: unknown): Body => ({
+  ok: true,
+  json: () => Promise.resolve(data),
+})
+
+/** 默认只应答清单；其余地址交给 handler（不给就拒绝，暴露意外请求） */
+function stubFetch(handler?: (url: string) => Promise<unknown> | undefined) {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn((url: string) => {
+      if (url.endsWith('/catalog.json')) return Promise.resolve(body(catalog))
+      const handled = handler?.(url)
+      if (handled) return handled
+      return Promise.reject(new Error(`unexpected ${url}`))
+    }),
+  )
+}
 
 afterEach(() => {
+  vi.unstubAllGlobals()
   window.history.pushState({}, '', '/')
 })
 
 describe('课程清单', () => {
-  it('通识在前、领域在后，各成一级', () => {
+  it('通识在前、职业在后，四段各成一级', async () => {
+    stubFetch()
     render(<App />)
 
+    expect(await screen.findByRole('heading', { level: 1, name: '量潮课程云 · 课程清单' })).toBeInTheDocument()
     const headings = screen.getAllByRole('heading', { level: 2 })
     expect(headings.map((h) => h.textContent)).toEqual([
       '通识课程 · 大一',
@@ -19,32 +105,26 @@ describe('课程清单', () => {
       '领域课程 · 大三',
       '职业课程 · 大四',
     ])
-    expect(tracks.map((t) => t.track)).toEqual(['通识', '学科', '领域', '职业'])
-    expect(tracks.map((t) => t.stage)).toEqual(['大一', '大二', '大三', '大四'])
   })
 
-  it('每门课都标上线状态', () => {
+  it('每门课都标上线状态', async () => {
+    stubFetch()
     render(<App />)
 
-    expect(screen.getAllByText('已上线')).toHaveLength(5)
-    expect(screen.getAllByText('研发中')).toHaveLength(5)
+    await screen.findByRole('heading', { level: 1, name: '量潮课程云 · 课程清单' })
+    expect(screen.getAllByText('已上线')).toHaveLength(2)
+    expect(screen.getAllByText('研发中')).toHaveLength(1)
   })
 
-  it('通识顺序：AI创意 → AI办公 → AI编程 → AI写作（AI教学已改课程研发，移到领域）', () => {
-    const names = courses
-      .filter((course) => course.track === '通识')
-      .map((course) => course.name)
-
-    expect(names).toEqual(['AI创意', 'AI办公', 'AI编程', 'AI写作'])
-  })
-
-  it('每张课程卡都给站内课程页入口，不再指向学员端（qtclass）', () => {
+  it('每张课程卡都给站内课程页入口，不指向外部', async () => {
+    stubFetch()
     render(<App />)
 
+    await screen.findByRole('heading', { level: 1, name: '量潮课程云 · 课程清单' })
     const links = screen.getAllByRole('link', { name: /查看课程/ })
-    expect(links).toHaveLength(courses.length)
+    expect(links).toHaveLength(catalog.courses.length)
     expect(links.map((link) => link.getAttribute('href'))).toEqual(
-      courses.map((course) => coursePath(course.slug)),
+      catalog.courses.map((course) => coursePath(course.slug)),
     )
     for (const link of links) {
       expect(link.getAttribute('href')).toMatch(/^\/courses\/[^/]+$/)
@@ -52,218 +132,176 @@ describe('课程清单', () => {
     }
   })
 
-  it('AI编程课程页列出全部 5 个课时，课时链接按 courses/<目录>/lessons/<课时> 落位', () => {
-    window.history.pushState({}, '', coursePath('vibe-coding'))
+  it('清单取不到时给提示，不白屏', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.reject(new Error('HTTP 404'))),
+    )
     render(<App />)
 
-    expect(screen.getByRole('heading', { level: 1, name: 'AI编程' })).toBeInTheDocument()
+    expect(await screen.findByText(/课程清单没取到（HTTP 404）/)).toBeInTheDocument()
+  })
+})
 
+describe('课程页', () => {
+  it('列出全部课时，课时链接按 lessons/<课程>/<课时> 落位', async () => {
+    stubFetch()
+    window.history.pushState({}, '', coursePath('demo-a'))
+    render(<App />)
+
+    expect(await screen.findByRole('heading', { level: 1, name: '示例课甲' })).toBeInTheDocument()
     const items = screen.getAllByRole('listitem')
-    expect(items).toHaveLength(5)
+    expect(items).toHaveLength(2)
     const hrefs = items.map((item) => within(item).getByRole('link').getAttribute('href'))
     expect(hrefs).toEqual(
-      courses
-        .find((course) => course.slug === 'vibe-coding')!
-        .lessons.map((lesson) => lessonPath('vibe-coding', lesson.material)),
+      catalog.courses[0].lessons.map((lesson) => lessonPath('demo-a', lesson.material)),
     )
-
-    // 嵌套课时取课时目录名，不带 phase 层；正文地址与落位同一套规则
-    const lesson1 = materialHref(
-      'vibe-coding/phase1-intro/lesson1-hello-world/lesson-1-plan.html',
-    )
-    expect(lesson1).toBe('/courses/vibe-coding/lessons/lesson1-hello-world.html')
-    expect(
-      materialHref('vibe-coding/phase2-realworld/lesson1-store-dashboard/lesson-1-plan.html'),
-    ).toBe('/courses/vibe-coding/lessons/lesson1-store-dashboard.html')
-    expect(hrefs[0]).toBe('/lessons/vibe-coding/lesson1-hello-world')
+    expect(hrefs[0]).toBe('/lessons/demo-a/lesson1')
+    expect(hrefs[1]).toBe('/lessons/demo-a/lesson2')
   })
 
-  it('AI创意课程页列出 6 个课时，AI办公列出 5 个', () => {
-    window.history.pushState({}, '', coursePath('vibe-creating'))
-    const { unmount } = render(<App />)
-
-    expect(screen.getAllByRole('listitem')).toHaveLength(6)
-    expect(
-      within(screen.getAllByRole('listitem')[1]).getByRole('link').getAttribute('href'),
-    ).toBe('/lessons/vibe-creating/lesson2-key-panel')
-    expect(
-      within(screen.getAllByRole('listitem')[2]).getByRole('link').getAttribute('href'),
-    ).toBe('/lessons/vibe-creating/lesson3-readers')
-    // 课时2.1~2.3 在阶段 2：嵌套路径取课时目录名
-    expect(
-      within(screen.getAllByRole('listitem')[3]).getByRole('link').getAttribute('href'),
-    ).toBe('/lessons/vibe-creating/lesson1-show-not-tell')
-    expect(
-      within(screen.getAllByRole('listitem')[4]).getByRole('link').getAttribute('href'),
-    ).toBe('/lessons/vibe-creating/lesson2-emotion-variants')
-    expect(
-      within(screen.getAllByRole('listitem')[5]).getByRole('link').getAttribute('href'),
-    ).toBe('/lessons/vibe-creating/lesson3-external-check')
-    unmount()
-
-    window.history.pushState({}, '', coursePath('vibe-working'))
-    render(<App />)
-    expect(screen.getAllByRole('listitem')).toHaveLength(5)
-    expect(
-      within(screen.getAllByRole('listitem')[0]).getByRole('link').getAttribute('href'),
-    ).toBe('/lessons/vibe-working/lesson1-competitive-ad-teardown')
-    expect(
-      within(screen.getAllByRole('listitem')[4]).getByRole('link').getAttribute('href'),
-    ).toBe('/lessons/vibe-working/lesson5-pitch-to-insider')
-  })
-
-  it('课件还没上站的课程页给空态，不给课时列表', () => {
-    window.history.pushState({}, '', coursePath('big-data-intro'))
+  it('课件还没上站的课程页给空态，不给课时列表', async () => {
+    stubFetch()
+    window.history.pushState({}, '', coursePath('demo-b'))
     render(<App />)
 
-    expect(screen.getByRole('heading', { level: 1, name: '大数据导论' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: '示例课乙' })).toBeInTheDocument()
     expect(screen.queryAllByRole('listitem')).toHaveLength(0)
     expect(screen.getByText(/课件还没上站/)).toBeInTheDocument()
   })
 
-  it('课时页嵌入课件正文，并能回课程页与清单', () => {
-    window.history.pushState(
-      {},
-      '',
-      lessonPath('career-development', 'career-development/hello-world.html'),
-    )
+  it('没有这个课程时给 404 空态', async () => {
+    stubFetch()
+    window.history.pushState({}, '', coursePath('nope'))
     render(<App />)
 
-    expect(screen.getByRole('heading', { level: 1, name: /配置你的个人 AI/ })).toBeInTheDocument()
+    expect(await screen.findByText('没有这个页面。')).toBeInTheDocument()
+  })
+})
 
-    const frame = screen.getByTitle(/配置你的个人 AI/) as HTMLIFrameElement
+describe('课时页', () => {
+  it('没有 lessonId 的课时嵌成品课件，并能回课程页与清单', async () => {
+    stubFetch()
+    window.history.pushState({}, '', lessonPath('demo-c', 'demo-c/hello-world.html'))
+    render(<App />)
+
+    expect(await screen.findByRole('heading', { level: 1, name: /结业课/ })).toBeInTheDocument()
+    const frame = screen.getByTitle(/结业课/) as HTMLIFrameElement
     expect(frame.tagName).toBe('IFRAME')
-    expect(frame.getAttribute('src')).toBe('/courses/career-development/lessons/hello-world.html')
+    expect(frame.getAttribute('src')).toBe('/courses/demo-c/lessons/hello-world.html')
 
     expect(screen.getByRole('link', { name: '课程清单' }).getAttribute('href')).toBe('/')
-    expect(
-      screen.getByRole('link', { name: '职业发展' }).getAttribute('href'),
-    ).toBe('/courses/career-development')
+    expect(screen.getByRole('link', { name: '示例课丙' }).getAttribute('href')).toBe('/courses/demo-c')
     expect(screen.getByRole('link', { name: /新窗口打开课件/ })).toHaveAttribute(
       'href',
-      '/courses/career-development/lessons/hello-world.html',
+      '/courses/demo-c/lessons/hello-world.html',
     )
   })
 
   it('有内容实体的课时：正文、救援方案、验收都从课程服务取', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn((url: string) => {
-        const body = (data: unknown) => Promise.resolve({ ok: true, json: () => Promise.resolve(data) })
-        if (url.endsWith('/lessons/vibe-creating-lesson1-hello-world')) {
-          return body({
-            id: 'vibe-creating-lesson1-hello-world',
-            courseId: 'vibe-creating',
-            title: '完整制作你的第一部漫画',
-            description: '走通一条从文字到作品的产线。',
-            method: 'real-world',
-            onFail: '按各场景救援后重做',
-          })
-        }
-        if (url.endsWith('/scenes')) {
-          return body([
-            {
-              id: 'scene-1',
-              lessonId: 'vibe-creating-lesson1-hello-world',
-              title: '小说视觉化改写',
-              body: '把文字**视觉化**，心理活动要变成看得见的画面。',
-              sortOrder: 1,
-              fallback: { title: '片段太长', description: '先截取一个片段' },
-            },
-            {
-              id: 'scene-2',
-              lessonId: 'vibe-creating-lesson1-hello-world',
-              title: '按镜头切分',
-              body: '一个镜头一屏，别把三件事塞进一张图。',
-              sortOrder: 2,
-            },
-          ])
-        }
-        if (url.endsWith('/criteria')) {
-          return body([
-            { id: 'cri-1', lessonId: 'vibe-creating-lesson1-hello-world', title: '完成一部漫画草稿', description: '' },
-            { id: 'cri-2', lessonId: 'vibe-creating-lesson1-hello-world', title: '遮住文字仍读得通', description: '' },
-          ])
-        }
-        return Promise.reject(new Error(`unexpected ${url}`))
-      }),
-    )
-
-    window.history.pushState({}, '', '/lessons/vibe-creating/lesson1-hello-world')
+    stubFetch((url) => {
+      const data = (value: unknown) => Promise.resolve(body(value))
+      if (url.endsWith('/lessons/demo-a-lesson1')) {
+        return data({
+          id: 'demo-a-lesson1',
+          courseId: 'demo-a',
+          title: '第一课（走课程服务）',
+          description: '走通一条从文字到作品的产线。',
+          method: 'real-world',
+          onFail: '按各场景救援后重做',
+        })
+      }
+      if (url.endsWith('/scenes')) {
+        return data([
+          {
+            id: 'scene-1',
+            lessonId: 'demo-a-lesson1',
+            title: '第一步',
+            body: '把文字**视觉化**，心理活动要变成看得见的画面。',
+            sortOrder: 1,
+            fallback: { title: '片段太长', description: '先截取一个片段' },
+          },
+          {
+            id: 'scene-2',
+            lessonId: 'demo-a-lesson1',
+            title: '第二步',
+            body: '一个镜头一屏，别把三件事塞进一张图。',
+            sortOrder: 2,
+          },
+        ])
+      }
+      if (url.endsWith('/criteria')) {
+        return data([
+          { id: 'cri-1', lessonId: 'demo-a-lesson1', title: '交出草稿', description: '' },
+          { id: 'cri-2', lessonId: 'demo-a-lesson1', title: '遮住文字仍读得通', description: '' },
+        ])
+      }
+      return undefined
+    })
+    window.history.pushState({}, '', '/lessons/demo-a/lesson1')
     render(<App />)
 
     // 首屏只有第一个场景，第二个场景与验收都还没出现
-    expect(await screen.findByRole('heading', { level: 1, name: '完整制作你的第一部漫画' })).toBeInTheDocument()
-    expect(await screen.findByText('小说视觉化改写')).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: '第一课（走课程服务）' })).toBeInTheDocument()
+    expect(await screen.findByText('第一步')).toBeInTheDocument()
     expect(screen.getByText(/心理活动要变成看得见的画面/)).toBeInTheDocument()
     expect(screen.getByText('卡住了 · 片段太长')).toBeInTheDocument()
     expect(screen.getByText('第 1 / 2 步')).toBeInTheDocument()
-    expect(screen.queryByText('按镜头切分')).toBeNull()
+    expect(screen.queryByText('第二步')).toBeNull()
     expect(screen.queryByText('这一课怎么算做完')).toBeNull()
 
     // 做完第一步 → 第二步
     fireEvent.click(screen.getByRole('button', { name: /做完这一步，下一步/ }))
-    expect(screen.getByText('按镜头切分')).toBeInTheDocument()
-    expect(screen.queryByText('小说视觉化改写')).toBeNull()
+    expect(screen.getByText('第二步')).toBeInTheDocument()
+    expect(screen.queryByText('第一步')).toBeNull()
     expect(screen.getByText('第 2 / 2 步')).toBeInTheDocument()
 
     // 走完最后一步 → 验收标准
     fireEvent.click(screen.getByRole('button', { name: /做完这一步，看验收/ }))
     expect(screen.getByText('这一课怎么算做完')).toBeInTheDocument()
-    expect(screen.getByText('完成一部漫画草稿')).toBeInTheDocument()
+    expect(screen.getByText('交出草稿')).toBeInTheDocument()
     expect(screen.getByText('遮住文字仍读得通')).toBeInTheDocument()
     expect(screen.getByText(/判定方式：real-world/)).toBeInTheDocument()
 
     // 可以回退：退回第二步内容
     fireEvent.click(screen.getByRole('button', { name: /上一步/ }))
-    expect(screen.getByText('按镜头切分')).toBeInTheDocument()
+    expect(screen.getByText('第二步')).toBeInTheDocument()
 
     // 不再嵌成品课件
     expect(document.querySelector('iframe')).toBeNull()
-    vi.unstubAllGlobals()
   })
 
   it('内容实体的课时：服务不可用时给提示，不白屏', async () => {
-    vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new Error('网络不通'))))
-    window.history.pushState({}, '', '/lessons/vibe-creating/lesson1-hello-world')
+    stubFetch((url) => {
+      if (url.includes('/lessons/') || url.endsWith('/scenes') || url.endsWith('/criteria')) {
+        return Promise.reject(new Error('网络不通'))
+      }
+      return undefined
+    })
+    window.history.pushState({}, '', '/lessons/demo-a/lesson1')
     render(<App />)
 
     expect(await screen.findByText(/课件没取到/)).toBeInTheDocument()
-    vi.unstubAllGlobals()
   })
+})
 
+describe('落位与查找', () => {
   it('落位规则：平铺取文件名，嵌套取课时目录名', () => {
-    expect(lessonSlug('vibe-working/hello-world.html')).toBe('hello-world')
-    expect(lessonSlug('vibe-creating/lesson1-hello-world/index.html')).toBe('lesson1-hello-world')
-    expect(lessonSlug('vibe-coding/phase1-intro/lesson2-coffee-shop/lesson-2-plan.html')).toBe(
-      'lesson2-coffee-shop',
-    )
-    expect(materialHref('vibe-working/hello-world.html')).toBe(
-      '/courses/vibe-working/lessons/hello-world.html',
+    expect(lessonSlug('demo-b/hello-world.html')).toBe('hello-world')
+    expect(lessonSlug('demo-a/phase1/lesson1/index.html')).toBe('lesson1')
+    expect(lessonSlug('demo-a/phase2/realworld/lesson3/index.html')).toBe('lesson3')
+    expect(materialHref('demo-b/hello-world.html')).toBe('/courses/demo-b/lessons/hello-world.html')
+    expect(materialHref('demo-a/phase1/lesson1/index.html')).toBe(
+      '/courses/demo-a/lessons/lesson1.html',
     )
   })
 
-  it('生产实习按四周 Phase 上线，课件未上站时课程页给空态', () => {
-    const course = courses.find((item) => item.slug === 'production-internship')!
-    expect(course.online).toBe(true)
-    expect(course.modules).toEqual(['测评与记录', '提案', '贡献', '外部反馈'])
-    expect(course.lessons).toEqual([])
+  it('按 slug 找课程与课时', () => {
+    expect(getCourse(catalog, 'demo-a')?.name).toBe('示例课甲')
+    expect(getCourse(catalog, 'nope')).toBeUndefined()
 
-    window.history.pushState({}, '', '/courses/production-internship')
-    render(<App />)
-    expect(screen.getByRole('heading', { level: 1, name: '生产实习' })).toBeInTheDocument()
-    expect(screen.getByText(/四周合成一个 Phase/)).toBeInTheDocument()
-  })
-
-  it('大数据导论移到大二，领域只剩三门', () => {
-    const discipline = courses.filter((course) => course.track === '学科')
-    expect(discipline.map((course) => course.name)).toEqual(['大数据导论'])
-
-    const domain = courses.filter((course) => course.track === '领域')
-    expect(domain.map((course) => course.name)).toEqual(['知识工作', '数据工程', '课程研发'])
-
-    // 大四接轨社会：职业发展是前置，生产实习是毕业论文
-    const senior = courses.filter((course) => course.track === '职业')
-    expect(senior.map((course) => course.name)).toEqual(['职业发展', '生产实习'])
+    const course = getCourse(catalog, 'demo-a')!
+    expect(getLesson(course, 'lesson2')?.title).toBe('第二课（成品课件）')
+    expect(getLesson(course, 'nope')).toBeUndefined()
   })
 })

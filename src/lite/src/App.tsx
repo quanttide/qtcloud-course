@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react'
 import {
-  courses,
-  tracks,
   coursePath,
   lessonPath,
   materialHref,
   getCourse,
   getLesson,
+  loadCatalog,
+  type Catalog,
   type Course,
   type Lesson,
 } from './courses'
@@ -82,7 +82,7 @@ function CourseCard({ course }: { course: Course }) {
   )
 }
 
-function ListPage() {
+function ListPage({ catalog }: { catalog: Catalog }) {
   return (
     <main className="page">
       <header className="hero">
@@ -90,7 +90,7 @@ function ListPage() {
         <p>通识、学科、领域、职业四段依次推进，段与段是先后关系；每门课标着上线状态，点进去看全部课时。</p>
       </header>
 
-      {tracks.map((group) => (
+      {catalog.tracks.map((group) => (
         <section key={group.track} aria-labelledby={`track-${group.track}`}>
           <div className="trackHead">
             <h2 id={`track-${group.track}`}>
@@ -99,7 +99,7 @@ function ListPage() {
             <p>{group.note}</p>
           </div>
           <div className="grid">
-            {courses
+            {catalog.courses
               .filter((course) => course.track === group.track)
               .map((course) => (
                 <CourseCard key={course.name} course={course} />
@@ -336,11 +336,35 @@ function NotFound() {
   )
 }
 
+/** 课程清单的加载状态：目录在 OSS，代码里没有副本可退 */
+type CatalogState =
+  | { status: 'loading' }
+  | { status: 'error'; message: string }
+  | { status: 'ready'; catalog: Catalog }
+
 export default function App() {
   const route = useRoute()
-  const course = route.view === 'list' ? undefined : getCourse(route.slug)
+  const [catalogState, setCatalogState] = useState<CatalogState>({ status: 'loading' })
 
   useEffect(() => {
+    let alive = true
+    loadCatalog()
+      .then((catalog) => {
+        if (alive) setCatalogState({ status: 'ready', catalog })
+      })
+      .catch((error: unknown) => {
+        if (alive) {
+          setCatalogState({ status: 'error', message: error instanceof Error ? error.message : '网络不通' })
+        }
+      })
+    return () => {
+      alive = false
+    }
+  }, [])
+
+  useEffect(() => {
+    const catalog = catalogState.status === 'ready' ? catalogState.catalog : undefined
+    const course = catalog && route.view !== 'list' ? getCourse(catalog, route.slug) : undefined
     if (route.view === 'list' || !course) {
       document.title = '量潮课程云 · 课程清单'
       return
@@ -351,9 +375,27 @@ export default function App() {
     }
     const lesson = getLesson(course, route.lesson)
     document.title = lesson ? `${lesson.title} · ${course.name}` : '量潮课程云 · 课程清单'
-  }, [route, course])
+  }, [route, catalogState])
 
-  if (route.view === 'list') return <ListPage />
+  if (catalogState.status === 'loading') {
+    return (
+      <main className="page">
+        <p className="empty">正在取课程清单……</p>
+      </main>
+    )
+  }
+  if (catalogState.status === 'error') {
+    return (
+      <main className="page">
+        <p className="empty">课程清单没取到（{catalogState.message}）。稍后刷新重试。</p>
+      </main>
+    )
+  }
+
+  const { catalog } = catalogState
+  const course = route.view === 'list' ? undefined : getCourse(catalog, route.slug)
+
+  if (route.view === 'list') return <ListPage catalog={catalog} />
   if (!course) return <NotFound />
   if (route.view === 'course') return <CoursePage course={course} />
 

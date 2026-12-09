@@ -10,14 +10,15 @@
 
 ## 分级
 
-| 分级 | 对应 | 课程 |
-|---|---|---|
-| 通识课程 · 大一 | 先行 | AI创意、AI办公、AI编程 |
-| 学科课程 · 大二 | 在建 | 大数据导论 |
-| 领域课程 · 大三 | 在后 | 知识工作、数据工程、课程研发 |
-| 职业课程 · 大四 | 接轨社会 | 职业发展（前置，相当于论文写作教学）、生产实习（相当于毕业论文） |
+四段课程轴，先后关系：通识（大一）→ 学科（大二）→ 领域（大三）→ 职业（大四）。先把 AI 当顺手的工具，再打学科基础、进具体领域，最后接轨社会。上线一门，就把一门从「研发中」翻成「已上线」。
 
-四段是先后关系：先把 AI 当顺手的工具，再打学科基础、进具体领域，最后接轨社会。上线一门，就把一门从「研发中」翻成「已上线」；没上线的课靠课程页与课时页被看见。
+**哪几门课、每门几个课时，仓里不写**：清单是业务数据，站点取 `/catalog.json`（学员站桶根，`Cache-Control: no-cache`），改目录只改 OSS 上那个对象：
+
+```bash
+ossutil cp catalog.json oss://qtcloud-course-lite/catalog.json -f
+```
+
+本地开发先把对象取到 `public/catalog.json`（已 gitignore），否则清单页会提示「课程清单没取到」。
 
 ## 开发
 
@@ -34,7 +35,7 @@ npm run build   # tsc -b && vite build
 
 ```
 src/
-├── courses.ts     # 课程清单数据（slug、分级、状态、课时 lessons、materialHref / coursePath / lessonPath）
+├── courses.ts     # 清单加载与落位规则（loadCatalog → /catalog.json；lessonSlug / materialHref / coursePath / lessonPath）
 ├── App.tsx        # 路径路由三页：清单 → 课程页 → 课时页
 └── App.test.tsx   # 顺序、状态计数、课程与课时链接断言
 ```

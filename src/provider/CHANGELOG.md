@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## [0.1.4] - 2026-12-09
+
+### Changed
+
+- **业务数据全部出仓、进 OSS**：视频课时源从仓内 `data/vibe-coding` 改为数据桶 `source/vibe-coding/`（`seed --dir` 支持 `oss://桶/前缀`，store=oss 且不传时默认取它，新增 `OSS.DownloadPrefix` 落地到临时目录）；`seed-catalog` 的课程目录与生产实习内容改为读 `source/catalog/courses.json` 与 `source/catalog/prod-internship.json`，删掉 `go:embed` 与 `courseSpecs`/`otherLessons` 字面量；`seedVideo` 不再硬编码课程名/简介/阶梯序号，课程由 `--profile` 从 profile 仓 README 建，缺课时报错退出
+- 删除仓内 `data/` 与 `cmd/seed-catalog/data/`；`deploy-provider.yml` 的 seed 去掉 `--dir ./data/vibe-coding`
+
 ## [0.1.1-alpha.7] - 2026-12-05
 
 ### Fixed
