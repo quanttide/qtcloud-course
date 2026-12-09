@@ -84,15 +84,17 @@ tfstate，生产建议后续改用 FC 密钥管理/配置中心注入。
 `src/provider/Dockerfile` 启动顺序（幂等，数据源固定在镜像内，发版即更新）：
 
 ```sh
-QTCLOUD_COURSE_STORE=oss course-seed --dir /data/vibe-coding && \
+QTCLOUD_COURSE_STORE=oss course-seed --profile /tmp/profile && \
 QTCLOUD_COURSE_STORE=oss course-seed-catalog && \
 QTCLOUD_COURSE_STORE=oss course-server
 ```
 
+内容不在镜像、也不在仓里：图文课件来自 profile 仓，视频课时源与目录在数据桶 `source/` 下。
+
 ### 本地验证
 
-- **seed 写入**：`go run ./cmd/seed --dir data/vibe-coding`（默认 local 模式，cwd 下生成
-  `programs.json` 等；`QTCLOUD_COURSE_STORE=oss` 时写入真实 OSS）
+- **seed 写入**：`go run ./cmd/seed --profile <data/profile 目录> --dir oss://qtcloud-course-provider/source/vibe-coding/`
+  （默认 local 模式，cwd 下生成 `courses.json` 等；`QTCLOUD_COURSE_STORE=oss` 时写入真实 OSS）
 - **server 验证**：默认 `memory` 模式（进程内数据）；`QTCLOUD_COURSE_STORE=oss` + OSS 配置时
   从 OSS 读取（懒加载）
 
