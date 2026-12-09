@@ -20,6 +20,8 @@ manifests/terraform/.terraform.lock.hcl
 node_modules/
 dist/
 src/lite/public/courses/
+# 课程清单从 OSS 拉（/catalog.json），本地开发手工取一份，不入仓
+src/lite/public/catalog.json
 
 # Site 构建产物（src/site 由 CI 构建后上传 OSS，不入仓）
 src/site/dist/

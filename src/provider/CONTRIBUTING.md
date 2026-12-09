@@ -4,7 +4,7 @@
 
 镜像只承担「跑服务」，不携带任何课程内容；内容（课件正文 / 场景 / 救援方案 / 验收标准 / 视频地址）一律存对象存储，由 `cmd/seed` 写入。
 
-- 新增内容：改课件事实源（profile 仓），跑 `seed --profile <profile 仓> --dir ./data/vibe-coding --overwrite`，**不发镜像版本**
+- 新增内容：改课件事实源（profile 仓），或改数据桶 `source/` 下的素材源（视频课时、目录），跑 `seed --profile <profile 仓> --overwrite`，**不发镜像版本**
 - 服务启动不自带 seed：容器起来只读存储，改了内容不需要重建镜像
 - 桶由 terraform 声明（`manifests/terraform/oss.tf`，私有 ACL），桶名与凭证经 FC 环境变量注入（`QTCLOUD_OSS_*`）
 - 部署流程在 Terraform Apply 之后调用 `Load course content into OSS` 完成装载；本地验证用 `QTCLOUD_COURSE_STORE=local`

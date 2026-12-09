@@ -1,9 +1,9 @@
-// 种子命令：把课件事实源（data/profile 仓 + 仓内视频课时数据）装进 provider 的存储。
+// 种子命令：把课件事实源（data/profile 仓 + 数据桶里的视频课时源）装进 provider 的存储。
 //
-// 数据不进镜像：镜像只跑服务，内容由本命令写入对象存储（生产 QTCLOUD_COURSE_STORE=oss），
-// 服务启动时从存储读出。部署流程在 provider 发版后调用本命令装载内容。
+// 数据不进镜像、也不进仓：镜像只跑服务，内容由本命令写入对象存储（生产 QTCLOUD_COURSE_STORE=oss），
+// 服务启动时从存储读出。视频课时源在数据桶 `source/vibe-coding/`，本命令落地后再读。
 //
-// 用法（生产）：QTCLOUD_COURSE_STORE=oss QTCLOUD_OSS_*=<配置> go run ./cmd/seed --profile <profile仓> --dir ./data/vibe-coding
+// 用法（生产）：QTCLOUD_COURSE_STORE=oss QTCLOUD_OSS_*=<配置> go run ./cmd/seed --profile <profile仓>
 // 用法（本地）：go run ./cmd/seed --profile <profile仓>（默认 local——cwd 下生成 {table}.json）
 // 覆盖：默认跳过已存在的课时；--overwrite 删旧后重建（内容改了要带这个）。
 package main
@@ -60,12 +60,16 @@ type profileLessonIndex struct {
 
 func main() {
 	profileDir := flag.String("profile", "", "data/profile 目录（图文课件事实源）")
-	videoDir := flag.String("dir", "", "视频课时数据目录（仓内 data/vibe-coding）")
+	videoDir := flag.String("dir", "", "视频课时数据源：本地路径或 oss://桶/前缀；留空且 store=oss 时用桶里 source/vibe-coding/")
 	overwrite := flag.Bool("overwrite", false, "删旧重建（内容变更时使用）；默认跳过已存在的课时")
 	flag.Parse()
 
-	if *profileDir == "" && *videoDir == "" {
-		log.Fatal("用法: go run ./cmd/seed --profile <data/profile 目录> [--dir <video 数据目录>] [--overwrite]")
+	videoSrc := *videoDir
+	if videoSrc == "" && os.Getenv("QTCLOUD_COURSE_STORE") == "oss" {
+		videoSrc = "oss://" + os.Getenv("QTCLOUD_OSS_BUCKET") + "/source/vibe-coding/"
+	}
+	if *profileDir == "" && videoSrc == "" {
+		log.Fatal("用法: go run ./cmd/seed --profile <data/profile 目录> [--dir <视频数据源>] [--overwrite]")
 	}
 
 	backend := newBackend()
@@ -79,8 +83,13 @@ func main() {
 		c, l, s, k := seedProfile(*profileDir, *overwrite, courses, lessons, scenes, criteria)
 		courseN, lessonN, sceneN, criN = courseN+c, lessonN+l, sceneN+s, criN+k
 	}
-	if *videoDir != "" {
-		l, s := seedVideo(*videoDir, *overwrite, courses, lessons, scenes, criteria)
+	if videoSrc != "" {
+		videoDir, cleanup, err := materialize(videoSrc)
+		if err != nil {
+			log.Fatalf("视频课时源 %s 落地失败: %v", videoSrc, err)
+		}
+		defer cleanup()
+		l, s := seedVideo(videoDir, *overwrite, courses, lessons, scenes, criteria)
 		lessonN, sceneN = lessonN+l, sceneN+s
 	}
 	fmt.Printf("seed 完成: courses=%d lessons=%d scenes=%d criteria=%d\n", courseN, lessonN, sceneN, criN)
@@ -232,13 +241,17 @@ func seedProfile(root string, overwrite bool,
 	return courseN, lessonN, sceneN, criN
 }
 
-// seedVideo 装载视频课时（仓内 data/vibe-coding）：每课时一目录，场景 json 带 videoUrl + steps。
+// seedVideo 装载视频课时（数据桶 source/vibe-coding 落地后的目录）：每课时一目录，场景 json 带 videoUrl + steps。
+// 课程本身归 profile 仓的 README，由 seedProfile 建——这里不建、不改名，仓里与代码里都不留课程数据。
 func seedVideo(dir string, overwrite bool,
 	courses *store.OSSStore[domain.Course], lessons *store.OSSStore[domain.Lesson],
 	scenes *store.OSSStore[domain.Scene], criteria *store.OSSStore[domain.Criterion]) (int, int) {
 
 	topic := filepath.Base(filepath.Clean(dir)) // vibe-coding
-	course := ensureCourse(courses, topic, "氛围编程", "AI 辅助编程实战（Vibe Coding）", 2)
+	course, ok := courses.Get(topic)
+	if !ok {
+		log.Fatalf("课程 %s 不存在：先用 --profile 从 profile 仓建课，再装视频课时", topic)
+	}
 
 	entries, err := os.ReadDir(dir)
 	if err != nil {
@@ -327,6 +340,47 @@ func newBackend() store.Store {
 		return ossStore
 	}
 	return store.NewLocal()
+}
+
+// materialize 把数据源落到本地目录：本地路径原样返回；oss://桶/前缀 先下载到临时目录。
+// 目录取前缀最后一段（seedVideo 拿它当课程 ID），用完由 cleanup 删掉。
+func materialize(src string) (string, func(), error) {
+	if !strings.HasPrefix(src, "oss://") {
+		return src, func() {}, nil
+	}
+	u := strings.TrimPrefix(src, "oss://")
+	slash := strings.Index(u, "/")
+	if slash < 0 {
+		return "", nil, fmt.Errorf("oss 源要写成 oss://桶/前缀，拿到 %q", src)
+	}
+	bucketName, prefix := u[:slash], strings.Trim(u[slash:], "/")+"/"
+
+	ossStore, err := store.NewOSS(store.OSSConfig{
+		Endpoint:        os.Getenv("QTCLOUD_OSS_ENDPOINT"),
+		Bucket:          bucketName,
+		AccessKeyID:     os.Getenv("QTCLOUD_OSS_ACCESS_KEY_ID"),
+		AccessKeySecret: os.Getenv("QTCLOUD_OSS_ACCESS_KEY_SECRET"),
+	})
+	if err != nil {
+		return "", nil, err
+	}
+	tmp, err := os.MkdirTemp("", "course-seed-")
+	if err != nil {
+		return "", nil, err
+	}
+	cleanup := func() { _ = os.RemoveAll(tmp) }
+	dst := filepath.Join(tmp, filepath.Base(filepath.Clean(prefix)))
+	n, err := ossStore.DownloadPrefix(prefix, dst)
+	if err != nil {
+		cleanup()
+		return "", nil, err
+	}
+	if n == 0 {
+		cleanup()
+		return "", nil, fmt.Errorf("%s 下没有对象", prefix)
+	}
+	log.Printf("视频课时源 %s → %s（%d 个文件）", prefix, dst, n)
+	return dst, cleanup, nil
 }
 
 func readIndex(dir string) lessonIndex {

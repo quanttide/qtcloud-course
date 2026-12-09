@@ -127,4 +127,4 @@ jobs:
           QTCLOUD_OSS_ACCESS_KEY_SECRET: ${{ secrets.ALIYUN_ACCESS_KEY_SECRET }}
         run: |
           git clone --depth 1 https://github.com/quanttide/quanttide-profile-of-course-development.git /tmp/profile
-          go run ./cmd/seed --profile /tmp/profile --dir ./data/vibe-coding --overwrite
+          go run ./cmd/seed --profile /tmp/profile --overwrite
