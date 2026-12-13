@@ -14,6 +14,7 @@
 
 ## 文档
 
+- [users.md](users.md) — 五个组件各服务谁：只有课程作者，学员是视角不是用户
 - [architecture.md](architecture.md) — 组件分层与数据流
 - [data-model.md](data-model.md) — 服务端四资源的字段对照
 - [testing.md](testing.md) — 各组件门禁
