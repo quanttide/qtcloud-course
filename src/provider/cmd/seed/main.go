@@ -99,6 +99,13 @@ func main() {
 // 课程是容器，已有记录时只挂课时、不改名——名字归 profile 仓的 README，由人维护。
 func ensureCourse(courses *store.OSSStore[domain.Course], topic, name, desc string, sortOrder int) *domain.Course {
 	if c, ok := courses.Get(topic); ok {
+		// 已存在的课程按本次读到的内容补齐（标题/路由短名/介绍），不改 id
+		c.Title = name
+		c.Name = topic
+		if desc != "" {
+			c.Description = desc
+		}
+		courses.Update(c)
 		return c
 	}
 	created := courses.Create(&domain.Course{
