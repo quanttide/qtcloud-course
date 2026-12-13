@@ -97,7 +97,7 @@ describe('课程清单', () => {
     stubFetch()
     render(<App />)
 
-    expect(await screen.findByRole('heading', { level: 1, name: '量潮课程云 · 课程清单' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: '量潮课程云Lite' })).toBeInTheDocument()
     const headings = screen.getAllByRole('heading', { level: 2 })
     expect(headings.map((h) => h.textContent)).toEqual([
       '通识课程 · 大一',
@@ -107,20 +107,11 @@ describe('课程清单', () => {
     ])
   })
 
-  it('每门课都标上线状态', async () => {
-    stubFetch()
-    render(<App />)
-
-    await screen.findByRole('heading', { level: 1, name: '量潮课程云 · 课程清单' })
-    expect(screen.getAllByText('已上线')).toHaveLength(2)
-    expect(screen.getAllByText('研发中')).toHaveLength(1)
-  })
-
   it('每张课程卡都给站内课程页入口，不指向外部', async () => {
     stubFetch()
     render(<App />)
 
-    await screen.findByRole('heading', { level: 1, name: '量潮课程云 · 课程清单' })
+    await screen.findByRole('heading', { level: 1, name: '量潮课程云Lite' })
     const links = screen.getAllByRole('link', { name: /查看课程/ })
     expect(links).toHaveLength(catalog.courses.length)
     expect(links.map((link) => link.getAttribute('href'))).toEqual(

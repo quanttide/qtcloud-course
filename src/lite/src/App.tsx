@@ -50,23 +50,13 @@ function useRoute(): Route {
   return route
 }
 
-function StatusBadge({ online }: { online: boolean }) {
-  return (
-    <span className={online ? 'badge online' : 'badge wip'}>
-      {online ? '已上线' : '研发中'}
-    </span>
-  )
-}
-
 function CourseCard({ course }: { course: Course }) {
   return (
     <article className="card">
       <div className="cardTop">
         <h3>{course.name}</h3>
-        <StatusBadge online={course.online} />
       </div>
       <span className="level">{course.level}</span>
-      <p className="audience">{course.audience}</p>
       <p className="summary">{course.summary}</p>
       <div className="modules">
         {course.modules.map((module) => (
@@ -76,7 +66,7 @@ function CourseCard({ course }: { course: Course }) {
         ))}
       </div>
       <a className="go" href={coursePath(course.slug)}>
-        查看课程（{course.lessons.length} 课时）→
+        查看课程 →
       </a>
     </article>
   )
@@ -86,8 +76,8 @@ function ListPage({ catalog }: { catalog: Catalog }) {
   return (
     <main className="page">
       <header className="hero">
-        <h1>量潮课程云 · 课程清单</h1>
-        <p>通识、学科、领域、职业四段依次推进，段与段是先后关系；每门课标着上线状态，点进去看全部课时。</p>
+        <h1>量潮课程云Lite</h1>
+        <p>通识、学科、领域、职业四段依次推进，段与段是先后关系；点进去看全部课时。</p>
       </header>
 
       {catalog.tracks.map((group) => (
@@ -109,7 +99,6 @@ function ListPage({ catalog }: { catalog: Catalog }) {
       ))}
 
       <footer className="foot">
-        <span>学员站 v{PART_VER.lite}</span>
         <a href="https://course.cloud.quanttide.com/">课程站点 v{PART_VER.site} →</a>
       </footer>
     </main>
@@ -125,10 +114,8 @@ function CoursePage({ course }: { course: Course }) {
       <header className="detailHead">
         <div className="cardTop">
           <h1>{course.name}</h1>
-          <StatusBadge online={course.online} />
         </div>
         <span className="level">{course.level}</span>
-        <p className="audience">{course.audience}</p>
         <p className="summary">{course.summary}</p>
         <div className="modules">
           {course.modules.map((module) => (
@@ -177,7 +164,6 @@ function LessonPage({ course, lesson }: { course: Course; lesson: Lesson }) {
           <header className="detailHead">
             <div className="cardTop">
               <h1>{lesson.title}</h1>
-              <StatusBadge online={course.online} />
             </div>
             <a className="preview" href={href} target="_blank" rel="noopener">
               新窗口打开课件 →
