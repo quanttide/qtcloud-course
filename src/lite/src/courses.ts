@@ -3,7 +3,7 @@
  * 大致对应大一与大三。每门课一个课程页，课程页列出全部课时，课时页看课件正文。
  *
  * 目录本身是业务数据，不在代码里：`tracks` 与 `courses` 全部来自学员站桶根的
- * `/catalog.json`（Cache-Control: no-cache），改目录只改 OSS 上那个对象，不改代码。
+ * `/courses.json`（Cache-Control: no-cache），改目录只改 OSS 上那个对象，不改代码。
  */
 
 export type Track = '通识' | '学科' | '领域' | '职业'
@@ -46,16 +46,16 @@ export interface TrackGroup {
 }
 
 /** 站点展示的整份清单：分段说明 + 全部课程 */
-export interface Catalog {
+export interface CourseList {
   tracks: TrackGroup[]
   courses: Course[]
 }
 
 /** 取 OSS 上的课程清单；取不到就抛给页面提示，不回退到代码里的副本 */
-export async function loadCatalog(): Promise<Catalog> {
-  const res = await fetch('/catalog.json')
+export async function loadCourses(): Promise<CourseList> {
+  const res = await fetch('/courses.json')
   if (!res.ok) throw new Error(`HTTP ${res.status}`)
-  const data = (await res.json()) as Catalog
+  const data = (await res.json()) as CourseList
   if (!Array.isArray(data?.tracks) || !Array.isArray(data?.courses)) {
     throw new Error('清单格式不对')
   }
@@ -86,8 +86,8 @@ export function lessonPath(slug: string, material: string): string {
   return `/lessons/${slug}/${lessonSlug(material)}`
 }
 
-export function getCourse(catalog: Catalog, name: string): Course | undefined {
-  return catalog.courses.find((course) => course.name === name)
+export function getCourse(list: CourseList, name: string): Course | undefined {
+  return list.courses.find((course) => course.name === name)
 }
 
 /** 按路由里的课时 slug 找课时；找不到返回 undefined */

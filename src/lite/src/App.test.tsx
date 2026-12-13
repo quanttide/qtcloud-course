@@ -9,14 +9,14 @@ import {
   lessonSlug,
   getCourse,
   getLesson,
-  type Catalog,
+  type CourseList,
 } from './courses'
 
 /**
- * 测试清单是合成数据：业务目录放在学员站桶的 /catalog.json，仓里不放真目录。
+ * 测试清单是合成数据：业务目录放在学员站桶的 /courses.json，仓里不放真目录。
  * 断言只对结构与落位规则负责，具体哪门课上线去问 OSS 上那份对象。
  */
-const catalog: Catalog = {
+const list: CourseList = {
   tracks: [
     { track: '通识', stage: '大一', note: '通识说明' },
     { track: '学科', stage: '大二', note: '学科说明' },
@@ -79,7 +79,7 @@ function stubFetch(handler?: (url: string) => Promise<unknown> | undefined) {
   vi.stubGlobal(
     'fetch',
     vi.fn((url: string) => {
-      if (url.endsWith('/catalog.json')) return Promise.resolve(body(catalog))
+      if (url.endsWith('/courses.json')) return Promise.resolve(body(list))
       const handled = handler?.(url)
       if (handled) return handled
       return Promise.reject(new Error(`unexpected ${url}`))
@@ -113,9 +113,9 @@ describe('课程清单', () => {
 
     await screen.findByRole('heading', { level: 1, name: '量潮课程云Lite' })
     const links = screen.getAllByRole('link', { name: /查看课程/ })
-    expect(links).toHaveLength(catalog.courses.length)
+    expect(links).toHaveLength(list.courses.length)
     expect(links.map((link) => link.getAttribute('href'))).toEqual(
-      catalog.courses.map((course) => coursePath(course.name)),
+      list.courses.map((course) => coursePath(course.name)),
     )
     for (const link of links) {
       expect(link.getAttribute('href')).toMatch(/^\/courses\/[^/]+$/)
@@ -145,7 +145,7 @@ describe('课程页', () => {
     expect(items).toHaveLength(2)
     const hrefs = items.map((item) => within(item).getByRole('link').getAttribute('href'))
     expect(hrefs).toEqual(
-      catalog.courses[0].lessons.map((lesson) => lessonPath('demo-a', lesson.material)),
+      list.courses[0].lessons.map((lesson) => lessonPath('demo-a', lesson.material)),
     )
     expect(hrefs[0]).toBe('/lessons/demo-a/lesson1')
     expect(hrefs[1]).toBe('/lessons/demo-a/lesson2')
@@ -288,10 +288,10 @@ describe('落位与查找', () => {
   })
 
   it('按 name 找课程与课时', () => {
-    expect(getCourse(catalog, 'demo-a')?.title).toBe('示例课甲')
-    expect(getCourse(catalog, 'nope')).toBeUndefined()
+    expect(getCourse(list, 'demo-a')?.title).toBe('示例课甲')
+    expect(getCourse(list, 'nope')).toBeUndefined()
 
-    const course = getCourse(catalog, 'demo-a')!
+    const course = getCourse(list, 'demo-a')!
     expect(getLesson(course, 'lesson2')?.title).toBe('第二课（成品课件）')
     expect(getLesson(course, 'nope')).toBeUndefined()
   })

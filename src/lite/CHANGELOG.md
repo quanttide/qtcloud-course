@@ -4,6 +4,7 @@
 
 ### Changed
 
+- **清单文件名 `catalog.json` 改名 `courses.json`**：catalog 是个空说法，说的是哪门东西的目录没有交代；这份东西就是课程清单。类型 `Catalog` 随之改 `CourseList`，加载函数 `loadCatalog` 改 `loadCourses`。OSS 上两个键已换，旧键删掉。
 - **清单字段改名，与课程服务对齐**：课程名 `name` → `title`，路由短名 `slug` → `name`，课程介绍 `summary` → `description`。`catalog.json` 同步改好并已传上 OSS，站点与数据同时到位，不兼容旧字段。
 
 - **删掉学员站那套页面文字**：页脚「学员站 v…」、每门课的受众描述、「已上线／研发中」状态标签、入口上的课时数，都不属研发入口该说的话。课程卡入口从「查看课程（N 课时）→」改成「查看课程 →」。
