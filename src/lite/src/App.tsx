@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import {
   coursePath,
   lessonPath,
-  materialHref,
+  contentHref,
   getCourse,
   getLesson,
   loadCourses,
@@ -115,8 +115,8 @@ function CoursePage({ course }: { course: Course }) {
         {course.lessons.length > 0 ? (
           <ol className="lessons">
             {course.lessons.map((lesson, index) => (
-              <li key={lesson.material}>
-                <a href={lessonPath(course.name, lesson.material)}>
+              <li key={lesson.content}>
+                <a href={lessonPath(course.name, lesson.content)}>
                   <span className="no">第 {index + 1} 课</span>
                   <span className="title">{lesson.title}</span>
                   <span className="arrow">→</span>
@@ -133,14 +133,14 @@ function CoursePage({ course }: { course: Course }) {
 }
 
 function LessonPage({ course, lesson }: { course: Course; lesson: Lesson }) {
-  const href = materialHref(lesson.material)
+  const href = contentHref(lesson.content)
   return (
     <main className="page lessonPage">
       <nav className="crumbs">
         <a href="/">课程清单</a> / <a href={coursePath(course.name)}>{course.title}</a>
       </nav>
-      {lesson.lessonId ? (
-        <ContentLesson key={lesson.lessonId} lessonId={lesson.lessonId} />
+      {lesson.id ? (
+        <ContentLesson key={lesson.id} lessonId={lesson.id} />
       ) : (
         <>
           <header className="detailHead">

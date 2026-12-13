@@ -4,6 +4,8 @@
 
 ### Changed
 
+- **课程加 `id`（UUID），课时字段改名**：`Course.id` 是 UUID，跨系统认课用，与路由短名 `name` 分开；课时的 `lessonId` 改名 `id`，`material` 改名 `content`（`materialHref` 随之改 `contentHref`）。OSS 上清单已重写。
+
 - **清单压成一层**：删掉 `tracks` 容器与 `note`，课程平铺在 `courses` 里，每门课用一个 `level` 写明属于哪一段，取值就取正式定义那一组（通识 / 学科 / 领域 / 职业）；`stage`（大一…大四）与那段一对一，删掉；原来的「入门 / 进阶 / 高阶 / 实训」不再单列。
 - **清单只留读者用得上的字段**：删掉 `audience`（页面不渲染、信息与介绍重叠）、`online`（已不在页面出现、无人读）、`modules`（与介绍讲同一串步骤，且全是课内做法名）；课程从「各写一遍段名」改成段里挂课，`Course` 不再有 `track`，四段的定义只留在 `tracks[]` 一处。
 

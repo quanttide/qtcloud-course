@@ -16,15 +16,17 @@ export interface Lesson {
   /** 课时标题：课程页列表与课时页页眉用 */
   title: string
   /** 课件路径：data/profile 下的相对路径，构建时由 scripts/sync-material.sh 搬进 public/courses */
-  material: string
+  content: string
   /**
-   * 课程服务里的课时 ID（有结构化正文的课时才有）。
+   * 课时 ID（课程服务里的那个，有结构化正文的课时才有）。
    * 有它就按内容实体渲染（标题/场景/救援/验收都来自服务）；没有就退回成品课件 iframe。
    */
-  lessonId?: string
+  id?: string
 }
 
 export interface Course {
+  /** 课程 ID：UUID，跨系统认课用，与路由短名分开 */
+  id: string
   /** 课程名：卡片标题与课程页页眉用 */
   title: string
   /** 路由用的英文短名，与课程名解耦 */
@@ -72,18 +74,18 @@ export async function loadCourses(): Promise<CourseList> {
   return data
 }
 
-/** 课时落位：material 是 profile 仓里的相对路径，站内按 courses/<目录>/lessons/<课时> 落位。
+/** 课时落位：content 是 profile 仓里的相对路径，站内按 courses/<目录>/lessons/<课时> 落位。
  * 嵌套课时（如 vibe-coding/phase1-intro/lesson1-hello-world/x.html）取课时目录名，
  * 平铺课件（如 vibe-working/hello-world.html）取文件名——与 scripts/sync-material.sh 同一套规则。
  */
-export function lessonSlug(material: string): string {
-  const parts = material.split('/')
+export function lessonSlug(content: string): string {
+  const parts = content.split('/')
   return parts.length > 2 ? parts[parts.length - 2] : parts[parts.length - 1].replace(/\.html$/, '')
 }
 
 /** 课件正文地址（站内静态文件）：路径路由下必须绝对——相对路径会按当前页 URL 解析错 */
-export function materialHref(material: string): string {
-  return `/courses/${material.split('/')[0]}/lessons/${lessonSlug(material)}.html`
+export function contentHref(content: string): string {
+  return `/courses/${content.split('/')[0]}/lessons/${lessonSlug(content)}.html`
 }
 
 /** 课程页地址（不带 #，路径路由） */
@@ -102,5 +104,5 @@ export function getCourse(list: CourseList, name: string): Course | undefined {
 
 /** 按路由里的课时 slug 找课时；找不到返回 undefined */
 export function getLesson(course: Course, lessonSlugValue: string): Lesson | undefined {
-  return course.lessons.find((item) => lessonSlug(item.material) === lessonSlugValue)
+  return course.lessons.find((item) => lessonSlug(item.content) === lessonSlugValue)
 }

@@ -5,7 +5,7 @@ import App from './App'
 import {
   coursePath,
   lessonPath,
-  materialHref,
+  contentHref,
   lessonSlug,
   getCourse,
   getLesson,
@@ -27,10 +27,10 @@ const list: CourseList = {
       lessons: [
         {
           title: '第一课（走课程服务）',
-          material: 'demo-a/phase1/lesson1/index.html',
-          lessonId: 'demo-a-lesson1',
+          content: 'demo-a/phase1/lesson1/index.html',
+          id: 'demo-a-lesson1',
         },
-        { title: '第二课（成品课件）', material: 'demo-a/phase1/lesson2/index.html' },
+        { title: '第二课（成品课件）', content: 'demo-a/phase1/lesson2/index.html' },
       ],
     },
     {
@@ -45,7 +45,7 @@ const list: CourseList = {
       name: 'demo-c',
       level: '职业',
       description: '示例摘要丙',
-      lessons: [{ title: '结业课', material: 'demo-c/hello-world.html' }],
+      lessons: [{ title: '结业课', content: 'demo-c/hello-world.html' }],
     },
   ],
 }
@@ -127,7 +127,7 @@ describe('课程页', () => {
     expect(items).toHaveLength(2)
     const hrefs = items.map((item) => within(item).getByRole('link').getAttribute('href'))
     expect(hrefs).toEqual(
-      allCourses(list)[0].lessons.map((lesson) => lessonPath('demo-a', lesson.material)),
+      allCourses(list)[0].lessons.map((lesson) => lessonPath('demo-a', lesson.content)),
     )
     expect(hrefs[0]).toBe('/lessons/demo-a/lesson1')
     expect(hrefs[1]).toBe('/lessons/demo-a/lesson2')
@@ -153,7 +153,7 @@ describe('课程页', () => {
 })
 
 describe('课时页', () => {
-  it('没有 lessonId 的课时嵌成品课件，并能回课程页与清单', async () => {
+  it('没有 id 的课时嵌成品课件，并能回课程页与清单', async () => {
     stubFetch()
     window.history.pushState({}, '', lessonPath('demo-c', 'demo-c/hello-world.html'))
     render(<App />)
@@ -188,7 +188,7 @@ describe('课时页', () => {
         return data([
           {
             id: 'scene-1',
-            lessonId: 'demo-a-lesson1',
+            id: 'demo-a-lesson1',
             title: '第一步',
             body: '把文字**视觉化**，心理活动要变成看得见的画面。',
             sortOrder: 1,
@@ -196,7 +196,7 @@ describe('课时页', () => {
           },
           {
             id: 'scene-2',
-            lessonId: 'demo-a-lesson1',
+            id: 'demo-a-lesson1',
             title: '第二步',
             body: '一个镜头一屏，别把三件事塞进一张图。',
             sortOrder: 2,
@@ -205,8 +205,8 @@ describe('课时页', () => {
       }
       if (url.endsWith('/criteria')) {
         return data([
-          { id: 'cri-1', lessonId: 'demo-a-lesson1', title: '交出草稿', description: '' },
-          { id: 'cri-2', lessonId: 'demo-a-lesson1', title: '遮住文字仍读得通', description: '' },
+          { id: 'cri-1', id: 'demo-a-lesson1', title: '交出草稿', description: '' },
+          { id: 'cri-2', id: 'demo-a-lesson1', title: '遮住文字仍读得通', description: '' },
         ])
       }
       return undefined
@@ -263,8 +263,8 @@ describe('落位与查找', () => {
     expect(lessonSlug('demo-b/hello-world.html')).toBe('hello-world')
     expect(lessonSlug('demo-a/phase1/lesson1/index.html')).toBe('lesson1')
     expect(lessonSlug('demo-a/phase2/realworld/lesson3/index.html')).toBe('lesson3')
-    expect(materialHref('demo-b/hello-world.html')).toBe('/courses/demo-b/lessons/hello-world.html')
-    expect(materialHref('demo-a/phase1/lesson1/index.html')).toBe(
+    expect(contentHref('demo-b/hello-world.html')).toBe('/courses/demo-b/lessons/hello-world.html')
+    expect(contentHref('demo-a/phase1/lesson1/index.html')).toBe(
       '/courses/demo-a/lessons/lesson1.html',
     )
   })
