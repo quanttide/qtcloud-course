@@ -6,6 +6,7 @@
  * `/courses.json`（Cache-Control: no-cache），改目录只改 OSS 上那个对象，不改代码。
  */
 
+/** 四段课程轴：正式定义，先后关系 通识 → 学科 → 领域 → 职业 */
 export type Track = '通识' | '学科' | '领域' | '职业'
 
 export interface Lesson {
@@ -25,7 +26,7 @@ export interface Course {
   title: string
   /** 路由用的英文短名，与课程名解耦 */
   name: string
-  /** 课程阶梯：入门 / 进阶 / 高阶 / 实训 */
+  /** 课程阶梯：入门 / 进阶 / 高阶 / 实训；同一段里各课难度不同 */
   level: string
   /** 课程介绍 */
   description: string
@@ -33,12 +34,11 @@ export interface Course {
   lessons: Lesson[]
 }
 
-/** 四段课程轴，先后关系：通识(大一) → 学科(大二) → 领域(大三) → 职业(大四) */
+/** 四段课程轴，段只有一处定义，课程不各写一遍段名 */
 export interface TrackGroup {
   track: Track
-  stage: string
   note: string
-  /** 这一段里的课程，按上课顺序排列；段只有一处定义，课程不再各写一遍段名 */
+  /** 这一段里的课程，按上课顺序排列 */
   courses: Course[]
 }
 

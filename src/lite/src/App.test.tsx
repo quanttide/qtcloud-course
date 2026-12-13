@@ -21,7 +21,6 @@ const list: CourseList = {
   tracks: [
     {
       track: '通识',
-      stage: '大一',
       note: '通识说明',
       courses: [
         {
@@ -47,11 +46,10 @@ const list: CourseList = {
         },
       ],
     },
-    { track: '学科', stage: '大二', note: '学科说明', courses: [] },
-    { track: '领域', stage: '大三', note: '领域说明', courses: [] },
+    { track: '学科', note: '学科说明', courses: [] },
+    { track: '领域', note: '领域说明', courses: [] },
     {
       track: '职业',
-      stage: '大四',
       note: '职业说明',
       courses: [
         {
@@ -99,10 +97,10 @@ describe('课程清单', () => {
     expect(await screen.findByRole('heading', { level: 1, name: '量潮课程云Lite' })).toBeInTheDocument()
     const headings = screen.getAllByRole('heading', { level: 2 })
     expect(headings.map((h) => h.textContent)).toEqual([
-      '通识课程 · 大一',
-      '学科课程 · 大二',
-      '领域课程 · 大三',
-      '职业课程 · 大四',
+      '通识',
+      '学科',
+      '领域',
+      '职业',
     ])
   })
 

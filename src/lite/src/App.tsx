@@ -76,9 +76,7 @@ function ListPage({ list }: { list: CourseList }) {
       {list.tracks.map((group) => (
         <section key={group.track} aria-labelledby={`track-${group.track}`}>
           <div className="trackHead">
-            <h2 id={`track-${group.track}`}>
-              {group.track}课程 · {group.stage}
-            </h2>
+            <h2 id={`track-${group.track}`}>{group.track}</h2>
             <p>{group.note}</p>
           </div>
           <div className="grid">
