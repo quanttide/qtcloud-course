@@ -4,6 +4,8 @@
 
 ### Changed
 
+- **清单只留读者用得上的字段**：删掉 `audience`（页面不渲染、信息与介绍重叠）、`online`（已不在页面出现、无人读）、`modules`（与介绍讲同一串步骤，且全是课内做法名）；课程从「各写一遍段名」改成段里挂课，`Course` 不再有 `track`，四段的定义只留在 `tracks[]` 一处。
+
 - **清单文件名 `catalog.json` 改名 `courses.json`**：catalog 是个空说法，说的是哪门东西的目录没有交代；这份东西就是课程清单。类型 `Catalog` 随之改 `CourseList`，加载函数 `loadCatalog` 改 `loadCourses`。OSS 上两个键已换，旧键删掉。
 - **清单字段改名，与课程服务对齐**：课程名 `name` → `title`，路由短名 `slug` → `name`，课程介绍 `summary` → `description`。`catalog.json` 同步改好并已传上 OSS，站点与数据同时到位，不兼容旧字段。
 

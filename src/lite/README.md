@@ -12,7 +12,7 @@
 
 四段课程轴，先后关系：通识（大一）→ 学科（大二）→ 领域（大三）→ 职业（大四）。先把 AI 当顺手的工具，再打学科基础、进具体领域，最后接轨社会。上线一门，就把一门从「研发中」翻成「已上线」。
 
-**哪几门课、每门几个课时，仓里不写**：清单是业务数据，站点取 `/courses.json`（学员站桶根，`Cache-Control: no-cache`），改目录只改 OSS 上那个对象：
+**哪几门课、每门几个课时，仓里不写**：清单是业务数据，按四段挂着课，站点取 `/courses.json`（学员站桶根，`Cache-Control: no-cache`），改目录只改 OSS 上那个对象：
 
 ```bash
 ossutil cp courses.json oss://qtcloud-course-lite/courses.json -f

@@ -9,6 +9,7 @@ import {
   lessonSlug,
   getCourse,
   getLesson,
+  allCourses,
   type CourseList,
 } from './courses'
 
@@ -18,51 +19,49 @@ import {
  */
 const list: CourseList = {
   tracks: [
-    { track: '通识', stage: '大一', note: '通识说明' },
-    { track: '学科', stage: '大二', note: '学科说明' },
-    { track: '领域', stage: '大三', note: '领域说明' },
-    { track: '职业', stage: '大四', note: '职业说明' },
-  ],
-  courses: [
     {
-      title: '示例课甲',
-      name: 'demo-a',
       track: '通识',
-      level: '入门',
-      audience: '示例读者',
-      description: '示例摘要甲',
-      modules: ['模块一', '模块二'],
-      online: true,
-      lessons: [
+      stage: '大一',
+      note: '通识说明',
+      courses: [
         {
-          title: '第一课（走课程服务）',
-          material: 'demo-a/phase1/lesson1/index.html',
-          lessonId: 'demo-a-lesson1',
+          title: '示例课甲',
+          name: 'demo-a',
+          level: '入门',
+          description: '示例摘要甲',
+          lessons: [
+            {
+              title: '第一课（走课程服务）',
+              material: 'demo-a/phase1/lesson1/index.html',
+              lessonId: 'demo-a-lesson1',
+            },
+            { title: '第二课（成品课件）', material: 'demo-a/phase1/lesson2/index.html' },
+          ],
         },
-        { title: '第二课（成品课件）', material: 'demo-a/phase1/lesson2/index.html' },
+        {
+          title: '示例课乙',
+          name: 'demo-b',
+          level: '进阶',
+          description: '示例摘要乙',
+          lessons: [],
+        },
       ],
     },
+    { track: '学科', stage: '大二', note: '学科说明', courses: [] },
+    { track: '领域', stage: '大三', note: '领域说明', courses: [] },
     {
-      title: '示例课乙',
-      name: 'demo-b',
-      track: '通识',
-      level: '进阶',
-      audience: '示例读者',
-      description: '示例摘要乙',
-      modules: ['模块一'],
-      online: false,
-      lessons: [],
-    },
-    {
-      title: '示例课丙',
-      name: 'demo-c',
       track: '职业',
-      level: '实训',
-      audience: '示例读者',
-      description: '示例摘要丙',
-      modules: ['模块一'],
-      online: true,
-      lessons: [{ title: '结业课', material: 'demo-c/hello-world.html' }],
+      stage: '大四',
+      note: '职业说明',
+      courses: [
+        {
+          title: '示例课丙',
+          name: 'demo-c',
+          level: '实训',
+          description: '示例摘要丙',
+          lessons: [{ title: '结业课', material: 'demo-c/hello-world.html' }],
+        },
+      ],
     },
   ],
 }
@@ -113,9 +112,9 @@ describe('课程清单', () => {
 
     await screen.findByRole('heading', { level: 1, name: '量潮课程云Lite' })
     const links = screen.getAllByRole('link', { name: /查看课程/ })
-    expect(links).toHaveLength(list.courses.length)
+    expect(links).toHaveLength(allCourses(list).length)
     expect(links.map((link) => link.getAttribute('href'))).toEqual(
-      list.courses.map((course) => coursePath(course.name)),
+      allCourses(list).map((course) => coursePath(course.name)),
     )
     for (const link of links) {
       expect(link.getAttribute('href')).toMatch(/^\/courses\/[^/]+$/)
@@ -145,7 +144,7 @@ describe('课程页', () => {
     expect(items).toHaveLength(2)
     const hrefs = items.map((item) => within(item).getByRole('link').getAttribute('href'))
     expect(hrefs).toEqual(
-      list.courses[0].lessons.map((lesson) => lessonPath('demo-a', lesson.material)),
+      allCourses(list)[0].lessons.map((lesson) => lessonPath('demo-a', lesson.material)),
     )
     expect(hrefs[0]).toBe('/lessons/demo-a/lesson1')
     expect(hrefs[1]).toBe('/lessons/demo-a/lesson2')

@@ -58,13 +58,6 @@ function CourseCard({ course }: { course: Course }) {
       </div>
       <span className="level">{course.level}</span>
       <p className="summary">{course.description}</p>
-      <div className="modules">
-        {course.modules.map((module) => (
-          <span key={module} className="module">
-            {module}
-          </span>
-        ))}
-      </div>
       <a className="go" href={coursePath(course.name)}>
         查看课程 →
       </a>
@@ -89,11 +82,9 @@ function ListPage({ list }: { list: CourseList }) {
             <p>{group.note}</p>
           </div>
           <div className="grid">
-            {list.courses
-              .filter((course) => course.track === group.track)
-              .map((course) => (
-                <CourseCard key={course.name} course={course} />
-              ))}
+            {group.courses.map((course) => (
+              <CourseCard key={course.name} course={course} />
+            ))}
           </div>
         </section>
       ))}
@@ -117,13 +108,6 @@ function CoursePage({ course }: { course: Course }) {
         </div>
         <span className="level">{course.level}</span>
         <p className="summary">{course.description}</p>
-        <div className="modules">
-          {course.modules.map((module) => (
-            <span key={module} className="module">
-              {module}
-            </span>
-          ))}
-        </div>
       </header>
 
       <section aria-labelledby="lessons-title">
