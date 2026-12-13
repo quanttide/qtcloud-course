@@ -333,9 +333,9 @@ export default function App() {
   }, [])
 
   useEffect(() => {
-    const list = listState.status === 'ready' ? listState.list : undefined
-    const course = list && route.view !== 'list' ? getCourse(list, route.name) : undefined
-    if (route.view === 'list' || !course) {
+    const loaded = listState.status === 'ready' ? listState.list : undefined
+    const course = loaded && route.view !== 'list' ? getCourse(loaded, route.name) : undefined
+    if (route.view === 'list' || !course || !loaded) {
       document.title = '量潮课程云Lite'
       return
     }
@@ -343,7 +343,7 @@ export default function App() {
       document.title = `${course.title} · 量潮课程云Lite`
       return
     }
-    const lesson = getLesson(lessonsOf(list, course), route.lesson)
+    const lesson = getLesson(lessonsOf(loaded, course), route.lesson)
     document.title = lesson ? `${lesson.title} · ${course.title}` : '量潮课程云Lite'
   }, [route, listState])
 

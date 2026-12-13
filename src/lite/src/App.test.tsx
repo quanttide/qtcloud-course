@@ -201,7 +201,7 @@ describe('课时页', () => {
         return data([
           {
             id: 'scene-1',
-            id: 'demo-a-lesson1',
+            lessonId: 'demo-a-lesson1',
             title: '第一步',
             body: '把文字**视觉化**，心理活动要变成看得见的画面。',
             sortOrder: 1,
@@ -209,7 +209,7 @@ describe('课时页', () => {
           },
           {
             id: 'scene-2',
-            id: 'demo-a-lesson1',
+            lessonId: 'demo-a-lesson1',
             title: '第二步',
             body: '一个镜头一屏，别把三件事塞进一张图。',
             sortOrder: 2,
@@ -218,8 +218,8 @@ describe('课时页', () => {
       }
       if (url.endsWith('/criteria')) {
         return data([
-          { id: 'cri-1', id: 'demo-a-lesson1', title: '交出草稿', description: '' },
-          { id: 'cri-2', id: 'demo-a-lesson1', title: '遮住文字仍读得通', description: '' },
+          { id: 'cri-1', lessonId: 'demo-a-lesson1', title: '交出草稿', description: '' },
+          { id: 'cri-2', lessonId: 'demo-a-lesson1', title: '遮住文字仍读得通', description: '' },
         ])
       }
       return undefined
