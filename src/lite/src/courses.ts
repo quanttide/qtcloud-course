@@ -2,12 +2,15 @@
  * 课程清单：通识课程（AI 开头）先行、领域课程在后，两者是先后关系——
  * 大致对应大一与大三。每门课一个课程页，课程页列出全部课时，课时页看课件正文。
  *
- * 目录本身是业务数据，不在代码里：四段与各段的课程全部来自学员站桶根的
+ * 目录本身是业务数据，不在代码里：全部课程来自学员站桶根的
  * `/courses.json`（Cache-Control: no-cache），改目录只改 OSS 上那个对象，不改代码。
  */
 
-/** 四段课程轴：正式定义，先后关系 通识 → 学科 → 领域 → 职业 */
-export type Track = '通识' | '学科' | '领域' | '职业'
+/** 课程所在的一段，先后关系：通识 → 学科 → 领域 → 职业 */
+export type Level = '通识' | '学科' | '领域' | '职业'
+
+/** 段的先后顺序：清单里只写每门课属于哪一段，页面按这个顺序铺开 */
+export const LEVELS: Level[] = ['通识', '学科', '领域', '职业']
 
 export interface Lesson {
   /** 课时标题：课程页列表与课时页页眉用 */
@@ -26,30 +29,36 @@ export interface Course {
   title: string
   /** 路由用的英文短名，与课程名解耦 */
   name: string
-  /** 课程阶梯：入门 / 进阶 / 高阶 / 实训；同一段里各课难度不同 */
-  level: string
+  /** 这一段课在哪个段：通识 / 学科 / 领域 / 职业 */
+  level: Level
   /** 课程介绍 */
   description: string
   /** 课时：按上课顺序排列，空数组表示课件还没上站 */
   lessons: Lesson[]
 }
 
-/** 四段课程轴，段只有一处定义，课程不各写一遍段名 */
-export interface TrackGroup {
-  track: Track
-  note: string
-  /** 这一段里的课程，按上课顺序排列 */
+/** 一段课：段名与段里的课程，页面按 LEVELS 的顺序铺开 */
+export interface LevelGroup {
+  level: Level
   courses: Course[]
 }
 
-/** 站点展示的整份清单：四段，每段挂着自己的课程 */
+/** 站点展示的整份清单：课程平铺，每门课自己写着属于哪一段 */
 export interface CourseList {
-  tracks: TrackGroup[]
+  courses: Course[]
 }
 
-/** 全部课程，按段的先后铺开 */
+/** 全部课程 */
 export function allCourses(list: CourseList): Course[] {
-  return list.tracks.flatMap((group) => group.courses)
+  return list.courses
+}
+
+/** 按段的先后分组；空段不出现在页面上 */
+export function groupByLevel(list: CourseList): LevelGroup[] {
+  return LEVELS.map((level) => ({
+    level,
+    courses: list.courses.filter((course) => course.level === level),
+  })).filter((group) => group.courses.length > 0)
 }
 
 /** 取 OSS 上的课程清单；取不到就抛给页面提示，不回退到代码里的副本 */
@@ -57,7 +66,7 @@ export async function loadCourses(): Promise<CourseList> {
   const res = await fetch('/courses.json')
   if (!res.ok) throw new Error(`HTTP ${res.status}`)
   const data = (await res.json()) as CourseList
-  if (!Array.isArray(data?.tracks) || data.tracks.some((group) => !Array.isArray(group?.courses))) {
+  if (!Array.isArray(data?.courses)) {
     throw new Error('清单格式不对')
   }
   return data

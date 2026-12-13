@@ -18,48 +18,34 @@ import {
  * 断言只对结构与落位规则负责，具体哪门课上线去问 OSS 上那份对象。
  */
 const list: CourseList = {
-  tracks: [
+  courses: [
     {
-      track: '通识',
-      note: '通识说明',
-      courses: [
+      title: '示例课甲',
+      name: 'demo-a',
+      level: '通识',
+      description: '示例摘要甲',
+      lessons: [
         {
-          title: '示例课甲',
-          name: 'demo-a',
-          level: '入门',
-          description: '示例摘要甲',
-          lessons: [
-            {
-              title: '第一课（走课程服务）',
-              material: 'demo-a/phase1/lesson1/index.html',
-              lessonId: 'demo-a-lesson1',
-            },
-            { title: '第二课（成品课件）', material: 'demo-a/phase1/lesson2/index.html' },
-          ],
+          title: '第一课（走课程服务）',
+          material: 'demo-a/phase1/lesson1/index.html',
+          lessonId: 'demo-a-lesson1',
         },
-        {
-          title: '示例课乙',
-          name: 'demo-b',
-          level: '进阶',
-          description: '示例摘要乙',
-          lessons: [],
-        },
+        { title: '第二课（成品课件）', material: 'demo-a/phase1/lesson2/index.html' },
       ],
     },
-    { track: '学科', note: '学科说明', courses: [] },
-    { track: '领域', note: '领域说明', courses: [] },
     {
-      track: '职业',
-      note: '职业说明',
-      courses: [
-        {
-          title: '示例课丙',
-          name: 'demo-c',
-          level: '实训',
-          description: '示例摘要丙',
-          lessons: [{ title: '结业课', material: 'demo-c/hello-world.html' }],
-        },
-      ],
+      title: '示例课乙',
+      name: 'demo-b',
+      level: '学科',
+      description: '示例摘要乙',
+      lessons: [],
+    },
+    {
+      title: '示例课丙',
+      name: 'demo-c',
+      level: '职业',
+      description: '示例摘要丙',
+      lessons: [{ title: '结业课', material: 'demo-c/hello-world.html' }],
     },
   ],
 }
@@ -99,7 +85,6 @@ describe('课程清单', () => {
     expect(headings.map((h) => h.textContent)).toEqual([
       '通识',
       '学科',
-      '领域',
       '职业',
     ])
   })

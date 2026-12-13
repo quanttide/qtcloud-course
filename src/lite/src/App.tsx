@@ -6,6 +6,7 @@ import {
   getCourse,
   getLesson,
   loadCourses,
+  groupByLevel,
   type CourseList,
   type Course,
   type Lesson,
@@ -73,11 +74,10 @@ function ListPage({ list }: { list: CourseList }) {
         <p>通识、学科、领域、职业四段依次推进，段与段是先后关系；点进去看全部课时。</p>
       </header>
 
-      {list.tracks.map((group) => (
-        <section key={group.track} aria-labelledby={`track-${group.track}`}>
+      {groupByLevel(list).map((group) => (
+        <section key={group.level} aria-labelledby={`level-${group.level}`}>
           <div className="trackHead">
-            <h2 id={`track-${group.track}`}>{group.track}</h2>
-            <p>{group.note}</p>
+            <h2 id={`level-${group.level}`}>{group.level}</h2>
           </div>
           <div className="grid">
             {group.courses.map((course) => (
