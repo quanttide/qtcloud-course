@@ -352,15 +352,15 @@ export default function App() {
     const catalog = catalogState.status === 'ready' ? catalogState.catalog : undefined
     const course = catalog && route.view !== 'list' ? getCourse(catalog, route.slug) : undefined
     if (route.view === 'list' || !course) {
-      document.title = '量潮课程云 · 课程清单'
+      document.title = '量潮课程云Lite'
       return
     }
     if (route.view === 'course') {
-      document.title = `${course.name} · 量潮课程云`
+      document.title = `${course.name} · 量潮课程云Lite`
       return
     }
     const lesson = getLesson(course, route.lesson)
-    document.title = lesson ? `${lesson.title} · ${course.name}` : '量潮课程云 · 课程清单'
+    document.title = lesson ? `${lesson.title} · ${course.name}` : '量潮课程云Lite'
   }, [route, catalogState])
 
   if (catalogState.status === 'loading') {
