@@ -3,7 +3,7 @@
 量潮课程云的**课程清单 + 完整入口**——全部课程与课时都在站内点得进去，不跳外部：
 
 - **清单页**（`/`）：四段分级、上线状态，每张卡进课程页
-- **课程页**（`/courses/<slug>`）：课程介绍 + 全部课时列表
+- **课程页**（`/courses/<name>`）：课程介绍 + 全部课时列表
 - **课时页**（`/lessons/<课程>/<课时>`）：内嵌课件正文（课件本身在 `/courses/<目录>/lessons/<课时>.html`），研发中的课也能点开看
 
 链接不带 `#`（路径路由）：OSS 站点托管的 `error_document = index.html` 兼底，深链接直开、刷新、分享都落到 SPA 首页再按路径渲染。
@@ -35,7 +35,7 @@ npm run build   # tsc -b && vite build
 
 ```
 src/
-├── courses.ts     # 清单加载与落位规则（loadCatalog → /catalog.json；lessonSlug / materialHref / coursePath / lessonPath）
+├── courses.ts     # 清单加载与落位规则（loadCatalog → /catalog.json；loadCatalog / materialHref / coursePath / lessonPath）
 ├── App.tsx        # 路径路由三页：清单 → 课程页 → 课时页
 └── App.test.tsx   # 顺序、状态计数、课程与课时链接断言
 ```

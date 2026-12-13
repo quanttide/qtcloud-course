@@ -26,7 +26,7 @@ LMS 能力（考核、班级 / 学员、认证、学生端播放器）已全部�
 ### 内容的两套形态
 
 - [ ] 场景没有正文：服务里 Scene 只有 `id/lessonId/slug/title/verifyTip/videoUrl/choices`，`body` 恒空，lite 的 `ApiScene.body?` 从未取到值
-- [ ] Course 没有编排字段：`track / level / audience / summary / modules` 只活在 lite 的 `courses.ts` 里，服务无对应字段，正本里也没有
+- [ ] Course 没有编排字段：`track / level / audience / description / modules` 只活在 lite 的 `courses.ts` 里，服务无对应字段，正本里也没有
 - [ ] 成品课件（iframe）与结构化课时（服务）长期并存，哪些课该收敛到哪一边没有决策
 
 ### 交付链

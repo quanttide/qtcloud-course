@@ -25,12 +25,12 @@ const catalog: Catalog = {
   ],
   courses: [
     {
-      name: '示例课甲',
-      slug: 'demo-a',
+      title: '示例课甲',
+      name: 'demo-a',
       track: '通识',
       level: '入门',
       audience: '示例读者',
-      summary: '示例摘要甲',
+      description: '示例摘要甲',
       modules: ['模块一', '模块二'],
       online: true,
       lessons: [
@@ -43,23 +43,23 @@ const catalog: Catalog = {
       ],
     },
     {
-      name: '示例课乙',
-      slug: 'demo-b',
+      title: '示例课乙',
+      name: 'demo-b',
       track: '通识',
       level: '进阶',
       audience: '示例读者',
-      summary: '示例摘要乙',
+      description: '示例摘要乙',
       modules: ['模块一'],
       online: false,
       lessons: [],
     },
     {
-      name: '示例课丙',
-      slug: 'demo-c',
+      title: '示例课丙',
+      name: 'demo-c',
       track: '职业',
       level: '实训',
       audience: '示例读者',
-      summary: '示例摘要丙',
+      description: '示例摘要丙',
       modules: ['模块一'],
       online: true,
       lessons: [{ title: '结业课', material: 'demo-c/hello-world.html' }],
@@ -115,7 +115,7 @@ describe('课程清单', () => {
     const links = screen.getAllByRole('link', { name: /查看课程/ })
     expect(links).toHaveLength(catalog.courses.length)
     expect(links.map((link) => link.getAttribute('href'))).toEqual(
-      catalog.courses.map((course) => coursePath(course.slug)),
+      catalog.courses.map((course) => coursePath(course.name)),
     )
     for (const link of links) {
       expect(link.getAttribute('href')).toMatch(/^\/courses\/[^/]+$/)
@@ -287,8 +287,8 @@ describe('落位与查找', () => {
     )
   })
 
-  it('按 slug 找课程与课时', () => {
-    expect(getCourse(catalog, 'demo-a')?.name).toBe('示例课甲')
+  it('按 name 找课程与课时', () => {
+    expect(getCourse(catalog, 'demo-a')?.title).toBe('示例课甲')
     expect(getCourse(catalog, 'nope')).toBeUndefined()
 
     const course = getCourse(catalog, 'demo-a')!

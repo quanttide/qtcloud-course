@@ -21,14 +21,16 @@ export interface Lesson {
 }
 
 export interface Course {
+  /** 课程名：卡片标题与课程页页眉用 */
+  title: string
+  /** 路由用的英文短名，与课程名解耦 */
   name: string
-  /** 路由用的英文短名，与中文课名解耦 */
-  slug: string
   track: Track
   /** 课程阶梯：入门 / 进阶 / 高阶 / 实训 */
   level: string
   audience: string
-  summary: string
+  /** 课程介绍 */
+  description: string
   modules: string[]
   /** 是否已上线 */
   online: boolean
@@ -75,8 +77,8 @@ export function materialHref(material: string): string {
 }
 
 /** 课程页地址（不带 #，路径路由） */
-export function coursePath(slug: string): string {
-  return `/courses/${slug}`
+export function coursePath(name: string): string {
+  return `/courses/${name}`
 }
 
 /** 课时页地址（不带 #，路径路由；走 /lessons/ 前缀，与课件目录 /courses/<目录>/lessons/ 错开——preview 的 sirv 会把同形路径猜成 .html 课件文件） */
@@ -84,8 +86,8 @@ export function lessonPath(slug: string, material: string): string {
   return `/lessons/${slug}/${lessonSlug(material)}`
 }
 
-export function getCourse(catalog: Catalog, slug: string): Course | undefined {
-  return catalog.courses.find((course) => course.slug === slug)
+export function getCourse(catalog: Catalog, name: string): Course | undefined {
+  return catalog.courses.find((course) => course.name === name)
 }
 
 /** 按路由里的课时 slug 找课时；找不到返回 undefined */

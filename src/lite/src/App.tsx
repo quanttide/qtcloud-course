@@ -23,16 +23,16 @@ const PART_VER = Object.fromEntries(
 /** 站内路由：/ 清单、/courses/<slug> 课程页、/lessons/<课程>/<课时> 课时页（路径路由，不带 #；OSS error_document 兼底首页，深链接直开可用） */
 type Route =
   | { view: 'list' }
-  | { view: 'course'; slug: string }
-  | { view: 'lesson'; slug: string; lesson: string }
+  | { view: 'course'; name: string }
+  | { view: 'lesson'; name: string; lesson: string }
 
 function parsePath(pathname: string): Route {
   const parts = pathname.replace(/^\//, '').split('/').filter(Boolean)
   if (parts[0] === 'courses' && parts[1] && parts.length === 2) {
-    return { view: 'course', slug: parts[1] }
+    return { view: 'course', name: parts[1] }
   }
   if (parts[0] === 'lessons' && parts[1] && parts[2]) {
-    return { view: 'lesson', slug: parts[1], lesson: decodeURIComponent(parts[2]) }
+    return { view: 'lesson', name: parts[1], lesson: decodeURIComponent(parts[2]) }
   }
   return { view: 'list' }
 }
@@ -54,10 +54,10 @@ function CourseCard({ course }: { course: Course }) {
   return (
     <article className="card">
       <div className="cardTop">
-        <h3>{course.name}</h3>
+        <h3>{course.title}</h3>
       </div>
       <span className="level">{course.level}</span>
-      <p className="summary">{course.summary}</p>
+      <p className="summary">{course.description}</p>
       <div className="modules">
         {course.modules.map((module) => (
           <span key={module} className="module">
@@ -65,7 +65,7 @@ function CourseCard({ course }: { course: Course }) {
           </span>
         ))}
       </div>
-      <a className="go" href={coursePath(course.slug)}>
+      <a className="go" href={coursePath(course.name)}>
         查看课程 →
       </a>
     </article>
@@ -113,10 +113,10 @@ function CoursePage({ course }: { course: Course }) {
       </nav>
       <header className="detailHead">
         <div className="cardTop">
-          <h1>{course.name}</h1>
+          <h1>{course.title}</h1>
         </div>
         <span className="level">{course.level}</span>
-        <p className="summary">{course.summary}</p>
+        <p className="summary">{course.description}</p>
         <div className="modules">
           {course.modules.map((module) => (
             <span key={module} className="module">
@@ -134,7 +134,7 @@ function CoursePage({ course }: { course: Course }) {
           <ol className="lessons">
             {course.lessons.map((lesson, index) => (
               <li key={lesson.material}>
-                <a href={lessonPath(course.slug, lesson.material)}>
+                <a href={lessonPath(course.name, lesson.material)}>
                   <span className="no">第 {index + 1} 课</span>
                   <span className="title">{lesson.title}</span>
                   <span className="arrow">→</span>
@@ -155,7 +155,7 @@ function LessonPage({ course, lesson }: { course: Course; lesson: Lesson }) {
   return (
     <main className="page lessonPage">
       <nav className="crumbs">
-        <a href="/">课程清单</a> / <a href={coursePath(course.slug)}>{course.name}</a>
+        <a href="/">课程清单</a> / <a href={coursePath(course.name)}>{course.title}</a>
       </nav>
       {lesson.lessonId ? (
         <ContentLesson key={lesson.lessonId} lessonId={lesson.lessonId} />
@@ -350,17 +350,17 @@ export default function App() {
 
   useEffect(() => {
     const catalog = catalogState.status === 'ready' ? catalogState.catalog : undefined
-    const course = catalog && route.view !== 'list' ? getCourse(catalog, route.slug) : undefined
+    const course = catalog && route.view !== 'list' ? getCourse(catalog, route.name) : undefined
     if (route.view === 'list' || !course) {
       document.title = '量潮课程云Lite'
       return
     }
     if (route.view === 'course') {
-      document.title = `${course.name} · 量潮课程云Lite`
+      document.title = `${course.title} · 量潮课程云Lite`
       return
     }
     const lesson = getLesson(course, route.lesson)
-    document.title = lesson ? `${lesson.title} · ${course.name}` : '量潮课程云Lite'
+    document.title = lesson ? `${lesson.title} · ${course.title}` : '量潮课程云Lite'
   }, [route, catalogState])
 
   if (catalogState.status === 'loading') {
@@ -379,7 +379,7 @@ export default function App() {
   }
 
   const { catalog } = catalogState
-  const course = route.view === 'list' ? undefined : getCourse(catalog, route.slug)
+  const course = route.view === 'list' ? undefined : getCourse(catalog, route.name)
 
   if (route.view === 'list') return <ListPage catalog={catalog} />
   if (!course) return <NotFound />
