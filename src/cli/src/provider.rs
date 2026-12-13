@@ -55,7 +55,7 @@ impl ProviderClient {
         }
     }
 
-    /// 全部课程（服务端按 sortOrder 排序）
+    /// 全部课程（服务端按 ID 排，ID 是自增序号）
     pub fn courses(&self) -> Result<Value, String> {
         self.get(&format!("{}/courses", self.base_url))
     }

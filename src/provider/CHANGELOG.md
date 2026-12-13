@@ -1,6 +1,6 @@
 # CHANGELOG
 
-## 未发布
+## [0.2.0-alpha.1] - 2026-12-13
 
 ### Changed
 

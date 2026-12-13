@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## [0.1.1-alpha.2] - 2026-12-13
+
+### Changed
+
+- 跟上 `provider 0.2.0-alpha.1`：课程字段改名后（`title` / `name` / `level`）、课时不再嵌在课程里，`api lessons` 仍按 `/courses/{id}/lessons` 取；代码注释里「按 sortOrder 排序」的说法改成按 ID 排。
+
 ## [0.1.1-alpha.1] - 2026-12-06
 
 ### Changed
