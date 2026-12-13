@@ -1,6 +1,6 @@
 # qtcloud-course CLI
 
-课程开发命令行工具。CLI 是 Studio 的验证层（Verification Layer）——每个 Studio 功能进入 Flutter UI 开发前，先用 CLI 验证生产流程是否跑通。
+课程研发命令行工具。CLI 是 Studio 的验证层（Verification Layer）——每个 Studio 功能进入 Flutter UI 开发前，先用 CLI 验证生产流程是否跑通。
 
 ## 安装
 

@@ -4,7 +4,7 @@
 
 ### Changed
 
-- 示例课时 `assets/sample-lesson.md`（AI创意第 1 课）随学员端同步：提示词按「不记清单、自然提问」重写——第 1 步一句式带读、第 2 步让 AI 替你写、第 4 步让 AI 教你写，去掉要素清单与编号式指令，tip/foot 改「不用记，开口问就行」
+- 示例课时 `assets/sample-lesson.md`（AI创意第 1 课）随学员端同步：提示词按"不记清单、自然提问"重写——第 1 步一句式带读、第 2 步让 AI 替你写、第 4 步让 AI 教你写，去掉要素清单与编号式指令，tip/foot 改"不用记，开口问就行"
 
 ## [0.1.0-alpha.4] - 2026-11-21
 
@@ -19,14 +19,14 @@
 ### Changed
 
 - 课时围栏改成 MyST directive 形状：`​```copy 标签` → `​```{copy} 标签`——与仓内 `​```{tab-set}`、`​:::{tab-item}` 同形，在 MyST 语义下是自定义 directive 而非平行方言；语义仍是课时契约的七种块，不迁就 MyST 的 admonition
-- 解析器对不写花括号的围栏当场报「要写成 MyST directive 形状」，未知 directive 报 `{kind}` 名
+- 解析器对不写花括号的围栏当场报"要写成 MyST directive 形状"，未知 directive 报 `{kind}` 名
 
 ## [0.1.0-alpha.2] - 2026-11-21
 
 ### Added
 
-- 打开即放示例课时 `assets/sample-lesson.md`（AI创意第 1 课）：页面空着看不出这是干什么的，现在左栏是课时 Markdown、右栏是学员端形态，一眼看懂；来源栏标「示例数据」
-- 存储新增 `isFileBacked`：示例与浏览器暂存保存时提示「已存到内存（不是正本）」，不假装写回正本
+- 打开即放示例课时 `assets/sample-lesson.md`（AI创意第 1 课）：页面空着看不出这是干什么的，现在左栏是课时 Markdown、右栏是学员端形态，一眼看懂；来源栏标"示例数据"
+- 存储新增 `isFileBacked`：示例与浏览器暂存保存时提示"已存到内存（不是正本）"，不假装写回正本
 
 ## [0.1.0-alpha.1] - 2026-11-21
 
@@ -36,8 +36,8 @@
 
 ### Changed
 
-- 浏览器端可用：「打开 .md 文件」装进内存编辑与预览，保存另存为下载文件；来源栏显示「浏览器内存」
-- 站点标题改为「量潮课程云 Studio」（原为脚手架名 `qtcloud_course_studio`）
+- 浏览器端可用："打开 .md 文件"装进内存编辑与预览，保存另存为下载文件；来源栏显示"浏览器内存"
+- 站点标题改为"量潮课程云 Studio"（原为脚手架名 `qtcloud_course_studio`）
 
 ### Testing
 

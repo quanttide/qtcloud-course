@@ -34,7 +34,7 @@
 
 - **数据不进镜像**：Dockerfile 去掉 `COPY data/vibe-coding` 与启动期 seed，镜像实测只起服务；课程内容改由部署流程（`deploy-provider.yml` 的 Load course content 步骤）写入 OSS
 - 课程按 ID 复用：`vibe-coding`、`data-engineering` 等已有课程挂课时不改名，避免同一门课出现两条记录
-- `seed --profile <data/profile>`：直接吃课件事实源的各课时 `index.json`（title/description/scenes/exception/acceptance），课程名取 `topic/README.md` 一级标题，课名从「课程名 — 课时N：课时名」剥出；图文课时与视频课时（`--dir`）两种种子并存
+- `seed --profile <data/profile>`：直接吃课件事实源的各课时 `index.json`（title/description/scenes/exception/acceptance），课程名取 `topic/README.md` 一级标题，课名从"课程名 — 课时N：课时名"剥出；图文课时与视频课时（`--dir`）两种种子并存
 - 本地端到端校验通路：`QTCLOUD_COURSE_STORE=local` 后端（seed 写 `{table}.json`，服务端直接读），此前本地只有 memory/oss 两种，seed 的 local 写出无人能读
 
 ### Changed

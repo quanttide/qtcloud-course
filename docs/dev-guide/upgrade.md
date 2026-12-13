@@ -25,7 +25,7 @@ qtcloud-devops release publish -v provider/vX.Y.Z -y
 
 ## 内容升级（课程数据）
 
-内容源头是 **data/profile**（课程开发档案——单一创作源头）。provider 侧种子数据在
+内容源头是 **data/profile**（课程研发档案——单一创作源头）。provider 侧种子数据在
 `src/provider/data/<course>/`（如 `vibe-coding/`——课时场景 JSON），升级链路：
 
 ```

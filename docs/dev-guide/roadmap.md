@@ -20,7 +20,7 @@ LMS 能力（考核、班级 / 学员、认证、学生端播放器）已全部�
 
 ### 课程的存在性
 
-- [x] 0 课时的课降 `draft`——`published` 不该表示「这条记录存在」
+- [x] 0 课时的课降 `draft`——`published` 不该表示"这条记录存在"
 - [ ] `draft` 要有消费者：lite 的课程入口现在写在 `courses.ts` 里（`online: false`），与服务的 `status` 是两套表达，合成一套
 
 ### 内容的两套形态
@@ -39,14 +39,14 @@ LMS 能力（考核、班级 / 学员、认证、学生端播放器）已全部�
 
 **2026-12-05 评估过把 provider 与 cli 换成 TypeScript，结论是不换。**
 
-换的理由不是「少几门语言」，是把内容模型搬进编译期——同一套模型有 course-toolkit 的 go / python / dart 三份包，lite 手写 `src/api.ts` 的三组类型。但迁移的代价大于收益：provider 换 TS 要逐字段对拍旧版输出才能切，cli 换成 npm 分发则用户侧要有 Node、且阻塞在 Rust 的 `quanttide-agent`。两个 provider（course / drama）都保持 Go。
+换的理由不是"少几门语言"，是把内容模型搬进编译期——同一套模型有 course-toolkit 的 go / python / dart 三份包，lite 手写 `src/api.ts` 的三组类型。但迁移的代价大于收益：provider 换 TS 要逐字段对拍旧版输出才能切，cli 换成 npm 分发则用户侧要有 Node、且阻塞在 Rust 的 `quanttide-agent`。两个 provider（course / drama）都保持 Go。
 
 **studio 为什么不换**
 
-Flutter 一条代码库覆盖 macOS / Windows / Linux / Web，桌面端 `dart:io` 直读写 `data/profile` 正本目录——「打开正本、保存即写回」是它的核心能力。候选方案逐个否掉：
+Flutter 一条代码库覆盖 macOS / Windows / Linux / Web，桌面端 `dart:io` 直读写 `data/profile` 正本目录——"打开正本、保存即写回"是它的核心能力。候选方案逐个否掉：
 
 - React Native：macOS / Windows 是微软两个独立项目（0.83 / 0.85，主线 0.88），Linux 无方案；RN 的代码编辑器生态最新包停在 2022 年；文件系统只能落在 2022 年停更的 react-native-fs 或平台支持未明说的 blob-util 上
-- NodeGUI（Qt6）：TS 里唯一还活着的原生桌面方案，但 ARM macOS 仍在「尝试」（v0.74.1 发布说明原话），装它要自带 CMake3 从源码构建
+- NodeGUI（Qt6）：TS 里唯一还活着的原生桌面方案，但 ARM macOS 仍在"尝试"（v0.74.1 发布说明原话），装它要自带 CMake3 从源码构建
 - Electron / Tauri：都是壳，已排除
 
 ## 质量门禁

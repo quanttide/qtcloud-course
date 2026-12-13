@@ -4,14 +4,14 @@
 
 ### Changed
 
-- 跟上 `provider 0.2.0-alpha.1`：课程字段改名后（`title` / `name` / `level`）、课时不再嵌在课程里，`api lessons` 仍按 `/courses/{id}/lessons` 取；代码注释里「按 sortOrder 排序」的说法改成按 ID 排。
+- 跟上 `provider 0.2.0-alpha.1`：课程字段改名后（`title` / `name` / `level`）、课时不再嵌在课程里，`api lessons` 仍按 `/courses/{id}/lessons` 取；代码注释里"按 sortOrder 排序"的说法改成按 ID 排。
 
 ## [0.1.1-alpha.1] - 2026-12-06
 
 ### Changed
 
 - 版本越到 `0.1.0` 之上：crates.io 上 7 月发的 `0.1.0` 正式版压着 beta 序列，`cargo install qtcloud-course-cli` 装的是那个老版本；补丁位抬到 1 才盖得住
-- 包描述改为当前职责（读写课程服务），原文写的是「从 Markdown 生成课程蓝图」，那个能力早就不在 cli 里
+- 包描述改为当前职责（读写课程服务），原文写的是"从 Markdown 生成课程蓝图"，那个能力早就不在 cli 里
 
 ## [0.1.0-beta.4] - 2026-12-05
 
