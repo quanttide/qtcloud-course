@@ -16,7 +16,6 @@ func (s *LessonStore) Create(l *domain.Lesson) *domain.Lesson {
 	defer s.mu.Unlock()
 	clone := *l
 	clone.ID = s.nextID()
-	clone.Slug = domain.MakeSlug(clone.Title, clone.ID)
 	s.data[clone.ID] = &clone
 	return &clone
 }
@@ -29,9 +28,7 @@ func (s *LessonStore) Update(l *domain.Lesson) (*domain.Lesson, bool) {
 		return nil, false
 	}
 	existing.Title = l.Title
-	existing.Description = l.Description
-	existing.Duration = l.Duration
-	existing.Status = l.Status
-	existing.StartSceneID = l.StartSceneID
+	existing.CourseID = l.CourseID
+	existing.Content = l.Content
 	return existing, true
 }

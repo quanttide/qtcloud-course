@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## 未发布
+
+### Changed
+
+- **对齐 toolkit `go/v0.1.0-beta.1`**：课程只留 `id` / `title` / `name` / `level` / `description`，课时只留 `title` / `id` / `courseId` / `content`。课程列表改按 ID 排序（ID 是自增序号，建课顺序即顺序）；课时不再存验收标准副本，按 `lessonId` 现查 `Criterion`；种子脚本按新字段写入（课件路径落进 `content`，不再生成 `slug`）。
+
 ## [0.1.4] - 2026-12-09
 
 ### Changed

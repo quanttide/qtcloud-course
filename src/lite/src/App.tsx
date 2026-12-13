@@ -5,6 +5,7 @@ import {
   contentHref,
   getCourse,
   getLesson,
+  lessonsOf,
   loadCourses,
   groupByLevel,
   type CourseList,
@@ -94,7 +95,8 @@ function ListPage({ list }: { list: CourseList }) {
   )
 }
 
-function CoursePage({ course }: { course: Course }) {
+function CoursePage({ list, course }: { list: CourseList; course: Course }) {
+  const lessons = lessonsOf(list, course)
   return (
     <main className="page">
       <nav className="crumbs">
@@ -110,11 +112,11 @@ function CoursePage({ course }: { course: Course }) {
 
       <section aria-labelledby="lessons-title">
         <h2 id="lessons-title" className="sectionTitle">
-          课时 · {course.lessons.length}
+          课时 · {lessons.length}
         </h2>
-        {course.lessons.length > 0 ? (
+        {lessons.length > 0 ? (
           <ol className="lessons">
-            {course.lessons.map((lesson, index) => (
+            {lessons.map((lesson, index) => (
               <li key={lesson.content}>
                 <a href={lessonPath(course.name, lesson.content)}>
                   <span className="no">第 {index + 1} 课</span>
@@ -341,7 +343,7 @@ export default function App() {
       document.title = `${course.title} · 量潮课程云Lite`
       return
     }
-    const lesson = getLesson(course, route.lesson)
+    const lesson = getLesson(lessonsOf(list, course), route.lesson)
     document.title = lesson ? `${lesson.title} · ${course.title}` : '量潮课程云Lite'
   }, [route, listState])
 
@@ -365,8 +367,8 @@ export default function App() {
 
   if (route.view === 'list') return <ListPage list={list} />
   if (!course) return <NotFound />
-  if (route.view === 'course') return <CoursePage course={course} />
+  if (route.view === 'course') return <CoursePage list={list} course={course} />
 
-  const lesson = getLesson(course, route.lesson)
+  const lesson = getLesson(lessonsOf(list, course), route.lesson)
   return lesson ? <LessonPage course={course} lesson={lesson} /> : <NotFound />
 }

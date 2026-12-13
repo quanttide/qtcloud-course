@@ -31,10 +31,10 @@ func setupReadMux() (*http.ServeMux, *store.CourseStore, *store.LessonStore) {
 func TestCourseList_SortOrder(t *testing.T) {
 	mux, cs, _ := setupReadMux()
 
-	// 乱序创建：SortOrder 决定列表顺序
-	c1 := cs.Create(&domain.Course{Name: "知识工作", Status: "published", SortOrder: 1})
+	// 列表按 ID 排：ID 是自增序号，建课顺序即顺序
+	c1 := cs.Create(&domain.Course{Title: "知识工作", Name: "knowledge-work", Level: "领域"})
 	cs.SetID(c1, "knowledge-work")
-	c2 := cs.Create(&domain.Course{Name: "数据工程", Status: "published", SortOrder: 2})
+	c2 := cs.Create(&domain.Course{Title: "数据工程", Name: "data-engineering", Level: "领域"})
 	cs.SetID(c2, "data-engineering")
 
 	req := httptest.NewRequest("GET", "/courses", nil)
@@ -51,7 +51,7 @@ func TestCourseList_SortOrder(t *testing.T) {
 	if len(courses) != 2 {
 		t.Fatalf("courses = %d, want 2", len(courses))
 	}
-	if courses[0]["id"] != "knowledge-work" || courses[1]["id"] != "data-engineering" {
+	if courses[0]["id"] != "data-engineering" || courses[1]["id"] != "knowledge-work" {
 		t.Fatalf("order = %v", courses)
 	}
 

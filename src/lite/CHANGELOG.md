@@ -4,6 +4,8 @@
 
 ### Changed
 
+- **清单改成两张表，课时按 `courseId` 挂到课上**：`courses.json` 现在是 `courses` 与 `lessons` 两串，课时不再嵌在课程里；站点用 `lessonsOf(list, course)` 按外键取。课程字段 `id`（UUID）/ `title` / `name` / `level` / `description`，课时字段 `title` / `id`（结构化正文才有）/ `courseId` / `content`，与 toolkit 的 Course、Lesson 一致。
+
 - **课程加 `id`（UUID），课时字段改名**：`Course.id` 是 UUID，跨系统认课用，与路由短名 `name` 分开；课时的 `lessonId` 改名 `id`，`material` 改名 `content`（`materialHref` 随之改 `contentHref`）。OSS 上清单已重写。
 
 - **清单压成一层**：删掉 `tracks` 容器与 `note`，课程平铺在 `courses` 里，每门课用一个 `level` 写明属于哪一段，取值就取正式定义那一组（通识 / 学科 / 领域 / 职业）；`stage`（大一…大四）与那段一对一，删掉；原来的「入门 / 进阶 / 高阶 / 实训」不再单列。

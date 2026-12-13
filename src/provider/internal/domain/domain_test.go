@@ -7,21 +7,21 @@ import (
 )
 
 func TestCourse_JSON(t *testing.T) {
-	c := Course{ID: "cour-1", Name: "数据工程", Slug: "slug-cour-1", Status: "published"}
+	c := Course{ID: "cour-1", Title: "数据工程", Name: "data-engineering", Level: "领域", Description: "面向真实项目的数据建模"}
 	b, _ := json.Marshal(c)
 	var got Course
 	json.Unmarshal(b, &got)
-	if got.Name != "数据工程" || got.Slug != "slug-cour-1" {
+	if got.Title != "数据工程" || got.Level != "领域" || got.Name != "data-engineering" {
 		t.Fatalf("roundtrip = %+v", got)
 	}
 }
 
 func TestLesson_JSON(t *testing.T) {
-	l := Lesson{ID: "less-1", Title: "课时1", Slug: "slug-less-1", Duration: 45, Status: "draft", StartSceneID: "scene-1"}
+	l := Lesson{Title: "课时1", ID: "less-1", CourseID: "cour-1", Content: "data-engineering/lesson1/index.html"}
 	b, _ := json.Marshal(l)
 	var got Lesson
 	json.Unmarshal(b, &got)
-	if got.Title != "课时1" || got.Slug != "slug-less-1" || got.StartSceneID != "scene-1" {
+	if got.Title != "课时1" || got.CourseID != "cour-1" || got.Content == "" {
 		t.Fatalf("roundtrip = %+v", got)
 	}
 }
@@ -39,12 +39,17 @@ func TestScene_JSON(t *testing.T) {
 	}
 }
 
-func TestLesson_Criteria(t *testing.T) {
-	l := Lesson{ID: "less-1", Title: "课时1", CourseID: "cour-1", Criteria: []string{"cri-1", "cri-2"}}
+func TestLesson_JSONWithID(t *testing.T) {
+	// 课时 ID 可缺省（结构化正文才有）：缺省时不出现在 JSON 里
+	withoutID, _ := json.Marshal(Lesson{Title: "课时1", CourseID: "cour-1", Content: "a/index.html"})
+	if strings.Contains(string(withoutID), `"id"`) {
+		t.Fatalf("没有 ID 的课时不该输出 id：%s", withoutID)
+	}
+	l := Lesson{Title: "课时1", ID: "less-1", CourseID: "cour-1", Content: "a/index.html"}
 	b, _ := json.Marshal(l)
 	var got Lesson
 	json.Unmarshal(b, &got)
-	if got.CourseID != "cour-1" || len(got.Criteria) != 2 || got.Criteria[1] != "cri-2" {
+	if got.ID != "less-1" || got.CourseID != "cour-1" {
 		t.Fatalf("roundtrip = %+v", got)
 	}
 }

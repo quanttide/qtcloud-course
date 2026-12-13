@@ -92,11 +92,8 @@ func (h *CriterionHandler) create(w http.ResponseWriter, r *http.Request, lesson
 	c.LessonID = lessonID
 	c.SceneID = sceneID
 	created := h.store.Create(&c)
-	// 回填课时/场景侧的 criteria 引用：Criterion 指向归属，归属也要指回标准（引用两端闭合）。
-	if lesson, ok := h.lessonStore.Get(lessonID); ok {
-		lesson.Criteria = appendUnique(lesson.Criteria, created.ID)
-		h.lessonStore.Update(lesson)
-	}
+	// 回填场景侧的 criteria 引用：Criterion 指向归属，场景也要指回标准（引用两端闭合）。
+	// 课时侧的验收标准按 lessonId 现查现得，不再在课时上存副本。
 	if sceneID != "" {
 		if scene, ok := h.sceneStore.Get(sceneID); ok {
 			scene.Criteria = appendUnique(scene.Criteria, created.ID)

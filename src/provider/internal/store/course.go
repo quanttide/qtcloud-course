@@ -16,7 +16,6 @@ func (s *CourseStore) Create(c *domain.Course) *domain.Course {
 	defer s.mu.Unlock()
 	clone := *c
 	clone.ID = s.nextID()
-	clone.Slug = domain.MakeSlug(clone.Name, clone.ID)
 	s.data[clone.ID] = &clone
 	return &clone
 }
@@ -28,8 +27,9 @@ func (s *CourseStore) Update(c *domain.Course) (*domain.Course, bool) {
 	if !ok {
 		return nil, false
 	}
+	existing.Title = c.Title
 	existing.Name = c.Name
+	existing.Level = c.Level
 	existing.Description = c.Description
-	existing.Status = c.Status
 	return existing, true
 }

@@ -109,10 +109,10 @@ func TestCourseHandler_WriteOps(t *testing.T) {
 	w = request(t, mux, "POST", "/courses", `{"name":"数据工程"}`)
 	assertStatus(t, w, 409)
 
-	w = request(t, mux, "PUT", fmt.Sprintf("/courses/%s", cid), `{"name":"数据工程v2","description":"desc","status":"published"}`)
+	w = request(t, mux, "PUT", fmt.Sprintf("/courses/%s", cid), `{"title":"数据工程v2","name":"data-engineering","level":"高阶","description":"desc"}`)
 	assertStatus(t, w, 200)
 	c = assertJSON(t, w)
-	if c["name"] != "数据工程v2" || c["status"] != "published" {
+	if c["title"] != "数据工程v2" || c["level"] != "高阶" {
 		t.Fatalf("Update = %v", c)
 	}
 
@@ -178,10 +178,10 @@ func TestLessonHandler_CRUD(t *testing.T) {
 	w = request(t, mux, "GET", "/lessons/nonexistent", "")
 	assertStatus(t, w, 404)
 
-	w = request(t, mux, "PUT", fmt.Sprintf("/lessons/%s", lid), `{"title":"v2","duration":50,"startSceneId":"scene-1"}`)
+	w = request(t, mux, "PUT", fmt.Sprintf("/lessons/%s", lid), `{"title":"v2","courseId":"cour-1","content":"a/index.html"}`)
 	assertStatus(t, w, 200)
 	l = assertJSON(t, w)
-	if l["title"] != "v2" || l["duration"] != float64(50) || l["startSceneId"] != "scene-1" {
+	if l["title"] != "v2" || l["content"] != "a/index.html" {
 		t.Fatalf("Update = %v", l)
 	}
 

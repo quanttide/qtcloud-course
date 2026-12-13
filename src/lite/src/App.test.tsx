@@ -10,6 +10,7 @@ import {
   getCourse,
   getLesson,
   allCourses,
+  lessonsOf,
   type CourseList,
 } from './courses'
 
@@ -20,32 +21,44 @@ import {
 const list: CourseList = {
   courses: [
     {
+      id: '6f1c1a2e-0000-4000-8000-000000000001',
       title: '示例课甲',
       name: 'demo-a',
       level: '通识',
       description: '示例摘要甲',
-      lessons: [
-        {
-          title: '第一课（走课程服务）',
-          content: 'demo-a/phase1/lesson1/index.html',
-          id: 'demo-a-lesson1',
-        },
-        { title: '第二课（成品课件）', content: 'demo-a/phase1/lesson2/index.html' },
-      ],
     },
     {
+      id: '6f1c1a2e-0000-4000-8000-000000000002',
       title: '示例课乙',
       name: 'demo-b',
       level: '学科',
       description: '示例摘要乙',
-      lessons: [],
     },
     {
+      id: '6f1c1a2e-0000-4000-8000-000000000003',
       title: '示例课丙',
       name: 'demo-c',
       level: '职业',
       description: '示例摘要丙',
-      lessons: [{ title: '结业课', content: 'demo-c/hello-world.html' }],
+    },
+  ],
+  // 课时另一张表：按 courseId 挂到课上
+  lessons: [
+    {
+      title: '第一课（走课程服务）',
+      id: 'demo-a-lesson1',
+      courseId: '6f1c1a2e-0000-4000-8000-000000000001',
+      content: 'demo-a/phase1/lesson1/index.html',
+    },
+    {
+      title: '第二课（成品课件）',
+      courseId: '6f1c1a2e-0000-4000-8000-000000000001',
+      content: 'demo-a/phase1/lesson2/index.html',
+    },
+    {
+      title: '结业课',
+      courseId: '6f1c1a2e-0000-4000-8000-000000000003',
+      content: 'demo-c/hello-world.html',
     },
   ],
 }
@@ -127,7 +140,7 @@ describe('课程页', () => {
     expect(items).toHaveLength(2)
     const hrefs = items.map((item) => within(item).getByRole('link').getAttribute('href'))
     expect(hrefs).toEqual(
-      allCourses(list)[0].lessons.map((lesson) => lessonPath('demo-a', lesson.content)),
+      lessonsOf(list, allCourses(list)[0]).map((lesson) => lessonPath('demo-a', lesson.content)),
     )
     expect(hrefs[0]).toBe('/lessons/demo-a/lesson1')
     expect(hrefs[1]).toBe('/lessons/demo-a/lesson2')
@@ -274,7 +287,9 @@ describe('落位与查找', () => {
     expect(getCourse(list, 'nope')).toBeUndefined()
 
     const course = getCourse(list, 'demo-a')!
-    expect(getLesson(course, 'lesson2')?.title).toBe('第二课（成品课件）')
-    expect(getLesson(course, 'nope')).toBeUndefined()
+    const lessons = lessonsOf(list, course)
+    expect(lessons).toHaveLength(2)
+    expect(getLesson(lessons, 'lesson2')?.title).toBe('第二课（成品课件）')
+    expect(getLesson(lessons, 'nope')).toBeUndefined()
   })
 })

@@ -66,8 +66,8 @@ func TestOSSStore_CRUD(t *testing.T) {
 	}
 
 	// Update
-	updated, ok := s.Update(&domain.Course{ID: p.ID, Name: "大数据微专业 v2", Description: "updated", Status: "published"})
-	if !ok || updated.Name != "大数据微专业 v2" || updated.Description != "updated" {
+	updated, ok := s.Update(&domain.Course{ID: p.ID, Title: "大数据微专业 v2", Name: "big-data", Level: "学科", Description: "updated"})
+	if !ok || updated.Title != "大数据微专业 v2" || updated.Description != "updated" {
 		t.Fatalf("Update() = %+v ok=%v", updated, ok)
 	}
 	if _, ok := s.Update(&domain.Course{ID: "nonexistent"}); ok {
@@ -75,10 +75,10 @@ func TestOSSStore_CRUD(t *testing.T) {
 	}
 
 	// NameExists
-	if !s.NameExists("大数据微专业 v2", func(p *domain.Course) string { return p.Name }) {
+	if !s.NameExists("大数据微专业 v2", func(p *domain.Course) string { return p.Title }) {
 		t.Fatal("NameExists() = false, want true")
 	}
-	if s.NameExists("no-such-name", func(p *domain.Course) string { return p.Name }) {
+	if s.NameExists("no-such-name", func(p *domain.Course) string { return p.Title }) {
 		t.Fatal("NameExists() = true, want false")
 	}
 

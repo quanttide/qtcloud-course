@@ -15,13 +15,12 @@ export const LEVELS: Level[] = ['通识', '学科', '领域', '职业']
 export interface Lesson {
   /** 课时标题：课程页列表与课时页页眉用 */
   title: string
+  /** 课时 ID（课程服务里的那个，有结构化正文的课时才有）；按内容实体渲染时用它 */
+  id?: string
+  /** 所属课程的 ID（清单里的外键） */
+  courseId: string
   /** 课件路径：data/profile 下的相对路径，构建时由 scripts/sync-material.sh 搬进 public/courses */
   content: string
-  /**
-   * 课时 ID（课程服务里的那个，有结构化正文的课时才有）。
-   * 有它就按内容实体渲染（标题/场景/救援/验收都来自服务）；没有就退回成品课件 iframe。
-   */
-  id?: string
 }
 
 export interface Course {
@@ -35,8 +34,7 @@ export interface Course {
   level: Level
   /** 课程介绍 */
   description: string
-  /** 课时：按上课顺序排列，空数组表示课件还没上站 */
-  lessons: Lesson[]
+  // 课时不写在课程上：清单里是两张表，按 courseId 取（见 lessonsOf）
 }
 
 /** 一段课：段名与段里的课程，页面按 LEVELS 的顺序铺开 */
@@ -45,9 +43,15 @@ export interface LevelGroup {
   courses: Course[]
 }
 
-/** 站点展示的整份清单：课程平铺，每门课自己写着属于哪一段 */
+/** 站点展示的整份清单：课程与课时两张表，课时按 courseId 认亲 */
 export interface CourseList {
   courses: Course[]
+  lessons: Lesson[]
+}
+
+/** 这门课的课时，按清单里的顺序 */
+export function lessonsOf(list: CourseList, course: Course): Lesson[] {
+  return list.lessons.filter((lesson) => lesson.courseId === course.id)
 }
 
 /** 全部课程 */
@@ -68,7 +72,7 @@ export async function loadCourses(): Promise<CourseList> {
   const res = await fetch('/courses.json')
   if (!res.ok) throw new Error(`HTTP ${res.status}`)
   const data = (await res.json()) as CourseList
-  if (!Array.isArray(data?.courses)) {
+  if (!Array.isArray(data?.courses) || !Array.isArray(data?.lessons)) {
     throw new Error('清单格式不对')
   }
   return data
@@ -103,6 +107,6 @@ export function getCourse(list: CourseList, name: string): Course | undefined {
 }
 
 /** 按路由里的课时 slug 找课时；找不到返回 undefined */
-export function getLesson(course: Course, lessonSlugValue: string): Lesson | undefined {
-  return course.lessons.find((item) => lessonSlug(item.content) === lessonSlugValue)
+export function getLesson(lessons: Lesson[], lessonSlugValue: string): Lesson | undefined {
+  return lessons.find((item) => lessonSlug(item.content) === lessonSlugValue)
 }

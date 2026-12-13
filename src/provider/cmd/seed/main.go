@@ -102,10 +102,9 @@ func ensureCourse(courses *store.OSSStore[domain.Course], topic, name, desc stri
 		return c
 	}
 	created := courses.Create(&domain.Course{
-		Name:        name,
+		Title:       name,
+		Name:        topic,
 		Description: desc,
-		Status:      "published",
-		SortOrder:   sortOrder,
 	})
 	if created == nil {
 		log.Fatalf("写入课程失败：存储不可达？请检查 QTCLOUD_OSS_* 配置")
@@ -190,13 +189,9 @@ func seedProfile(root string, overwrite bool,
 			li++
 			lessonID := topic + "-" + d
 			lesson := upsertLesson(lessons, scenes, criteria, &domain.Lesson{
-				CourseID:    topic,
-				Title:       lessonTitle(idx.Title, d),
-				Description: idx.Description,
-				SortOrder:   li,
-				Status:      "published",
-				Method:      idx.Acceptance.Method,
-				OnFail:      idx.Acceptance.OnFail,
+				CourseID: topic,
+				Title:    lessonTitle(idx.Title, d),
+				Content:  filepath.Join(topic, d, "index.html"),
 			}, lessonID, overwrite)
 			if lesson == nil {
 				log.Printf("课时 %s 已存在，跳过（--overwrite 可重建）", lessonID)
@@ -224,18 +219,10 @@ func seedProfile(root string, overwrite bool,
 				}
 				sceneN++
 			}
-			if startSceneID != "" {
-				lesson.StartSceneID = startSceneID
-			}
-
-			var ids []string
 			for _, txt := range idx.Acceptance.Criteria {
-				c := criteria.Create(&domain.Criterion{LessonID: lesson.ID, Title: txt, Description: txt})
-				ids = append(ids, c.ID)
+				criteria.Create(&domain.Criterion{LessonID: lesson.ID, Title: txt, Description: txt})
 				criN++
 			}
-			lesson.Criteria = ids
-			lessons.Update(lesson)
 		}
 	}
 	return courseN, lessonN, sceneN, criN
@@ -266,16 +253,13 @@ func seedVideo(dir string, overwrite bool,
 	sort.Strings(dirs)
 
 	var lessonN, sceneN int
-	for i, d := range dirs {
+	for _, d := range dirs {
 		lessonDir := filepath.Join(dir, d)
-		idx := readIndex(lessonDir)
 		lessonID := topic + "-" + d
 		lesson := upsertLesson(lessons, scenes, criteria, &domain.Lesson{
-			CourseID:    course.ID,
-			Title:       d,
-			Description: idx.Description,
-			SortOrder:   i + 1,
-			Status:      "published",
+			CourseID: course.ID,
+			Title:    d,
+			Content:  filepath.Join(topic, d, "index.html"),
 		}, lessonID, overwrite)
 		if lesson == nil {
 			log.Printf("课时 %s 已存在，跳过（--overwrite 可重建）", lessonID)
@@ -316,10 +300,7 @@ func seedVideo(dir string, overwrite bool,
 			}
 			sceneN++
 		}
-		if startSceneID != "" {
-			lesson.StartSceneID = startSceneID
-			lessons.Update(lesson)
-		}
+		_ = startSceneID
 	}
 	return lessonN, sceneN
 }

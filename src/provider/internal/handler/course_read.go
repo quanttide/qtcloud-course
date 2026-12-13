@@ -17,11 +17,11 @@ func NewCourseReadHandler(cs CourseStorer) *CourseReadHandler {
 	return &CourseReadHandler{courseStore: cs}
 }
 
-// List GET /courses：全部课程实体，按 SortOrder 排序。
+// List GET /courses：全部课程实体，按 ID 排序（ID 是自增序号，建课顺序即列表顺序）。
 func (h *CourseReadHandler) List(w http.ResponseWriter, r *http.Request) {
 	courses := h.courseStore.List()
 	sort.SliceStable(courses, func(i, j int) bool {
-		return courses[i].SortOrder < courses[j].SortOrder
+		return courses[i].ID < courses[j].ID
 	})
 	writeJSON(w, http.StatusOK, courses)
 }

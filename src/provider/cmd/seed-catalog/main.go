@@ -30,7 +30,9 @@ const (
 // courseSpec 是 courses.json 里的一门课；Lessons 是暂未开放课程的占位课时。
 type courseSpec struct {
 	ID          string   `json:"id"`
+	Title       string   `json:"title"`
 	Name        string   `json:"name"`
+	Level       string   `json:"level"`
 	Description string   `json:"description"`
 	Status      string   `json:"status"`
 	Lessons     []string `json:"lessons"`
@@ -70,12 +72,12 @@ func main() {
 	prod := loadProd(backend)
 	log.Printf("生产实习数据：%d 模块", len(prod.Modules))
 
-	for i, spec := range catalog.Courses {
+	for _, spec := range catalog.Courses {
 		course := courses.Create(&domain.Course{
+			Title:       spec.Title,
 			Name:        spec.Name,
+			Level:       spec.Level,
 			Description: spec.Description,
-			Status:      spec.Status,
-			SortOrder:   i + 1,
 		})
 		if course == nil {
 			log.Fatal("写入失败：对象存储不可达？请检查 QTCLOUD_OSS_* 配置")
@@ -132,12 +134,9 @@ func seedProd(lessons *store.OSSStore[domain.Lesson], scenes *store.OSSStore[dom
 		for _, l := range m.Lessons {
 			sortOrder++
 			lesson := lessons.Create(&domain.Lesson{
-				CourseID:    course.ID,
-				Title:       l.Title,
-				Description: l.Type + "课时",
-				Duration:    l.Duration,
-				SortOrder:   sortOrder,
-				Status:      "published",
+				CourseID: course.ID,
+				Title:    l.Title,
+				Content:  l.Content,
 			})
 			// 阅读/练习型课时：1 个正文场景（无视频）
 			scene := scenes.Create(&domain.Scene{
@@ -146,25 +145,20 @@ func seedProd(lessons *store.OSSStore[domain.Lesson], scenes *store.OSSStore[dom
 				Slug:      "intro",
 				VerifyTip: l.Content,
 			})
-			lesson.StartSceneID = scene.ID
-			lessons.Update(lesson)
+			_ = scene
 		}
 	}
 }
 
 // seedLocked 暂未开放课程：课时占位。
 func seedLocked(lessons *store.OSSStore[domain.Lesson], scenes *store.OSSStore[domain.Scene], course *domain.Course, spec courseSpec) {
-	for i, title := range spec.Lessons {
-		lesson := lessons.Create(&domain.Lesson{
-			CourseID:  course.ID,
-			Title:     title,
-			SortOrder: i + 1,
-			Duration:  10,
-			Status:    "published",
+	for _, title := range spec.Lessons {
+		lessons.Create(&domain.Lesson{
+			CourseID: course.ID,
+			Title:    title,
+			Content:  "",
 		})
-		scene := scenes.Create(&domain.Scene{LessonID: lesson.ID, Title: title, Slug: "intro", VerifyTip: "本课时为阅读型内容：" + title + "。"})
-		lesson.StartSceneID = scene.ID
-		lessons.Update(lesson)
+		scenes.Create(&domain.Scene{LessonID: "", Title: title, Slug: "intro", VerifyTip: "本课时为阅读型内容：" + title + "。"})
 	}
 	fmt.Printf("locked 课程已建：%s\n", course.ID)
 }
