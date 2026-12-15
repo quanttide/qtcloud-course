@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Removed
+
+- 删除版本数据 `src/data/versions.json`、页脚版本链接与 `scripts/gen-versions.mjs` 生成链（lite / site 的 `gen:data` 前置脚本一并移除）
+
 ## [0.1.1] - 2026-12-15
 
 ### Changed

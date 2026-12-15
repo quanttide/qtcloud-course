@@ -5,14 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
-    "predev": "npm run gen:data",
     "build": "tsc -b && vite build",
-    "prebuild": "npm run gen:data",
     "test": "vitest run",
-    "pretest": "npm run gen:data",
     "lint": "eslint .",
-    "preview": "vite preview --host 0.0.0.0",
-    "gen:data": "node ../../scripts/gen-versions.mjs"
+    "preview": "vite preview --host 0.0.0.0"
   },
   "dependencies": {
     "quanttide-course": "0.1.0",
