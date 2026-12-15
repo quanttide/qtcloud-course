@@ -1,5 +1,14 @@
 # CHANGELOG
 
+## [0.1.1] - 2026-12-15
+
+### Added
+- 引入 quanttide-course 相关模型与路由路径
+
+### Changed
+- 将 quanttide-course 依赖升级至 0.1.0
+- 统一课程研发文档口径，清除其中的直角引号
+
 ## [Unreleased]
 
 ### Changed

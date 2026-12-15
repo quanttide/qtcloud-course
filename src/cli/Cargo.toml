@@ -1,6 +1,6 @@
 [package]
 name = "qtcloud-course-cli"
-version = "0.1.1-alpha.2"
+version = "0.1.1"
 edition = "2021"
 description = "量潮课程云的命令行：读写课程服务的课程 / 课时 / 场景 / 验收标准"
 license = "Apache-2.0"
