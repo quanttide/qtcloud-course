@@ -2,8 +2,15 @@
 //!
 //! 与 `course/lesson/scene blueprint`（LLM 生成蓝图）分开：这里是验证层——
 //! 把蓝图或人工修改后的 JSON 真的推到服务里，再从服务读回来核对。
-//! 接口见 provider 的 `docs/api-references/provider.md`；路径常量在 course-toolkit。
+//! 模型与路径常量来自课程云标准库 `quanttide-course`；接口见 provider 的
+//! `docs/api-references/provider.md`。
 
+use quanttide_course::{
+    course_lessons_path, course_path, criterion_path, lesson_criteria_path, lesson_path,
+    lesson_scenes_path, scene_path, Course, Criterion, Lesson, Scene, ROUTE_COURSES,
+    ROUTE_CRITERIA, ROUTE_LESSONS, ROUTE_SCENES,
+};
+use serde::de::DeserializeOwned;
 use serde_json::Value;
 use std::process;
 
@@ -31,12 +38,28 @@ impl Resource {
         }
     }
 
-    pub fn path(&self) -> &'static str {
+    /// 资源集合路径（带前导斜杠，来自标准库路由常量）。
+    pub fn route(&self) -> &'static str {
         match self {
-            Resource::Course => "courses",
-            Resource::Lesson => "lessons",
-            Resource::Scene => "scenes",
-            Resource::Criterion => "criteria",
+            Resource::Course => ROUTE_COURSES,
+            Resource::Lesson => ROUTE_LESSONS,
+            Resource::Scene => ROUTE_SCENES,
+            Resource::Criterion => ROUTE_CRITERIA,
+        }
+    }
+
+    /// 资源名（输出提示用，不带斜杠）。
+    pub fn path(&self) -> &'static str {
+        self.route().trim_start_matches('/')
+    }
+
+    /// 单个实体的路径。
+    pub fn entity_path(&self, id: &str) -> String {
+        match self {
+            Resource::Course => course_path(id),
+            Resource::Lesson => lesson_path(id),
+            Resource::Scene => scene_path(id),
+            Resource::Criterion => criterion_path(id),
         }
     }
 }
@@ -56,38 +79,38 @@ impl ProviderClient {
     }
 
     /// 全部课程（服务端按 ID 排，ID 是自增序号）
-    pub fn courses(&self) -> Result<Value, String> {
-        self.get(&format!("{}/courses", self.base_url))
+    pub fn courses(&self) -> Result<Vec<Course>, String> {
+        self.get_typed(ROUTE_COURSES)
     }
 
     /// 某课程的课时
-    pub fn course_lessons(&self, course_id: &str) -> Result<Value, String> {
-        self.get(&format!("{}/courses/{}/lessons", self.base_url, course_id))
+    pub fn course_lessons(&self, course_id: &str) -> Result<Vec<Lesson>, String> {
+        self.get_typed(&course_lessons_path(course_id))
     }
 
     /// 课时详情
-    pub fn lesson(&self, lesson_id: &str) -> Result<Value, String> {
-        self.get(&format!("{}/lessons/{}", self.base_url, lesson_id))
+    pub fn lesson(&self, lesson_id: &str) -> Result<Lesson, String> {
+        self.get_typed(&lesson_path(lesson_id))
     }
 
     /// 课时的场景（服务端按 sortOrder 升序）
-    pub fn lesson_scenes(&self, lesson_id: &str) -> Result<Value, String> {
-        self.get(&format!("{}/lessons/{}/scenes", self.base_url, lesson_id))
+    pub fn lesson_scenes(&self, lesson_id: &str) -> Result<Vec<Scene>, String> {
+        self.get_typed(&lesson_scenes_path(lesson_id))
     }
 
     /// 课时的验收标准（含其下场景的）
-    pub fn lesson_criteria(&self, lesson_id: &str) -> Result<Value, String> {
-        self.get(&format!("{}/lessons/{}/criteria", self.base_url, lesson_id))
+    pub fn lesson_criteria(&self, lesson_id: &str) -> Result<Vec<Criterion>, String> {
+        self.get_typed(&lesson_criteria_path(lesson_id))
     }
 
     /// 单个实体
     pub fn get_one(&self, resource: Resource, id: &str) -> Result<Value, String> {
-        self.get(&format!("{}/{}/{}", self.base_url, resource.path(), id))
+        self.get(&resource.entity_path(id))
     }
 
     /// 整体更新实体（PUT）；返回服务端保存后的实体
     pub fn put(&self, resource: Resource, id: &str, body: &Value) -> Result<Value, String> {
-        let url = format!("{}/{}/{}", self.base_url, resource.path(), id);
+        let url = self.url(&resource.entity_path(id));
         let resp = self
             .client
             .put(&url)
@@ -99,7 +122,7 @@ impl ProviderClient {
 
     /// 删除实体（DELETE）
     pub fn delete(&self, resource: Resource, id: &str) -> Result<(), String> {
-        let url = format!("{}/{}/{}", self.base_url, resource.path(), id);
+        let url = self.url(&resource.entity_path(id));
         self.client
             .delete(&url)
             .call()
@@ -112,7 +135,7 @@ impl ProviderClient {
 
     /// 新建场景（挂在课时下）
     pub fn create_scene(&self, lesson_id: &str, body: &Value) -> Result<Value, String> {
-        let url = format!("{}/lessons/{}/scenes", self.base_url, lesson_id);
+        let url = self.url(&lesson_scenes_path(lesson_id));
         let resp = self
             .client
             .post(&url)
@@ -122,16 +145,29 @@ impl ProviderClient {
         resp.into_json().map_err(|e| format!("解析响应失败: {}", e))
     }
 
-    fn get(&self, url: &str) -> Result<Value, String> {
-        let resp = self.client.get(url).call().map_err(|e| match e {
-            ureq::Error::Status(404, _) => "资源不存在（404）".to_string(),
-            other => format!("请求失败: {}", other),
-        })?;
+    fn url(&self, path: &str) -> String {
+        format!("{}{}", self.base_url, path)
+    }
+
+    fn get(&self, path: &str) -> Result<Value, String> {
+        let resp = self
+            .client
+            .get(&self.url(path))
+            .call()
+            .map_err(|e| match e {
+                ureq::Error::Status(404, _) => "资源不存在（404）".to_string(),
+                other => format!("请求失败: {}", other),
+            })?;
         resp.into_json().map_err(|e| format!("解析响应失败: {}", e))
+    }
+
+    fn get_typed<T: DeserializeOwned>(&self, path: &str) -> Result<T, String> {
+        let value = self.get(path)?;
+        serde_json::from_value(value).map_err(|e| format!("解析响应失败: {}", e))
     }
 }
 
-fn print_json(value: &Value) {
+fn print_json<T: serde::Serialize>(value: &T) {
     println!("{}", serde_json::to_string_pretty(value).unwrap());
 }
 

@@ -94,21 +94,28 @@ fn handle_connection(stream: TcpStream, stored: &Mutex<Option<Value>>) {
         } else {
             not_found()
         }
-    } else if request_line.starts_with("GET /courses") {
+    } else if request_line.starts_with("GET /courses ") {
         json_response(
             "200 OK",
-            "[{\"id\":\"vibe-creating\",\"name\":\"氛围创作课程\",\"sortOrder\":1}]".to_string(),
+            "[{\"id\":\"cour-1\",\"title\":\"氛围创作\",\"name\":\"vibe-creating\",\"level\":\"通识\",\"description\":\"课程介绍\"}]"
+                .to_string(),
         )
     } else if request_line.starts_with("GET /lessons/") && request_line.contains("/scenes ") {
         json_response(
             "200 OK",
-            "[{\"id\":\"scen-1\",\"lessonId\":\"less-1\",\"title\":\"场景一\",\"sortOrder\":1,\"body\":\"正文\"}]"
+            "[{\"id\":\"scen-1\",\"lessonId\":\"less-1\",\"title\":\"场景一\",\"slug\":\"scene-1\",\"sortOrder\":1,\"body\":\"正文\",\"choices\":[]}]"
+                .to_string(),
+        )
+    } else if request_line.starts_with("GET /lessons/") && request_line.contains("/criteria ") {
+        json_response(
+            "200 OK",
+            "[{\"id\":\"cri-1\",\"lessonId\":\"less-1\",\"title\":\"完成场景\",\"description\":\"完成全部场景\"}]"
                 .to_string(),
         )
     } else if request_line.starts_with("GET /lessons/") {
         json_response(
             "200 OK",
-            "{\"id\":\"vibe-creating-lesson1-hello-world\",\"courseId\":\"vibe-creating\",\"title\":\"完整制作你的第一部漫画\"}".to_string(),
+            "{\"title\":\"完整制作你的第一部漫画\",\"id\":\"vibe-creating-lesson1-hello-world\",\"courseId\":\"cour-1\",\"content\":\"vibe-creating/lesson1-hello-world/index.html\"}".to_string(),
         )
     } else {
         not_found()
@@ -226,8 +233,10 @@ fn test_client_courses_lists_courses() {
         .courses()
         .expect("列课程应成功");
 
-    assert!(data.is_array(), "课程列表应是数组");
-    assert_eq!(data[0]["id"].as_str(), Some("vibe-creating"));
+    assert_eq!(data.len(), 1);
+    assert_eq!(data[0].id, "cour-1");
+    assert_eq!(data[0].name, "vibe-creating");
+    assert_eq!(data[0].title, "氛围创作");
 }
 
 #[test]
@@ -236,12 +245,21 @@ fn test_client_lesson_and_scenes() {
     let client = ProviderClient::new(&base_url);
 
     let lesson = client.lesson("vibe-creating-lesson1-hello-world").unwrap();
-    assert_eq!(lesson["title"].as_str(), Some("完整制作你的第一部漫画"));
+    assert_eq!(lesson.title, "完整制作你的第一部漫画");
+    assert_eq!(lesson.course_id, "cour-1");
 
     let scenes = client
         .lesson_scenes("vibe-creating-lesson1-hello-world")
         .unwrap();
-    assert_eq!(scenes[0]["body"].as_str(), Some("正文"));
+    assert_eq!(scenes.len(), 1);
+    assert_eq!(scenes[0].body.as_deref(), Some("正文"));
+
+    let criteria = client
+        .lesson_criteria("vibe-creating-lesson1-hello-world")
+        .unwrap();
+    assert_eq!(criteria.len(), 1);
+    assert_eq!(criteria[0].id, "cri-1");
+    assert_eq!(criteria[0].title, "完成场景");
 }
 
 #[test]

@@ -418,6 +418,7 @@ version = "0.1.1-alpha.2"
 dependencies = [
  "clap",
  "quanttide-agent",
+ "quanttide-course",
  "serde",
  "serde_json",
  "tempfile",
@@ -433,6 +434,16 @@ dependencies = [
  "serde",
  "serde_json",
  "ureq",
+]
+
+[[package]]
+name = "quanttide-course"
+version = "0.1.0-alpha.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "31e6f948dffdadb3e145f294bf18286f1390d3e3063778d07af08dbccd5ef0fb"
+dependencies = [
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

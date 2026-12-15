@@ -31,7 +31,7 @@ qtcloud-course validate blueprint.json
 
 ### 读写课程服务（`api`）
 
-CLI 是 Studio 的验证层：内容实体的读写都走课程服务（provider），改完以服务端返回值为准。
+CLI 是 Studio 的验证层：内容实体的读写都走课程服务（provider），模型与路径来自 `quanttide-course` 标准库，改完以服务端返回值为准。
 
 ```bash
 # 看：课程 → 课时 → 场景 → 验收标准
