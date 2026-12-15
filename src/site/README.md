@@ -26,4 +26,4 @@ npm run build    # 产物在 dist/，CI 上传到 OSS
 
 推送 `site/*` tag 触发 [deploy-site.yml](../../.github/workflows/deploy-site.yml)：lint + test → 构建 → 上传 OSS 桶 `qtcloud-course-site` → 刷新 CDN `course.cloud.quanttide.com`。
 
-tag 形如 `site/v0.1.0-alpha.4`，版本号写在 `package.json`。
+tag 形如 `site/vX.Y.Z`，以 `site/*` tag 为版本事实源：发版时同步 `package.json`（含 `package-lock.json`）与 `CHANGELOG.md`，再在对应提交上打同名 tag；CI 会校验 tag 与 `package.json` 版本一致。
