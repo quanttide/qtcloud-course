@@ -20,6 +20,7 @@ project:
     - title: 使用指南
       children:
         - file: user-guide/lite.md
+        - file: user-guide/studio.md
 site:
   template: book-theme
   options:
