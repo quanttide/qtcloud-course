@@ -4,7 +4,7 @@
 
 ### Changed
 
-- 接入课程云 Rust 标准库 `quanttide-course@0.1.0-alpha.2`：`api` 读写改用标准库 `Course / Lesson / Scene / Criterion` 模型，路径统一由标准库路由构造函数生成
+- 接入课程云 Rust 标准库 `quanttide-course@0.1.0`：`api` 读写改用标准库 `Course / Lesson / Scene / Criterion` 模型，路径统一由标准库路由构造函数生成
 
 ## [0.1.1-alpha.2] - 2026-12-13
 
