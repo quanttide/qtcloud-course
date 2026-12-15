@@ -33,4 +33,4 @@ myst start
 
 ## 发布
 
-推 `docs/v<版本>` 标签触发 [deploy-docs.yml](../.github/workflows/deploy-docs.yml)：构建 MyST HTML → terraform 只 apply docs 资源（桶、CDN、DNS）→ 上传 OSS → 刷新 CDN。CDN 加速域名为泛域名 `*.course.cloud.quanttide.com`，访问地址仍是 `docs.course.cloud.quanttide.com`。
+推 `docs/v<版本>` 标签触发 [deploy-docs.yml](../.github/workflows/deploy-docs.yml)：构建 MyST HTML → terraform 只 apply docs 资源（桶、CDN、DNS）→ 上传 OSS → 刷新 CDN。

@@ -6,11 +6,11 @@
 
 ## [Unreleased]
 
-## [0.1.1] - 2026-12-15
+## [0.1.2] - 2026-12-15
 
-### Changed
+### Fixed
 
-- 文档站 CDN 加速域名改用泛域名 `*.course.cloud.quanttide.com`，DNS 用通配 CNAME `*.course.cloud`，访问地址仍为 `docs.course.cloud.quanttide.com`。
+- 清理冗余的 CDN 域名释放配额后，文档站以 `docs.course.cloud.quanttide.com` 上线。
 
 ## [0.1.0] - 2026-12-15
 
