@@ -1,12 +1,17 @@
-"""Verify the server starts and serves the API correctly."""
+"""Provider HTTP API 端到端测试 — 真实 Provider 二进制 + 身份云 mock。
+
+覆盖健康检查、读写鉴权边界、四资源 CRUD 与已移除路由的 404。
+"""
 
 import json
 import os
 import socket
 import subprocess
+import threading
 import time
 import urllib.error
 import urllib.request
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import pytest
@@ -16,6 +21,9 @@ SERVER_DIR = PROJECT_ROOT / "src/provider"
 BINARY_DIR = SERVER_DIR / "bin"
 BINARY_PATH = BINARY_DIR / "server"
 
+ADMIN_TOKEN = "admin-token"
+USER_TOKEN = "user-token"
+
 
 def _free_port() -> int:
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
@@ -23,9 +31,33 @@ def _free_port() -> int:
         return s.getsockname()[1]
 
 
+class _AuthHandler(BaseHTTPRequestHandler):
+    def do_GET(self):  # noqa: N802
+        if self.path != "/qtcloud-auth/userinfo":
+            self._json(404, {"error": "not found"})
+            return
+        auth = self.headers.get("Authorization")
+        if auth == f"Bearer {ADMIN_TOKEN}":
+            self._json(200, {"sub": "admin-1", "username": "admin", "role": "admin"})
+        elif auth == f"Bearer {USER_TOKEN}":
+            self._json(200, {"sub": "user-1", "username": "user"})
+        else:
+            self._json(401, {"error": "unauthorized"})
+
+    def _json(self, status: int, payload: dict):
+        body = json.dumps(payload).encode()
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, *_args):
+        pass
+
+
 @pytest.fixture(scope="session")
-def build():
-    """构建服务端二进制文件，返回二进制路径。"""
+def build() -> Path:
     BINARY_DIR.mkdir(exist_ok=True)
     subprocess.run(
         ["go", "build", "-o", str(BINARY_PATH), "./cmd/server"],
@@ -37,43 +69,13 @@ def build():
     return BINARY_PATH
 
 
-def _start_server(binary: Path, *, video_dir: str | None = None) -> tuple:
-    """启动服务端实例，返回 (base_url, proc)。"""
-    host = "127.0.0.1"
-    port = _free_port()
-    base = f"http://{host}:{port}"
-
-    env = os.environ.copy()
-    env["LISTEN_ADDR"] = f"{host}:{port}"
-    if video_dir is not None:
-        env["VIDEO_DIR"] = video_dir
-
-    proc = subprocess.Popen(
-        [str(binary)],
-        env=env,
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
-    )
-
-    deadline = time.time() + 15
-    ready = False
-    while time.time() < deadline:
-        try:
-            resp = urllib.request.urlopen(f"{base}/healthz", timeout=1)
-            if resp.status == 200:
-                ready = True
-                break
-        except (urllib.error.URLError, ConnectionError, OSError):
-            time.sleep(0.3)
-
-    if not ready:
-        proc.kill()
-        raise RuntimeError(f"Server did not start within 15s on port {port}")
-
-    return base, proc
+def _start_auth() -> tuple[ThreadingHTTPServer, str]:
+    server = ThreadingHTTPServer(("127.0.0.1", 0), _AuthHandler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    return server, f"http://127.0.0.1:{server.server_address[1]}"
 
 
-def _stop_server(proc) -> None:
+def _stop_server(proc: subprocess.Popen):
     proc.terminate()
     try:
         proc.wait(timeout=5)
@@ -81,247 +83,172 @@ def _stop_server(proc) -> None:
         proc.kill()
 
 
-@pytest.fixture(scope="module")
+@pytest.fixture
 def server(build):
-    base, proc = _start_server(build)
+    auth_server, gateway = _start_auth()
+    port = _free_port()
+    base = f"http://127.0.0.1:{port}"
+    env = os.environ.copy()
+    env["LISTEN_ADDR"] = f"127.0.0.1:{port}"
+    env["QTCLOUD_COURSE_STORE"] = "memory"
+    env["QTCLOUD_API_BASE_URL"] = gateway
+    proc = subprocess.Popen(
+        [str(build)],
+        env=env,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+    deadline = time.time() + 15
+    while time.time() < deadline:
+        if proc.poll() is not None:
+            auth_server.shutdown()
+            raise RuntimeError(f"Provider exited with {proc.returncode}")
+        try:
+            resp = urllib.request.urlopen(f"{base}/healthz", timeout=1)
+            if resp.status == 200:
+                break
+        except (urllib.error.URLError, ConnectionError, OSError):
+            time.sleep(0.2)
+    else:
+        proc.kill()
+        auth_server.shutdown()
+        raise RuntimeError(f"Provider did not start within 15s on {base}")
+
     try:
-        yield base, proc
+        yield base
     finally:
         _stop_server(proc)
+        auth_server.shutdown()
+        auth_server.server_close()
 
 
-def _req(method: str, url: str, data: bytes | None = None):
+def _req(method: str, url: str, body: dict | None = None, token: str | None = None):
+    data = json.dumps(body).encode() if body is not None else None
     req = urllib.request.Request(url, data=data, method=method)
     if data is not None:
         req.add_header("Content-Type", "application/json")
+    if token is not None:
+        req.add_header("Authorization", f"Bearer {token}")
     try:
         resp = urllib.request.urlopen(req, timeout=5)
-        return resp.status, resp.read()
+        raw = resp.read()
+        return resp.status, json.loads(raw) if raw else None
     except urllib.error.HTTPError as e:
-        return e.code, e.read()
+        raw = e.read()
+        try:
+            payload = json.loads(raw) if raw else None
+        except json.JSONDecodeError:
+            payload = raw.decode(errors="replace")
+        return e.code, payload
 
 
-# ── Server health ──────────────────────────────────────────────────
-
-class TestServerHealth:
-    def test_starts_and_healthy(self, server):
-        base, proc = server
-        assert proc.poll() is None, "server process exited"
-
-    def test_healthz(self, server):
-        base, proc = server
-        status, body = _req("GET", f"{base}/healthz")
-        assert status == 200
-        assert body == b'{"status":"ok"}'
+def test_healthz(server):
+    status, body = _req("GET", f"{server}/healthz")
+    assert status == 200
+    assert body == {"status": "ok"}
 
 
-# ── Program CRUD ───────────────────────────────────────────────────
+def test_read_public_write_requires_admin(server):
+    assert _req("GET", f"{server}/courses") == (200, [])
 
-class TestProgramCRUD:
-    def test_list_empty(self, server):
-        base, _ = server
-        status, body = _req("GET", f"{base}/programs")
-        assert status == 200
-        data = json.loads(body)
-        assert isinstance(data, list)
+    payload = {"title": "课程", "name": "auth-check", "level": "通识", "description": "说明"}
+    status, _ = _req("POST", f"{server}/courses", payload)
+    assert status == 401
 
-    def test_create(self, server):
-        base, _ = server
-        status, body = _req("POST", f"{base}/programs", '{"name":"prog-A"}'.encode())
-        assert status == 201
-        prog = json.loads(body)
-        assert prog["name"] == "prog-A"
-        assert "id" in prog
-
-    def test_get_created(self, server):
-        base, _ = server
-        _, body = _req("POST", f"{base}/programs", '{"name":"prog-B"}'.encode())
-        pid = json.loads(body)["id"]
-        status, body = _req("GET", f"{base}/programs/{pid}")
-        assert status == 200
-        assert json.loads(body)["name"] == "prog-B"
-
-    def test_update(self, server):
-        base, _ = server
-        _, body = _req("POST", f"{base}/programs", '{"name":"old"}'.encode())
-        pid = json.loads(body)["id"]
-        status, body = _req(
-            "PUT", f"{base}/programs/{pid}",
-            '{"name":"new","status":"published"}'.encode(),
-        )
-        assert status == 200
-        assert json.loads(body)["name"] == "new"
-
-    def test_delete(self, server):
-        base, _ = server
-        _, body = _req("POST", f"{base}/programs", '{"name":"to-delete"}'.encode())
-        pid = json.loads(body)["id"]
-        status, body = _req("DELETE", f"{base}/programs/{pid}")
-        assert status == 204
-        status, _ = _req("GET", f"{base}/programs/{pid}")
-        assert status == 404
+    status, _ = _req("POST", f"{server}/courses", payload, token=USER_TOKEN)
+    assert status == 403
 
 
-# ── Course → Phase → Lesson chain ──────────────────────────────────
+def test_course_crud(server):
+    created_status, created = _req(
+        "POST",
+        f"{server}/courses",
+        {"title": "端到端课程", "name": "provider-course", "level": "通识", "description": "原介绍"},
+        token=ADMIN_TOKEN,
+    )
+    assert created_status == 201
+    course_id = created["id"]
 
-class TestCoursePhaseLessonChain:
-    def test_full_chain(self, server):
-        base, _ = server
+    status, listed = _req("GET", f"{server}/courses")
+    assert status == 200
+    assert any(item["id"] == course_id for item in listed)
 
-        _, body = _req("POST", f"{base}/courses", '{"name":"course-A"}'.encode())
-        cid = json.loads(body)["id"]
+    status, got = _req("GET", f"{server}/courses/{course_id}")
+    assert status == 200
+    assert got["name"] == "provider-course"
 
-        _, body = _req(
-            "POST", f"{base}/phases",
-            ('{"name":"phase-1","courseId":"' + cid + '","sortOrder":1}').encode(),
-        )
-        pid = json.loads(body)["id"]
+    status, updated = _req(
+        "PUT",
+        f"{server}/courses/{course_id}",
+        {"title": "端到端课程（改）", "name": "provider-course", "level": "学科", "description": "新介绍"},
+        token=ADMIN_TOKEN,
+    )
+    assert status == 200
+    assert updated["title"] == "端到端课程（改）"
+    assert updated["level"] == "学科"
 
-        status, body = _req("GET", f"{base}/phases?courseId={cid}")
-        assert status == 200
-        assert len(json.loads(body)) == 1
-
-        _, body = _req("POST", f"{base}/lessons", '{"title":"lesson-1","duration":45}'.encode())
-        lid = json.loads(body)["id"]
-
-        _, body = _req(
-            "PUT", f"{base}/phases/{pid}",
-            ('{"name":"phase-1","sortOrder":1,"lessonIds":["' + lid + '"]}').encode(),
-        )
-        assert lid in json.loads(body)["lessonIds"]
-
-        _req("DELETE", f"{base}/phases/{pid}")
-        status, _ = _req("GET", f"{base}/phases/{pid}")
-        assert status == 404
-        status, _ = _req("GET", f"{base}/lessons/{lid}")
-        assert status == 200
-
-
-# ── 404 ────────────────────────────────────────────────────────────
-
-class TestNotFound:
-    @pytest.mark.parametrize("method,url", [
-        ("GET", "/programs/nonexistent"),
-        ("PUT", "/programs/nonexistent"),
-        ("DELETE", "/programs/nonexistent"),
-        ("GET", "/courses/nonexistent"),
-        ("GET", "/phases/nonexistent"),
-        ("GET", "/lessons/nonexistent"),
-        ("GET", "/scenes/nonexistent"),
-        ("GET", "/classes/nonexistent"),
-    ])
-    def test_returns_404(self, server, method, url):
-        base, _ = server
-        body = '{"name":"x"}'.encode() if method == "PUT" else None
-        status, _ = _req(method, f"{base}{url}", body)
-        assert status == 404, f"{method} {url} expected 404, got {status}"
+    status, _ = _req("DELETE", f"{server}/courses/{course_id}", token=ADMIN_TOKEN)
+    assert status == 204
+    status, _ = _req("GET", f"{server}/courses/{course_id}")
+    assert status == 404
 
 
-# ── Video serving ──────────────────────────────────────────────────
+def test_nested_resources_chain(server):
+    _, course = _req(
+        "POST",
+        f"{server}/courses",
+        {"title": "嵌套课程", "name": "provider-nested", "level": "领域", "description": "说明"},
+        token=ADMIN_TOKEN,
+    )
+    course_id = course["id"]
 
-def _generate_test_video(path: Path) -> bool:
-    """用 ffmpeg 生成 1 秒可播放的视频。返回 False 表示 ffmpeg 不可用。"""
-    try:
-        subprocess.run(
-            ["ffmpeg", "-f", "lavfi", "-i", "color=c=black:s=320x240:d=1",
-             "-c:v", "libx264", "-profile:v", "baseline", "-pix_fmt", "yuv420p",
-             "-y", str(path)],
-            capture_output=True, check=True, timeout=15,
-        )
-        return True
-    except (FileNotFoundError, subprocess.CalledProcessError, subprocess.TimeoutExpired):
-        path.write_bytes(b"\x00\x00\x00\x18ftypmp42\x00\x00\x00\x00mp42mp41")
-        return False
+    status, lesson = _req(
+        "POST",
+        f"{server}/courses/{course_id}/lessons",
+        {"title": "第一课", "content": "provider-nested/lesson1/index.html"},
+        token=ADMIN_TOKEN,
+    )
+    assert status == 201
+    lesson_id = lesson["id"]
 
+    status, lessons = _req("GET", f"{server}/courses/{course_id}/lessons")
+    assert status == 200
+    assert [item["id"] for item in lessons] == [lesson_id]
 
-@pytest.fixture(scope="module")
-def video_server(build, tmp_path_factory):
-    video_dir = tmp_path_factory.mktemp("video")
-    video_path = video_dir / "intro.mp4"
-    has_ffmpeg = _generate_test_video(video_path)
-    base, proc = _start_server(build, video_dir=str(video_dir))
-    try:
-        yield base, has_ffmpeg
-    finally:
-        _stop_server(proc)
+    status, scene = _req(
+        "POST",
+        f"{server}/lessons/{lesson_id}/scenes",
+        {"title": "场景一", "body": "正文", "sortOrder": 1},
+        token=ADMIN_TOKEN,
+    )
+    assert status == 201
+    scene_id = scene["id"]
+    assert scene["slug"]
 
+    status, scenes = _req("GET", f"{server}/lessons/{lesson_id}/scenes")
+    assert status == 200
+    assert [item["id"] for item in scenes] == [scene_id]
 
-class TestVideoServing:
-    def test_serve_existing_file(self, video_server):
-        base, _ = video_server
-        status, body = _req("GET", f"{base}/video/intro.mp4")
-        assert status == 200
-        assert len(body) > 0
+    status, criterion = _req(
+        "POST",
+        f"{server}/lessons/{lesson_id}/criteria",
+        {"title": "验收一", "description": "规则"},
+        token=ADMIN_TOKEN,
+    )
+    assert status == 201
+    criterion_id = criterion["id"]
 
-    def test_serve_nonexistent_file(self, video_server):
-        base, _ = video_server
-        status, _ = _req("GET", f"{base}/video/nonexistent.mp4")
-        assert status == 404
-
-    def test_content_type(self, video_server):
-        """验证 Content-Type 为 video/mp4。"""
-        base, _ = video_server
-        req = urllib.request.Request(f"{base}/video/intro.mp4", method="GET")
-        resp = urllib.request.urlopen(req, timeout=5)
-        assert resp.status == 200
-        ct = resp.headers.get("Content-Type", "")
-        assert ct == "video/mp4", f"expected video/mp4, got {ct!r}"
-
-    def test_range_request(self, video_server):
-        """验证支持 HTTP Range 请求（206 Partial Content）— 浏览器 seek 依赖此能力。"""
-        base, _ = video_server
-        req = urllib.request.Request(
-            f"{base}/video/intro.mp4",
-            method="GET",
-            headers={"Range": "bytes=0-1023"},
-        )
-        resp = urllib.request.urlopen(req, timeout=5)
-        assert resp.status == 206, f"expected 206 Partial Content, got {resp.status}"
-        body = resp.read()
-        assert 0 < len(body) <= 1024, f"range response body length={len(body)}"
-        content_range = resp.headers.get("Content-Range", "")
-        assert content_range.startswith("bytes 0-"), (
-            f"unexpected Content-Range: {content_range!r}"
-        )
-        assert "video/mp4" in resp.headers.get("Content-Type", "")
+    status, criteria = _req("GET", f"{server}/lessons/{lesson_id}/criteria")
+    assert status == 200
+    assert [item["id"] for item in criteria] == [criterion_id]
 
 
-class TestVideoPlayability:
-    def test_video_is_playable(self, video_server, tmp_path):
-        base, has_ffmpeg = video_server
-        if not has_ffmpeg:
-            pytest.skip("ffmpeg not available, skipping playability check")
-
-        # 下载视频
-        _, body = _req("GET", f"{base}/video/intro.mp4")
-        assert len(body) > 100, "downloaded video too small"
-
-        # 写入临时文件供 ffprobe 分析
-        tmp = tmp_path / "test.mp4"
-        tmp.write_bytes(body)
-
-        # 用 ffprobe 验证
-        r = subprocess.run(
-            ["ffprobe", "-v", "quiet", "-print_format", "json",
-             "-show_format", "-show_streams", str(tmp)],
-            capture_output=True, text=True, timeout=10,
-        )
-        assert r.returncode == 0, f"ffprobe failed:\n{r.stderr}"
-
-        info = json.loads(r.stdout)
-        assert "mp4" in info["format"]["format_name"], (
-            f"unexpected format: {info['format']['format_name']}"
-        )
-        duration = float(info["format"]["duration"])
-        assert duration > 0, "video has zero duration"
-
-        # 至少有一条视频流
-        video_streams = [s for s in info.get("streams", []) if s["codec_type"] == "video"]
-        assert len(video_streams) >= 1, "no video stream found"
-        vs = video_streams[0]
-        assert vs["codec_name"] == "h264", f"expected h264, got {vs['codec_name']}"
-        assert "Baseline" in vs.get("profile", ""), (
-            f"expected Baseline-family profile, got {vs.get('profile')}"
-        )
-        assert vs.get("width", 0) > 0, f"invalid width: {vs.get('width')}"
-        assert vs.get("height", 0) > 0, f"invalid height: {vs.get('height')}"
+@pytest.mark.parametrize("path", [
+    "/programs",
+    "/phases",
+    "/classes",
+    "/video/intro.mp4",
+])
+def test_removed_routes_return_404(server, path):
+    status, _ = _req("GET", f"{server}{path}")
+    assert status == 404, f"GET {path} expected 404, got {status}"

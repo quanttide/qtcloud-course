@@ -2,9 +2,15 @@ use std::path::PathBuf;
 
 use clap::{Parser, Subcommand};
 
+const DEFAULT_AUTH_URL: &str = "https://api.quanttide.com/qtcloud-auth";
+
 #[derive(Parser)]
 #[command(name = "qtcloud-course", version)]
 struct Cli {
+    /// 令牌所属的身份云地址，须与登录时用的地址一致
+    #[arg(long, global = true, env = "QTCLOUD_COURSE_AUTH_URL")]
+    auth: Option<String>,
+
     #[command(subcommand)]
     command: Commands,
 }
@@ -164,8 +170,53 @@ fn api_base_url() -> String {
     qtcloud_course_cli::config::AppConfig::from_env().api_base_url
 }
 
+fn auth_url(explicit: Option<&str>) -> String {
+    explicit
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .unwrap_or(DEFAULT_AUTH_URL)
+        .trim_end_matches('/')
+        .to_string()
+}
+
+fn needs_token(command: &Commands) -> bool {
+    match command {
+        Commands::Course { action } => matches!(
+            action,
+            CourseAction::Create { .. } | CourseAction::Update { .. } | CourseAction::Delete { .. }
+        ),
+        Commands::Lesson { action } => matches!(
+            action,
+            LessonAction::Create { .. } | LessonAction::Update { .. } | LessonAction::Delete { .. }
+        ),
+        Commands::Scene { action } => matches!(
+            action,
+            SceneAction::Create { .. } | SceneAction::Update { .. } | SceneAction::Delete { .. }
+        ),
+        Commands::Criterion { action } => matches!(
+            action,
+            CriterionAction::Create { .. }
+                | CriterionAction::Update { .. }
+                | CriterionAction::Delete { .. }
+        ),
+    }
+}
+
 fn main() {
     let cli = Cli::parse();
+    let token = if needs_token(&cli.command) {
+        match qtcloud_course_cli::credentials::token(&auth_url(cli.auth.as_deref())) {
+            Ok(token) => Some(token),
+            Err(error) => {
+                eprintln!("{error}");
+                std::process::exit(1);
+            }
+        }
+    } else {
+        None
+    };
+    let token = token.as_deref();
+
     match cli.command {
         Commands::Course { action } => match action {
             CourseAction::List => {
@@ -174,6 +225,7 @@ fn main() {
             CourseAction::Create { file } => {
                 qtcloud_course_cli::provider::run_create_course(
                     &file.to_string_lossy(),
+                    token.unwrap_or_default(),
                     &api_base_url(),
                 );
             }
@@ -185,11 +237,17 @@ fn main() {
                     "course",
                     &id,
                     &file.to_string_lossy(),
+                    token.unwrap_or_default(),
                     &api_base_url(),
                 );
             }
             CourseAction::Delete { id } => {
-                qtcloud_course_cli::provider::run_delete("course", &id, &api_base_url());
+                qtcloud_course_cli::provider::run_delete(
+                    "course",
+                    &id,
+                    token.unwrap_or_default(),
+                    &api_base_url(),
+                );
             }
         },
         Commands::Lesson { action } => match action {
@@ -200,6 +258,7 @@ fn main() {
                 qtcloud_course_cli::provider::run_create_lesson(
                     &course,
                     &file.to_string_lossy(),
+                    token.unwrap_or_default(),
                     &api_base_url(),
                 );
             }
@@ -211,11 +270,17 @@ fn main() {
                     "lesson",
                     &id,
                     &file.to_string_lossy(),
+                    token.unwrap_or_default(),
                     &api_base_url(),
                 );
             }
             LessonAction::Delete { id } => {
-                qtcloud_course_cli::provider::run_delete("lesson", &id, &api_base_url());
+                qtcloud_course_cli::provider::run_delete(
+                    "lesson",
+                    &id,
+                    token.unwrap_or_default(),
+                    &api_base_url(),
+                );
             }
         },
         Commands::Scene { action } => match action {
@@ -226,6 +291,7 @@ fn main() {
                 qtcloud_course_cli::provider::run_create_scene(
                     &lesson,
                     &file.to_string_lossy(),
+                    token.unwrap_or_default(),
                     &api_base_url(),
                 );
             }
@@ -237,11 +303,17 @@ fn main() {
                     "scene",
                     &id,
                     &file.to_string_lossy(),
+                    token.unwrap_or_default(),
                     &api_base_url(),
                 );
             }
             SceneAction::Delete { id } => {
-                qtcloud_course_cli::provider::run_delete("scene", &id, &api_base_url());
+                qtcloud_course_cli::provider::run_delete(
+                    "scene",
+                    &id,
+                    token.unwrap_or_default(),
+                    &api_base_url(),
+                );
             }
         },
         Commands::Criterion { action } => match action {
@@ -252,6 +324,7 @@ fn main() {
                 qtcloud_course_cli::provider::run_create_criterion(
                     &lesson,
                     &file.to_string_lossy(),
+                    token.unwrap_or_default(),
                     &api_base_url(),
                 );
             }
@@ -263,11 +336,17 @@ fn main() {
                     "criterion",
                     &id,
                     &file.to_string_lossy(),
+                    token.unwrap_or_default(),
                     &api_base_url(),
                 );
             }
             CriterionAction::Delete { id } => {
-                qtcloud_course_cli::provider::run_delete("criterion", &id, &api_base_url());
+                qtcloud_course_cli::provider::run_delete(
+                    "criterion",
+                    &id,
+                    token.unwrap_or_default(),
+                    &api_base_url(),
+                );
             }
         },
     }

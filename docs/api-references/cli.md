@@ -45,6 +45,8 @@ qtcloud-course criterion delete <id>       删除验收标准
 | 变量 | 说明 | 默认值 |
 |------|------|--------|
 | `QTCLOUD_API_BASE_URL` | 课程服务基址（读写命令使用） | `http://localhost:8080` |
+| `QTCLOUD_COURSE_AUTH_URL` / `--auth` | 令牌所属的身份云地址，须与登录时一致 | `https://api.quanttide.com/qtcloud-auth` |
+| `QTCLOUD_CREDENTIALS` | 共享凭据文件路径 | `~/.config/quanttide/credentials.json` |
 
 生产环境把 `QTCLOUD_API_BASE_URL` 指向 provider 的服务基址（如 `https://api.quanttide.com/qtcloud-course`）；本地开发指向 `http://localhost:8080`。
 
@@ -116,7 +118,7 @@ qtcloud-course course delete some-id
 
 请求 `DELETE /{resource}/{id}`，成功后输出 `已删除 <resource> <id>`。
 
-> 写入边界：读接口公开；provider 的 `POST` / `PUT` / `DELETE` 要求管理员令牌（见 [Provider API 参考](provider.md)）。命令行目前不携带 `Authorization` 头，`create` / `update` / `delete` 对启用鉴权的服务会收到 401。
+> 写入鉴权：读接口公开；`create` / `update` / `delete` 是写操作，须带管理员令牌。令牌从身份云的共享凭据文件按地址取（`~/.config/quanttide/credentials.json`，`QTCLOUD_CREDENTIALS` 可改路径），地址为 `--auth` / `QTCLOUD_COURSE_AUTH_URL`（须与登录时一致）。取不到令牌时命令直接报错退出，不发注定 401 的请求；登录走 `qtcloud-auth login`。
 
 ### 与环境变量配合
 

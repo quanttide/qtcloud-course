@@ -36,11 +36,21 @@ qtcloud-course course delete .git
 
 课时 ID 规律：`<课程目录>-<课时目录>`（如 `vibe-creating-lesson1-hello-world`、`vibe-coding-lesson1-setup`）。
 
+## 鉴权
+
+`list` / `get` 读公开，不用登录；`create` / `update` / `delete` 是写操作，要带管理员令牌：
+
+- 令牌从身份云共享凭据文件按地址取：`~/.config/quanttide/credentials.json`，`QTCLOUD_CREDENTIALS` 可改路径
+- 令牌所属身份云地址用 `--auth` 或 `QTCLOUD_COURSE_AUTH_URL` 指定，默认 `https://api.quanttide.com/qtcloud-auth`，须与 `qtcloud-auth login` 时一致
+- 取不到令牌直接报错，不静默降级成匿名写入
+
 ## 环境变量
 
 | 变量 | 说明 | 默认值 |
 |------|------|--------|
 | `QTCLOUD_API_BASE_URL` | 课程服务地址（生产：`https://api.quanttide.com/qtcloud-course`） | `http://localhost:8080` |
+| `QTCLOUD_COURSE_AUTH_URL` | 令牌所属身份云地址 | `https://api.quanttide.com/qtcloud-auth` |
+| `QTCLOUD_CREDENTIALS` | 共享凭据文件路径 | `~/.config/quanttide/credentials.json` |
 
 ## 开发
 
@@ -48,7 +58,7 @@ qtcloud-course course delete .git
 # Rust 单元测试 + 集成测试（mock TCP server）
 cargo test
 
-# 配合 Provider 的 Python 集成测试（从项目根目录）
+# 端到端：真实 CLI 对真实 Provider + 身份云 mock（从项目根目录）
 cd ../../..
 uv run pytest tests/test_cli.py -v
 ```

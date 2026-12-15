@@ -1,30 +1,29 @@
-"""CLI 集成测试 — 编译 qtcloud-course 二进制，对 Provider 运行子命令。
+"""CLI 端到端测试 — 用真实二进制对真实 Provider 跑通读写闭环。
 
-测试策略：cargo build → 启动 Provider → 运行 CLI 子命令 → 断言 stdout/stderr/exit code。
-
-与 test_provider.py 各自独立构建二进制，不共享 fixture。"""
+测试策略：构建 CLI 与 Provider → 起一个本地身份云 mock → 写共享凭据文件 →
+通过 CLI 子命令驱动 Provider，断言 stdout / stderr / 退出码与落库结果。
+"""
 
 import json
 import os
 import socket
 import subprocess
+import threading
 import time
 import urllib.error
 import urllib.request
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import pytest
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 CLI_DIR = PROJECT_ROOT / "src" / "cli"
-BINARY_PATH = CLI_DIR / "target" / "debug" / "qtcloud-course"
+CLI_BINARY = CLI_DIR / "target" / "debug" / "qtcloud-course"
 SERVER_DIR = PROJECT_ROOT / "src" / "provider"
-BINARY_DIR = SERVER_DIR / "bin"
-SERVER_BINARY = BINARY_DIR / "server"
-FIXTURES_DIR = PROJECT_ROOT / "tests" / "fixtures"
+SERVER_BINARY = SERVER_DIR / "bin" / "server"
 
-
-# ── 帮助函数 ──────────────────────────────────────────────────────────
+ADMIN_TOKEN = "admin-token"
 
 
 def _free_port() -> int:
@@ -33,9 +32,67 @@ def _free_port() -> int:
         return s.getsockname()[1]
 
 
-def _build_go_server() -> Path:
-    """编译 Provider Go 二进制。"""
-    BINARY_DIR.mkdir(exist_ok=True)
+# ── 本地身份云 mock ──────────────────────────────────────────────────
+
+
+class _AuthHandler(BaseHTTPRequestHandler):
+    """最小 qtcloud-auth 上游：只实现写入面校验用到的 /userinfo。"""
+
+    def do_GET(self):  # noqa: N802
+        if self.path != "/qtcloud-auth/userinfo":
+            self._json(404, {"error": "not found"})
+            return
+        if self.headers.get("Authorization") == f"Bearer {ADMIN_TOKEN}":
+            self._json(200, {"sub": "admin-1", "username": "admin", "role": "admin"})
+        elif self.headers.get("Authorization") == "Bearer user-token":
+            self._json(200, {"sub": "user-1", "username": "user"})
+        else:
+            self._json(401, {"error": "unauthorized"})
+
+    def _json(self, status: int, payload: dict):
+        body = json.dumps(payload).encode()
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, *_args):
+        pass
+
+
+def _start_auth_server():
+    server = ThreadingHTTPServer(("127.0.0.1", 0), _AuthHandler)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    port = server.server_address[1]
+    return server, f"http://127.0.0.1:{port}"
+
+
+def _stop_auth_server(server: ThreadingHTTPServer):
+    server.shutdown()
+    server.server_close()
+
+
+# ── 构建与启动 ───────────────────────────────────────────────────────
+
+
+@pytest.fixture(scope="session")
+def cli_binary() -> Path:
+    subprocess.run(
+        ["cargo", "build", "--manifest-path", str(CLI_DIR / "Cargo.toml")],
+        cwd=str(PROJECT_ROOT),
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    assert CLI_BINARY.exists(), f"CLI binary not found at {CLI_BINARY}"
+    return CLI_BINARY
+
+
+@pytest.fixture(scope="session")
+def server_binary() -> Path:
+    SERVER_BINARY.parent.mkdir(exist_ok=True)
     subprocess.run(
         ["go", "build", "-o", str(SERVER_BINARY), "./cmd/server"],
         cwd=str(SERVER_DIR),
@@ -46,234 +103,303 @@ def _build_go_server() -> Path:
     return SERVER_BINARY
 
 
-def _start_server(binary: Path) -> tuple[str, subprocess.Popen]:
-    """启动 Provider 实例，返回 (base_url, proc)。"""
-    host = "127.0.0.1"
+def _wait_healthz(base: str, proc: subprocess.Popen):
+    deadline = time.time() + 15
+    while time.time() < deadline:
+        if proc.poll() is not None:
+            raise RuntimeError(f"Provider exited early with code {proc.returncode}")
+        try:
+            resp = urllib.request.urlopen(f"{base}/healthz", timeout=1)
+            if resp.status == 200:
+                return
+        except (urllib.error.URLError, ConnectionError, OSError):
+            time.sleep(0.2)
+    proc.kill()
+    raise RuntimeError(f"Provider did not start within 15s on {base}")
+
+
+class Stack:
+    def __init__(self, base: str, auth_issuer: str, credentials: Path, env: dict[str, str], tmp_path: Path):
+        self.base = base
+        self.auth_issuer = auth_issuer
+        self.credentials = credentials
+        self.env = env
+        self.tmp_path = tmp_path
+
+    def write_json(self, name: str, payload: dict) -> Path:
+        path = self.tmp_path / name
+        path.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
+        return path
+
+    def run(self, *args: str, expected_code: int = 0, env: dict[str, str] | None = None) -> subprocess.CompletedProcess:
+        result = subprocess.run(
+            [str(CLI_BINARY), *args],
+            env=env if env is not None else self.env,
+            capture_output=True,
+            text=True,
+            timeout=30,
+        )
+        if result.returncode != expected_code:
+            pytest.fail(
+                f"CLI exited with {result.returncode}, expected {expected_code}\n"
+                f"args: {args}\nstdout: {result.stdout}\nstderr: {result.stderr}"
+            )
+        return result
+
+    def json(self, *args: str):
+        return json.loads(self.run(*args).stdout)
+
+
+@pytest.fixture
+def stack(server_binary, tmp_path):
+    auth_server, gateway = _start_auth_server()
+    auth_issuer = f"{gateway}/qtcloud-auth"
+    credentials = tmp_path / "credentials.json"
+    credentials.write_text(
+        json.dumps({auth_issuer: {"token": ADMIN_TOKEN}}),
+        encoding="utf-8",
+    )
+
     port = _free_port()
-    base = f"http://{host}:{port}"
-
-    env = os.environ.copy()
-    env["LISTEN_ADDR"] = f"{host}:{port}"
-
+    base = f"http://127.0.0.1:{port}"
+    proc_env = os.environ.copy()
+    proc_env["LISTEN_ADDR"] = f"127.0.0.1:{port}"
+    proc_env["QTCLOUD_COURSE_STORE"] = "memory"
+    # Provider 从网关基址派生身份云基址：<gateway>/qtcloud-auth
+    proc_env["QTCLOUD_API_BASE_URL"] = gateway
     proc = subprocess.Popen(
-        [str(binary)],
-        env=env,
+        [str(server_binary)],
+        env=proc_env,
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
     )
 
-    deadline = time.time() + 15
-    ready = False
-    while time.time() < deadline:
-        try:
-            resp = urllib.request.urlopen(f"{base}/healthz", timeout=1)
-            if resp.status == 200:
-                ready = True
-                break
-        except (urllib.error.URLError, ConnectionError, OSError):
-            time.sleep(0.3)
-
-    if not ready:
-        proc.kill()
-        raise RuntimeError(f"Server did not start within 15s on port {port}")
-
-    return base, proc
-
-
-# ── Session-scoped fixtures ──────────────────────────────────────────
-
-
-@pytest.fixture(scope="session")
-def cli_binary():
-    """编译 CLI Rust 二进制。"""
-    subprocess.run(
-        ["cargo", "build"],
-        cwd=str(CLI_DIR),
-        check=True,
-        capture_output=True,
-        text=True,
-    )
-    assert BINARY_PATH.exists(), f"CLI binary not found at {BINARY_PATH}"
-    return BINARY_PATH
-
-
-@pytest.fixture(scope="session")
-def server_binary():
-    """编译 Provider Go 二进制。"""
-    return _build_go_server()
-
-
-# ── Module-scoped fixtures ──────────────────────────────────────────
-
-
-@pytest.fixture(scope="module")
-def server(server_binary):
-    """启动 Provider，返回 (base_url, proc)。"""
-    base, proc = _start_server(server_binary)
     try:
-        yield base, proc
+        _wait_healthz(base, proc)
+        env = os.environ.copy()
+        env["QTCLOUD_API_BASE_URL"] = base
+        env["QTCLOUD_COURSE_AUTH_URL"] = auth_issuer
+        env["QTCLOUD_CREDENTIALS"] = str(credentials)
+        yield Stack(base, auth_issuer, credentials, env, tmp_path)
     finally:
         proc.terminate()
         try:
             proc.wait(timeout=5)
         except subprocess.TimeoutExpired:
             proc.kill()
+        _stop_auth_server(auth_server)
 
 
-@pytest.fixture
-def cli(cli_binary, server):
-    """返回 CLI runner 函数，自动指向测试中的 Provider 实例。"""
-    base_url, _ = server
+# ── 命令面 ───────────────────────────────────────────────────────────
 
-    def _run(*args: str, expected_code: int = 0) -> subprocess.CompletedProcess:
-        env = os.environ.copy()
-        env["QTCLOUD_API_BASE_URL"] = base_url
-        env["LLM_API_KEY"] = "sk-test-key"
-        result = subprocess.run(
-            [str(cli_binary), *args],
-            env=env,
-            capture_output=True,
-            text=True,
-            timeout=30,
-        )
-        if result.returncode != expected_code:
-            print(f"  stdout: {result.stdout}")
-            print(f"  stderr: {result.stderr}")
-            pytest.fail(
-                f"CLI exited with {result.returncode}, expected {expected_code}\n"
-                f"args: {args}\n"
-                f"stderr: {result.stderr}"
+
+def test_help_lists_resource_groups(cli_binary):
+    def run(*args: str) -> str:
+        result = subprocess.run([str(cli_binary), *args], capture_output=True, text=True, timeout=30)
+        assert result.returncode == 0, result.stderr
+        return result.stdout
+
+    top = run("--help")
+    for group in ["course", "lesson", "scene", "criterion"]:
+        assert group in top
+    assert " api " not in top
+
+    for group in ["course", "lesson", "scene", "criterion"]:
+        out = run(group, "--help")
+        for sub in ["list", "get", "create", "update", "delete"]:
+            assert sub in out, f"{group} help 缺 {sub}"
+        for removed in ["blueprint", "design", "preview"]:
+            assert removed not in out, f"{group} help 不应含 {removed}"
+
+
+# ── 鉴权边界 ─────────────────────────────────────────────────────────
+
+
+def test_read_is_public_without_credentials(stack, cli_binary):
+    env = stack.env.copy()
+    env["QTCLOUD_CREDENTIALS"] = str(stack.tmp_path / "missing-credentials.json")
+    result = subprocess.run(
+        [str(cli_binary), "course", "list"],
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    assert result.returncode == 0, result.stderr
+    assert json.loads(result.stdout) == []
+
+
+def test_write_fails_before_request_without_token(stack, cli_binary):
+    env = stack.env.copy()
+    missing = stack.tmp_path / "missing-credentials.json"
+    env["QTCLOUD_CREDENTIALS"] = str(missing)
+    course = stack.write_json(
+        "course.json",
+        {"title": "无令牌课程", "name": "no-token", "level": "通识", "description": "不应创建"},
+    )
+    result = subprocess.run(
+        [str(cli_binary), "course", "create", str(course)],
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    assert result.returncode == 1
+    assert "取令牌失败" in result.stderr
+    assert str(missing) in result.stderr
+    # 没发送请求：数据没变
+    assert stack.json("course", "list") == []
+
+
+# ── 完整 CRUD 闭环 ───────────────────────────────────────────────────
+
+
+def test_course_crud_roundtrip(stack: Stack):
+    course_file = stack.write_json(
+        "course.json",
+        {"title": "端到端课程", "name": "e2e-course", "level": "通识", "description": "原介绍"},
+    )
+
+    created = stack.json("course", "create", str(course_file))
+    course_id = created["id"]
+    assert created["title"] == "端到端课程"
+    assert created["name"] == "e2e-course"
+    assert created["level"] == "通识"
+
+    listed = stack.json("course", "list")
+    assert any(item["id"] == course_id for item in listed)
+
+    got = stack.json("course", "get", course_id)
+    assert got["id"] == course_id
+
+    updated = stack.json(
+        "course",
+        "update",
+        course_id,
+        str(
+            stack.write_json(
+                "course-updated.json",
+                {"title": "端到端课程（改）", "name": "e2e-course", "level": "学科", "description": "新介绍"},
             )
-        return result
+        ),
+    )
+    assert updated["title"] == "端到端课程（改）"
+    assert updated["level"] == "学科"
 
-    return _run
+    result = stack.run("course", "delete", course_id)
+    assert "已删除" in result.stdout
 
-
-# ── Validate ─────────────────────────────────────────────────────────
-
-
-class TestValidate:
-    """validate 子命令：纯本地 JSON schema 校验，不依赖服务器。"""
-
-    def test_valid_json(self, cli, tmp_path):
-        fp = tmp_path / "valid.json"
-        fp.write_text(json.dumps({
-            "title": "测试课程",
-            "description": "描述",
-            "courses": [{
-                "title": "基础",
-                "description": "基础部分",
-                "phases": [{
-                    "title": "入门",
-                    "description": "入门阶段",
-                    "lessons": [{
-                        "title": "第一课",
-                        "description": "学会基础",
-                        "duration_minutes": 45,
-                        "scenes": [{
-                            "title": "介绍",
-                            "type": "lecture",
-                            "description": "课程介绍",
-                            "duration_minutes": 15
-                        }]
-                    }]
-                }]
-            }]
-        }))
-        result = cli("validate", str(fp))
-        assert "校验通过" in result.stdout
-
-    def test_missing_title(self, cli, tmp_path):
-        fp = tmp_path / "bad.json"
-        fp.write_text(json.dumps({"description": "无标题", "courses": []}))
-        result = cli("validate", str(fp), expected_code=1)
-        assert "校验失败" in result.stderr
-        assert "title" in result.stderr
-
-    def test_missing_courses(self, cli, tmp_path):
-        fp = tmp_path / "bad.json"
-        fp.write_text(json.dumps({"title": "测试"}))
-        result = cli("validate", str(fp), expected_code=1)
-        assert "校验失败" in result.stderr
-        assert "courses" in result.stderr
-
-    def test_invalid_json_syntax(self, cli, tmp_path):
-        fp = tmp_path / "invalid.json"
-        fp.write_text("not json at all")
-        result = cli("validate", str(fp), expected_code=1)
-        assert "JSON 解析失败" in result.stderr
+    missing = stack.run("course", "get", course_id, expected_code=1)
+    assert "404" in missing.stderr
 
 
-# ── Import / Export ─────────────────────────────────────────────────
+def test_nested_resources_crud_roundtrip(stack: Stack):
+    course_id = stack.json(
+        "course",
+        "create",
+        str(stack.write_json(
+            "course.json",
+            {"title": "嵌套课程", "name": "nested-course", "level": "领域", "description": "课程"},
+        )),
+    )["id"]
 
+    lesson = stack.json(
+        "lesson",
+        "create",
+        course_id,
+        str(stack.write_json(
+            "lesson.json",
+            {"title": "第一课", "content": "nested-course/lesson1/index.html"},
+        )),
+    )
+    lesson_id = lesson["id"]
+    assert lesson["courseId"] == course_id
+    assert lesson["title"] == "第一课"
 
-class TestImportExport:
-    """import/export 子命令：CLI ↔ Provider API 双向数据管线。"""
+    lessons = stack.json("lesson", "list", course_id)
+    assert [item["id"] for item in lessons] == [lesson_id]
+    assert stack.json("lesson", "get", lesson_id)["title"] == "第一课"
 
-    def test_import_program(self, cli, tmp_path):
-        """从 fixture 数据导入，验证返回 201 级响应。"""
-        programs = json.loads((FIXTURES_DIR / "programs.json").read_text())
-        fp = tmp_path / "prog.json"
-        fp.write_text(json.dumps(programs[0]))
-        result = cli("import", str(fp))
-        data = json.loads(result.stdout)
-        assert "id" in data
-        assert data["name"] == programs[0]["name"]
+    updated_lesson = stack.json(
+        "lesson",
+        "update",
+        lesson_id,
+        str(stack.write_json(
+            "lesson-updated.json",
+            {"title": "第一课（改）", "content": "nested-course/lesson1/index.html"},
+        )),
+    )
+    assert updated_lesson["title"] == "第一课（改）"
 
-    def test_import_then_export(self, cli, tmp_path):
-        """导入后导出，验证 round-trip 数据一致性。"""
-        programs = json.loads((FIXTURES_DIR / "programs.json").read_text())
-        prog = programs[0]
+    scene = stack.json(
+        "scene",
+        "create",
+        lesson_id,
+        str(stack.write_json(
+            "scene.json",
+            {"title": "场景一", "body": "场景正文", "sortOrder": 1},
+        )),
+    )
+    scene_id = scene["id"]
+    assert scene["lessonId"] == lesson_id
+    assert scene["slug"]
 
-        # 导入
-        fp = tmp_path / "prog.json"
-        fp.write_text(json.dumps(prog))
-        import_result = cli("import", str(fp))
-        imported = json.loads(import_result.stdout)
-        pid = imported["id"]
+    scenes = stack.json("scene", "list", lesson_id)
+    assert [item["id"] for item in scenes] == [scene_id]
+    assert stack.json("scene", "get", scene_id)["title"] == "场景一"
 
-        # 导出
-        export_path = tmp_path / "exported.json"
-        cli("export", pid, "--output-path", str(export_path))
+    updated_scene = stack.json(
+        "scene",
+        "update",
+        scene_id,
+        str(stack.write_json(
+            "scene-updated.json",
+            {"title": "场景一（改）", "body": "改过的正文", "sortOrder": 2},
+        )),
+    )
+    assert updated_scene["title"] == "场景一（改）"
+    assert updated_scene["sortOrder"] == 2
 
-        exported = json.loads(export_path.read_text())
-        assert exported["name"] == prog["name"]
+    criterion = stack.json(
+        "criterion",
+        "create",
+        lesson_id,
+        str(stack.write_json(
+            "criterion.json",
+            {"title": "验收一", "description": "判定规则"},
+        )),
+    )
+    criterion_id = criterion["id"]
+    assert criterion["lessonId"] == lesson_id
 
-    def test_export_nonexistent(self, cli):
-        """导出不存在的 program 应报错。"""
-        result = cli("export", "nonexistent-id", expected_code=1)
-        assert result.returncode == 1
+    criteria = stack.json("criterion", "list", lesson_id)
+    assert [item["id"] for item in criteria] == [criterion_id]
+    assert stack.json("criterion", "get", criterion_id)["title"] == "验收一"
 
-    def test_import_existing(self, cli, tmp_path):
-        """连续两次导入同一数据，第二次应当成功（创建新记录，非幂等）。"""
-        programs = json.loads((FIXTURES_DIR / "programs.json").read_text())
-        fp = tmp_path / "prog.json"
-        fp.write_text(json.dumps(programs[0]))
+    updated_criterion = stack.json(
+        "criterion",
+        "update",
+        criterion_id,
+        str(stack.write_json(
+            "criterion-updated.json",
+            {"title": "验收一（改）", "description": "改过的规则"},
+        )),
+    )
+    assert updated_criterion["title"] == "验收一（改）"
 
-        r1 = cli("import", str(fp))
-        id1 = json.loads(r1.stdout)["id"]
+    for command in [
+        ("criterion", "delete", criterion_id),
+        ("scene", "delete", scene_id),
+        ("lesson", "delete", lesson_id),
+        ("course", "delete", course_id),
+    ]:
+        assert "已删除" in stack.run(*command).stdout
 
-        r2 = cli("import", str(fp))
-        id2 = json.loads(r2.stdout)["id"]
-
-        assert id1 != id2, "两次导入应返回不同 ID"
-
-
-# ── Course 子命令烟雾测试 ────────────────────────────────────────────
-
-
-class TestCourseCommand:
-    """course 子命令：验证 CLI 参数解析和帮助输出。
-
-    course 实际 LLM 调用已在 Rust 单元测试中覆盖（#[cfg(test)]），
-    这里只验证 CLI 框架层参数解析正确。
-    """
-
-    def test_course_help(self, cli):
-        """--help 应显示子命令说明。"""
-        result = cli("course", "--help")
-        assert "生成课程蓝图" in result.stdout
-        assert "--format" in result.stdout
-        assert "--input-path" in result.stdout
-        assert "--output-path" in result.stdout
-        assert "topic" in result.stdout
+    for command in [
+        ("criterion", "get", criterion_id),
+        ("scene", "get", scene_id),
+        ("lesson", "get", lesson_id),
+        ("course", "get", course_id),
+    ]:
+        result = stack.run(*command, expected_code=1)
+        assert "404" in result.stderr

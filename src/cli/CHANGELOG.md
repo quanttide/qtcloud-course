@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-15
+
+### Added
+
+- 写操作（`create` / `update` / `delete`）带 `Authorization: Bearer <令牌>`：按 `--auth` / `QTCLOUD_COURSE_AUTH_URL` 从身份云共享凭据文件（`~/.config/quanttide/credentials.json`，`QTCLOUD_CREDENTIALS` 可改）取令牌，取不到直接报错，不静默降级
+
+### Changed
+
+- 命令去掉 `api` 分组，按资源分为 `course` / `lesson` / `scene` / `criterion` 四组，每组提供 `list` / `get` / `create` / `update` / `delete`（原 `put` 改名 `update`）；资源名固定单数，不再接受 `courses` / `lessons` / `scenes` / `criteria` 别名
+- 移除 `blueprint` / `design` / `preview` 命令及 LLM 蓝图、校验与 HTML 预览模块，删除 `quanttide-agent` 依赖
+
 ## [0.2.0-alpha.1] - 2026-12-15
 
 ### Changed

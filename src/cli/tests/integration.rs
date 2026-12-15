@@ -174,7 +174,7 @@ fn test_client_lesson_and_scenes() {
 #[test]
 fn test_client_put_lesson_sends_body_and_returns_saved() {
     let (base_url, stored) = start_mock_provider();
-    let client = ProviderClient::new(&base_url);
+    let client = ProviderClient::new(&base_url).with_token(Some("test-token"));
 
     let body = serde_json::json!({
         "courseId": "vibe-creating",
@@ -202,7 +202,7 @@ fn test_client_put_lesson_sends_body_and_returns_saved() {
 #[test]
 fn test_client_create_lesson_returns_created() {
     let (base_url, stored) = start_mock_provider();
-    let client = ProviderClient::new(&base_url);
+    let client = ProviderClient::new(&base_url).with_token(Some("test-token"));
 
     let body = serde_json::json!({
         "title": "新课时",
@@ -238,17 +238,28 @@ fn test_client_get_nonexistent() {
 #[test]
 fn test_client_delete_course() {
     let (base_url, _stored) = start_mock_provider();
-    let result = ProviderClient::new(&base_url).delete(Resource::Course, ".git");
+    let result = ProviderClient::new(&base_url)
+        .with_token(Some("test-token"))
+        .delete(Resource::Course, ".git");
     assert!(result.is_ok(), "删除应成功: {:?}", result.err());
 }
 
 #[test]
 fn test_client_delete_missing_returns_error() {
-    let client = ProviderClient::new("http://127.0.0.1:1");
+    let client = ProviderClient::new("http://127.0.0.1:1").with_token(Some("test-token"));
     assert!(
         client.delete(Resource::Course, "x").is_err(),
         "连不上应报错"
     );
+}
+
+#[test]
+fn test_client_write_requires_token() {
+    let client = ProviderClient::new("http://127.0.0.1:1");
+    let err = client
+        .delete(Resource::Course, "x")
+        .expect_err("未带令牌应直接报错");
+    assert!(err.contains("需要登录"), "应提示需要登录: {}", err);
 }
 
 #[test]

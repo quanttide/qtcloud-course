@@ -65,6 +65,7 @@ impl Resource {
 /// Provider API 客户端。
 pub struct ProviderClient {
     base_url: String,
+    token: Option<String>,
     client: ureq::Agent,
 }
 
@@ -72,8 +73,26 @@ impl ProviderClient {
     pub fn new(base_url: &str) -> Self {
         Self {
             base_url: base_url.trim_end_matches('/').to_string(),
+            token: None,
             client: ureq::Agent::new(),
         }
+    }
+
+    /// 带管理员令牌的客户端（写操作使用）。
+    pub fn with_token(mut self, token: Option<&str>) -> Self {
+        self.token = token
+            .map(str::trim)
+            .filter(|value| !value.is_empty())
+            .map(ToString::to_string);
+        self
+    }
+
+    fn bearer(&self) -> Result<String, String> {
+        let token = self
+            .token
+            .as_deref()
+            .ok_or_else(|| "写操作需要登录：未找到令牌，先跑 qtcloud-auth login".to_string())?;
+        Ok(format!("Bearer {token}"))
     }
 
     /// 全部课程（服务端按 ID 排，ID 是自增序号）
@@ -108,10 +127,12 @@ impl ProviderClient {
 
     /// 整体更新实体（PUT）；返回服务端保存后的实体
     pub fn put(&self, resource: Resource, id: &str, body: &Value) -> Result<Value, String> {
+        let bearer = self.bearer()?;
         let url = self.url(&resource.entity_path(id));
         let resp = self
             .client
             .put(&url)
+            .set("Authorization", &bearer)
             .set("Content-Type", "application/json")
             .send_json(body.clone())
             .map_err(|e| format!("更新失败: {}", e))?;
@@ -120,10 +141,12 @@ impl ProviderClient {
 
     /// 创建实体（POST）；返回服务端创建的实体
     pub fn create(&self, path: &str, body: &Value) -> Result<Value, String> {
+        let bearer = self.bearer()?;
         let url = self.url(path);
         let resp = self
             .client
             .post(&url)
+            .set("Authorization", &bearer)
             .set("Content-Type", "application/json")
             .send_json(body.clone())
             .map_err(|e| format!("创建失败: {}", e))?;
@@ -132,9 +155,11 @@ impl ProviderClient {
 
     /// 删除实体（DELETE）
     pub fn delete(&self, resource: Resource, id: &str) -> Result<(), String> {
+        let bearer = self.bearer()?;
         let url = self.url(&resource.entity_path(id));
         self.client
             .delete(&url)
+            .set("Authorization", &bearer)
             .call()
             .map(|_| ())
             .map_err(|e| match e {
@@ -216,9 +241,12 @@ pub fn run_get(resource: &str, id: &str, api_base_url: &str) {
 }
 
 /// 删除单个实体
-pub fn run_delete(resource: &str, id: &str, api_base_url: &str) {
+pub fn run_delete(resource: &str, id: &str, token: &str, api_base_url: &str) {
     let resource = Resource::parse(resource).unwrap_or_else(|e| fail(e));
-    match ProviderClient::new(api_base_url).delete(resource, id) {
+    match ProviderClient::new(api_base_url)
+        .with_token(Some(token))
+        .delete(resource, id)
+    {
         Ok(()) => println!("已删除 {} {}", resource.path(), id),
         Err(e) => fail(e),
     }
@@ -231,40 +259,46 @@ fn read_json_file(file: &str) -> Value {
 }
 
 /// 用 JSON 文件整体更新实体，并打印服务端保存后的结果（更新是否生效以此为准）
-pub fn run_put(resource: &str, id: &str, file: &str, api_base_url: &str) {
+pub fn run_put(resource: &str, id: &str, file: &str, token: &str, api_base_url: &str) {
     let resource = Resource::parse(resource).unwrap_or_else(|e| fail(e));
     let body = read_json_file(file);
 
-    match ProviderClient::new(api_base_url).put(resource, id, &body) {
+    match ProviderClient::new(api_base_url)
+        .with_token(Some(token))
+        .put(resource, id, &body)
+    {
         Ok(saved) => print_json(&saved),
         Err(e) => fail(e),
     }
 }
 
-fn run_create(path: &str, file: &str, api_base_url: &str) {
+fn run_create(path: &str, file: &str, token: &str, api_base_url: &str) {
     let body = read_json_file(file);
-    match ProviderClient::new(api_base_url).create(path, &body) {
+    match ProviderClient::new(api_base_url)
+        .with_token(Some(token))
+        .create(path, &body)
+    {
         Ok(created) => print_json(&created),
         Err(e) => fail(e),
     }
 }
 
 /// 新建课程，并打印服务端创建的实体
-pub fn run_create_course(file: &str, api_base_url: &str) {
-    run_create(ROUTE_COURSES, file, api_base_url);
+pub fn run_create_course(file: &str, token: &str, api_base_url: &str) {
+    run_create(ROUTE_COURSES, file, token, api_base_url);
 }
 
 /// 在某课程下新建课时，并打印服务端创建的实体
-pub fn run_create_lesson(course_id: &str, file: &str, api_base_url: &str) {
-    run_create(&course_lessons_path(course_id), file, api_base_url);
+pub fn run_create_lesson(course_id: &str, file: &str, token: &str, api_base_url: &str) {
+    run_create(&course_lessons_path(course_id), file, token, api_base_url);
 }
 
 /// 在某课时下新建场景，并打印服务端创建的实体
-pub fn run_create_scene(lesson_id: &str, file: &str, api_base_url: &str) {
-    run_create(&lesson_scenes_path(lesson_id), file, api_base_url);
+pub fn run_create_scene(lesson_id: &str, file: &str, token: &str, api_base_url: &str) {
+    run_create(&lesson_scenes_path(lesson_id), file, token, api_base_url);
 }
 
 /// 在某课时下新建验收标准，并打印服务端创建的实体
-pub fn run_create_criterion(lesson_id: &str, file: &str, api_base_url: &str) {
-    run_create(&lesson_criteria_path(lesson_id), file, api_base_url);
+pub fn run_create_criterion(lesson_id: &str, file: &str, token: &str, api_base_url: &str) {
+    run_create(&lesson_criteria_path(lesson_id), file, token, api_base_url);
 }
