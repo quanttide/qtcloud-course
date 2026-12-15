@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-15
+
 ### Changed
 
 - 课程清单模型、清单加载与课程服务客户端改用 `quanttide-course@0.1.0` 标准库，站点只留路由与落位规则；课时内容类型随标准库更名为 `LessonContent`
