@@ -15,6 +15,27 @@ func writeJSON(w http.ResponseWriter, status int, v any) {
 	json.NewEncoder(w).Encode(v)
 }
 
+// setETag 写入当前表快照的 ETag（背后整份对象的哈希）。
+func setETag(w http.ResponseWriter, etag string) {
+	if etag != "" {
+		w.Header().Set("ETag", etag)
+	}
+}
+
+// requireIfMatch 校验乐观并发护栏：请求未带 If-Match 或为 "*" 时直接覆盖（
+// 与 ossutil --force 同口径）；带了但与当前快照不一致时回 412。
+func requireIfMatch(w http.ResponseWriter, r *http.Request, etag string) bool {
+	im := r.Header.Get("If-Match")
+	if im == "" || im == "*" {
+		return true
+	}
+	if im != etag {
+		writeJSON(w, http.StatusPreconditionFailed, map[string]string{"error": "etag mismatch"})
+		return false
+	}
+	return true
+}
+
 // sortedByID 按 ID 升序返回列表。
 //
 // 课程与课时的顺序事实源是 ID：自增 ID（less-2、less-10）按数值比较，

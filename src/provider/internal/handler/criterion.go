@@ -30,6 +30,7 @@ func validateCri(c *domain.Criterion) string {
 // ListAll 全局列表：标准清单导出 / 快照注册管道的数据源。
 // GET /criteria
 func (h *CriterionHandler) ListAll(w http.ResponseWriter, r *http.Request) {
+	setETag(w, h.store.ETag())
 	writeJSON(w, http.StatusOK, h.store.List())
 }
 
@@ -45,6 +46,7 @@ func (h *CriterionHandler) ListByLesson(w http.ResponseWriter, r *http.Request) 
 	if out == nil {
 		out = []*domain.Criterion{}
 	}
+	setETag(w, h.store.ETag())
 	writeJSON(w, http.StatusOK, out)
 }
 
@@ -63,6 +65,7 @@ func (h *CriterionHandler) CreateByLesson(w http.ResponseWriter, r *http.Request
 // GET /scenes/{sceneId}/criteria
 func (h *CriterionHandler) ListByScene(w http.ResponseWriter, r *http.Request) {
 	sceneID := r.PathValue("sceneId")
+	setETag(w, h.store.ETag())
 	writeJSON(w, http.StatusOK, h.store.ListWhere("sceneId", sceneID))
 }
 
@@ -89,6 +92,10 @@ func (h *CriterionHandler) create(w http.ResponseWriter, r *http.Request, lesson
 		http.Error(w, `{"error":"`+msg+`"}`, http.StatusBadRequest)
 		return
 	}
+	if h.store.NameExists(c.Title, func(x *domain.Criterion) string { return x.Title }) {
+		http.Error(w, `{"error":"name already exists"}`, http.StatusConflict)
+		return
+	}
 	c.LessonID = lessonID
 	c.SceneID = sceneID
 	created := h.store.Create(&c)
@@ -100,6 +107,7 @@ func (h *CriterionHandler) create(w http.ResponseWriter, r *http.Request, lesson
 			h.sceneStore.Update(scene)
 		}
 	}
+	setETag(w, h.store.ETag())
 	writeJSON(w, http.StatusCreated, created)
 }
 
@@ -120,18 +128,46 @@ func (h *CriterionHandler) Get(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, `{"error":"criterion not found"}`, http.StatusNotFound)
 		return
 	}
+	setETag(w, h.store.ETag())
 	writeJSON(w, http.StatusOK, c)
 }
 
 func (h *CriterionHandler) Update(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
+	if !requireIfMatch(w, r, h.store.ETag()) {
+		return
+	}
 	var c domain.Criterion
 	if err := json.NewDecoder(r.Body).Decode(&c); err != nil {
 		http.Error(w, `{"error":"invalid request body"}`, http.StatusBadRequest)
 		return
 	}
+	existing, ok := h.store.Get(id)
+	if !ok {
+		http.Error(w, `{"error":"criterion not found"}`, http.StatusNotFound)
+		return
+	}
+	if c.LessonID == "" {
+		c.LessonID = existing.LessonID
+	}
+	if c.SceneID == "" {
+		c.SceneID = existing.SceneID
+	}
 	if msg := validateCri(&c); msg != "" {
 		http.Error(w, `{"error":"`+msg+`"}`, http.StatusBadRequest)
+		return
+	}
+	if _, ok := h.lessonStore.Get(c.LessonID); !ok {
+		http.Error(w, `{"error":"lesson not found"}`, http.StatusBadRequest)
+		return
+	}
+	if h.store.NameExists(c.Title, func(x *domain.Criterion) string {
+		if x.ID == id {
+			return ""
+		}
+		return x.Title
+	}) {
+		http.Error(w, `{"error":"name already exists"}`, http.StatusConflict)
 		return
 	}
 	c.ID = id
@@ -140,6 +176,7 @@ func (h *CriterionHandler) Update(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, `{"error":"criterion not found"}`, http.StatusNotFound)
 		return
 	}
+	setETag(w, h.store.ETag())
 	writeJSON(w, http.StatusOK, updated)
 }
 
@@ -149,5 +186,6 @@ func (h *CriterionHandler) Delete(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, `{"error":"criterion not found"}`, http.StatusNotFound)
 		return
 	}
+	setETag(w, h.store.ETag())
 	w.WriteHeader(http.StatusNoContent)
 }

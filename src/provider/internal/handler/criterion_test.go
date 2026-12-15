@@ -123,3 +123,16 @@ func TestCriterion_SceneLevel(t *testing.T) {
 		`{"title":"a/b","description":"c"}`)
 	assertStatus(t, w, 404)
 }
+
+// title 全局唯一：跨课时同名回 409。
+func TestCriterion_TitleUnique(t *testing.T) {
+	mux, ls, _ := setupCriterionMux()
+	l1 := ls.Create(&domain.Lesson{Title: "课时1"})
+	l2 := ls.Create(&domain.Lesson{Title: "课时2"})
+	w := request(t, mux, "POST", fmt.Sprintf("/lessons/%s/criteria", l1.ID),
+		`{"title":"唯一标准","description":"判定规则"}`)
+	assertStatus(t, w, 201)
+	w = request(t, mux, "POST", fmt.Sprintf("/lessons/%s/criteria", l2.ID),
+		`{"title":"唯一标准","description":"判定规则"}`)
+	assertStatus(t, w, 409)
+}

@@ -12,18 +12,23 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/quanttide/qtcloud-course-provider/internal/domain"
 )
+
+// cacheTTL 是跨实例读缓存有效期：过期重新拉取，避免另一个实例写入后本实例永久陈旧。
+const cacheTTL = 60 * time.Second
 
 // OSSStore 是对象存储持久化的泛型存储：嵌入 BaseStore（内存读写）+ 懒加载 + 写后快照。
 // 与 SQLiteStore 接口一致（List/Get/Create/Update/Delete/NameExists/ListWhere/SetID）。
 type OSSStore[T any] struct {
 	*BaseStore[T]
-	backend Store
-	table   string // 如 "programs" → 对象 "programs.json"
-	loaded  bool   // 是否已从后端加载
-	loadErr error  // 最近一次加载错误（失败后下次操作重试）
+	backend  Store
+	table    string // 如 "programs" → 对象 "programs.json"
+	loaded   bool      // 是否已从后端加载
+	loadedAt time.Time // 上次成功加载/写入时间（跨实例读缓存 TTL）
+	loadErr  error     // 最近一次加载错误（失败后下次操作重试）
 }
 
 // NewOSSStore 创建对象存储持久化 store（table 如 "programs"）。
@@ -48,14 +53,14 @@ func (s *OSSStore[T]) key() string {
 // 失败时缓存错误并保持未加载（下次操作重试），避免覆盖已有数据。
 func (s *OSSStore[T]) ensureLoaded() error {
 	s.mu.RLock()
-	loaded := s.loaded
+	fresh := s.loaded && time.Since(s.loadedAt) < cacheTTL
 	s.mu.RUnlock()
-	if loaded {
+	if fresh {
 		return nil
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.loaded {
+	if s.loaded && time.Since(s.loadedAt) < cacheTTL {
 		return nil
 	}
 	if err := s.load(); err != nil {
@@ -63,6 +68,7 @@ func (s *OSSStore[T]) ensureLoaded() error {
 		return err
 	}
 	s.loaded = true
+	s.loadedAt = time.Now()
 	s.loadErr = nil
 	return nil
 }
@@ -81,6 +87,9 @@ func (s *OSSStore[T]) load() error {
 	if err := json.Unmarshal(raw, &items); err != nil {
 		return fmt.Errorf("oss store %s: parse %s: %w", s.table, s.key(), err)
 	}
+	// 刷新时重建内存表（调用方持写锁），丢失的条目由后端最新快照为准
+	s.data = make(map[string]*T)
+	s.seq = 1
 	for i := range items {
 		v := &items[i]
 		id := idOf(v)

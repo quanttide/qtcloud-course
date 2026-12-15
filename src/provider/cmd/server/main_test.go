@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"io"
+	"net/http"
 	"net/http/httptest"
 	"os"
 	"strings"
@@ -11,12 +12,46 @@ import (
 	"github.com/quanttide/qtcloud-course-provider/internal/config"
 )
 
-func TestNewRouter_Healthz(t *testing.T) {
-	cfg := config.Load()
-	mux, err := newRouter(cfg)
+// newTestRouter 起一个身份云 mock（与生产 /qtcloud-auth 路径一致）并返回路由。
+// admin-token 为管理员，user-token 为普通账号，其余为无效凭据。
+func newTestRouter(t *testing.T) *http.ServeMux {
+	t.Helper()
+	auth := http.NewServeMux()
+	auth.HandleFunc("GET /qtcloud-auth/userinfo", func(w http.ResponseWriter, r *http.Request) {
+		switch r.Header.Get("Authorization") {
+		case "Bearer admin-token":
+			_, _ = w.Write([]byte(`{"sub":"admin-1","username":"admin","role":"admin"}`))
+		case "Bearer user-token":
+			_, _ = w.Write([]byte(`{"sub":"user-1","username":"user"}`))
+		default:
+			w.WriteHeader(http.StatusUnauthorized)
+			_, _ = w.Write([]byte(`{"error":"unauthorized"}`))
+		}
+	})
+	srv := httptest.NewServer(auth)
+	t.Cleanup(srv.Close)
+	mux, err := newRouter(&config.Config{Store: "memory", APIBaseURL: srv.URL})
 	if err != nil {
 		t.Fatal(err)
 	}
+	return mux
+}
+
+func adminRequest(method, path, body string) *http.Request {
+	var rdr io.Reader
+	if body != "" {
+		rdr = strings.NewReader(body)
+	}
+	r := httptest.NewRequest(method, path, rdr)
+	if body != "" {
+		r.Header.Set("Content-Type", "application/json")
+	}
+	r.Header.Set("Authorization", "Bearer admin-token")
+	return r
+}
+
+func TestNewRouter_Healthz(t *testing.T) {
+	mux := newTestRouter(t)
 	w := httptest.NewRecorder()
 	r := httptest.NewRequest("GET", "/healthz", nil)
 	mux.ServeHTTP(w, r)
@@ -50,17 +85,11 @@ func TestGetEnv(t *testing.T) {
 
 // 端到端：课程 → 课时（子路由）→ 场景 → 场景级验收标准。
 func TestNewRouter_CourseTree(t *testing.T) {
-	cfg := config.Load()
-	mux, err := newRouter(cfg)
-	if err != nil {
-		t.Fatal(err)
-	}
+	mux := newTestRouter(t)
 
-	// 创建课程
+	// 创建课程（写入需 admin token）
 	w := httptest.NewRecorder()
-	r := httptest.NewRequest("POST", "/courses", strings.NewReader(`{"name":"生产实习"}`))
-	r.Header.Set("Content-Type", "application/json")
-	mux.ServeHTTP(w, r)
+	mux.ServeHTTP(w, adminRequest("POST", "/courses", `{"name":"生产实习"}`))
 	if w.Code != 201 {
 		t.Fatalf("create course status = %d; body=%s", w.Code, w.Body.String())
 	}
@@ -73,8 +102,7 @@ func TestNewRouter_CourseTree(t *testing.T) {
 
 	// 目录读入口：原始实体形态 + 排序
 	w = httptest.NewRecorder()
-	r = httptest.NewRequest("GET", "/courses", nil)
-	mux.ServeHTTP(w, r)
+	mux.ServeHTTP(w, httptest.NewRequest("GET", "/courses", nil))
 	if w.Code != 200 || !strings.Contains(w.Body.String(), courseID) {
 		t.Fatalf("GET /courses: status=%d body=%s", w.Code, w.Body.String())
 	}
@@ -84,9 +112,7 @@ func TestNewRouter_CourseTree(t *testing.T) {
 
 	// 子路由建课时
 	w = httptest.NewRecorder()
-	r = httptest.NewRequest("POST", "/courses/"+courseID+"/lessons", strings.NewReader(`{"title":"创立故事"}`))
-	r.Header.Set("Content-Type", "application/json")
-	mux.ServeHTTP(w, r)
+	mux.ServeHTTP(w, adminRequest("POST", "/courses/"+courseID+"/lessons", `{"title":"创立故事"}`))
 	if w.Code != 201 {
 		t.Fatalf("create lesson status = %d", w.Code)
 	}
@@ -99,9 +125,7 @@ func TestNewRouter_CourseTree(t *testing.T) {
 
 	// 建场景
 	w = httptest.NewRecorder()
-	r = httptest.NewRequest("POST", "/lessons/"+lessonID+"/scenes", strings.NewReader(`{"title":"开场","videoUrl":"intro.mp4","choices":[]}`))
-	r.Header.Set("Content-Type", "application/json")
-	mux.ServeHTTP(w, r)
+	mux.ServeHTTP(w, adminRequest("POST", "/lessons/"+lessonID+"/scenes", `{"title":"开场","videoUrl":"intro.mp4","choices":[]}`))
 	if w.Code != 201 {
 		t.Fatalf("create scene status = %d", w.Code)
 	}
@@ -111,9 +135,7 @@ func TestNewRouter_CourseTree(t *testing.T) {
 
 	// 场景级验收标准
 	w = httptest.NewRecorder()
-	r = httptest.NewRequest("POST", "/scenes/"+sceneID+"/criteria", strings.NewReader(`{"title":"看完开场并完成选择","description":"看完开场并完成选择"}`))
-	r.Header.Set("Content-Type", "application/json")
-	mux.ServeHTTP(w, r)
+	mux.ServeHTTP(w, adminRequest("POST", "/scenes/"+sceneID+"/criteria", `{"title":"看完开场并完成选择","description":"看完开场并完成选择"}`))
 	if w.Code != 201 {
 		t.Fatalf("create scene criterion status = %d; body=%s", w.Code, w.Body.String())
 	}
@@ -125,19 +147,14 @@ func TestNewRouter_CourseTree(t *testing.T) {
 
 	// 全局清单可拉取（快照管道数据源）
 	w = httptest.NewRecorder()
-	r = httptest.NewRequest("GET", "/criteria", nil)
-	mux.ServeHTTP(w, r)
+	mux.ServeHTTP(w, httptest.NewRequest("GET", "/criteria", nil))
 	if w.Code != 200 || !strings.Contains(w.Body.String(), "看完开场并完成选择") {
 		t.Fatalf("GET /criteria: status=%d", w.Code)
 	}
 }
 
 func TestNewRouter_404(t *testing.T) {
-	cfg := config.Load()
-	mux, err := newRouter(cfg)
-	if err != nil {
-		t.Fatal(err)
-	}
+	mux := newTestRouter(t)
 
 	cases := []string{
 		"GET /courses/nonexistent",
@@ -167,25 +184,52 @@ func TestNewRouter_404(t *testing.T) {
 }
 
 func TestNewRouter_BadRequest(t *testing.T) {
-	cfg := config.Load()
-	mux, err := newRouter(cfg)
-	if err != nil {
-		t.Fatal(err)
-	}
+	mux := newTestRouter(t)
 
 	w := httptest.NewRecorder()
-	r := httptest.NewRequest("POST", "/courses", strings.NewReader(`{invalid`))
-	r.Header.Set("Content-Type", "application/json")
-	mux.ServeHTTP(w, r)
+	mux.ServeHTTP(w, adminRequest("POST", "/courses", `{invalid`))
 	if w.Code != 400 {
 		t.Fatalf("bad JSON status = %d", w.Code)
 	}
 
 	w = httptest.NewRecorder()
-	r = httptest.NewRequest("POST", "/courses", strings.NewReader(`{"name":""}`))
-	r.Header.Set("Content-Type", "application/json")
-	mux.ServeHTTP(w, r)
+	mux.ServeHTTP(w, adminRequest("POST", "/courses", `{"name":""}`))
 	if w.Code != 400 {
 		t.Fatalf("empty name status = %d", w.Code)
+	}
+}
+
+// 写入面鉴权：读公开；写需 admin；普通账号 403；无票 401。
+func TestNewRouter_Auth(t *testing.T) {
+	mux := newTestRouter(t)
+
+	// 读公开
+	w := httptest.NewRecorder()
+	mux.ServeHTTP(w, httptest.NewRequest("GET", "/courses", nil))
+	if w.Code != 200 {
+		t.Fatalf("GET /courses status = %d", w.Code)
+	}
+
+	// 写无票 401
+	w = httptest.NewRecorder()
+	mux.ServeHTTP(w, httptest.NewRequest("POST", "/courses", strings.NewReader(`{"name":"x"}`)))
+	if w.Code != 401 {
+		t.Fatalf("write without token status = %d", w.Code)
+	}
+
+	// 普通账号 403
+	w = httptest.NewRecorder()
+	r := httptest.NewRequest("POST", "/courses", strings.NewReader(`{"name":"x"}`))
+	r.Header.Set("Authorization", "Bearer user-token")
+	mux.ServeHTTP(w, r)
+	if w.Code != 403 {
+		t.Fatalf("non-admin write status = %d", w.Code)
+	}
+
+	// 管理员 201
+	w = httptest.NewRecorder()
+	mux.ServeHTTP(w, adminRequest("POST", "/courses", `{"name":"x"}`))
+	if w.Code != 201 {
+		t.Fatalf("admin write status = %d; body=%s", w.Code, w.Body.String())
 	}
 }

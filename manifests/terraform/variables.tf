@@ -21,6 +21,12 @@ variable "image" {
   type        = string
 }
 
+variable "api_base_url" {
+  description = "API 网关基址（provider 写入面鉴权上游 qtcloud-auth 派生：<base>/qtcloud-auth）"
+  type        = string
+  default     = "https://api.quanttide.com"
+}
+
 variable "oss_data_bucket" {
   description = "provider 运行时课程数据 OSS 桶（私有，QTCLOUD_OSS_BUCKET；programs.json 等 5 个对象）"
   type        = string

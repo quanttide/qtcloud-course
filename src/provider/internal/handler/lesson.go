@@ -19,6 +19,7 @@ func NewLessonHandler(s LessonStorer, cs CourseStorer) *LessonHandler {
 
 // List GET /lessons：全部课时，按 ID 升序（建课时顺序）。
 func (h *LessonHandler) List(w http.ResponseWriter, r *http.Request) {
+	setETag(w, h.store.ETag())
 	writeJSON(w, http.StatusOK, sortedByID(h.store.List()))
 }
 
@@ -29,18 +30,30 @@ func (h *LessonHandler) Get(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, `{"error":"not found"}`, http.StatusNotFound)
 		return
 	}
+	setETag(w, h.store.ETag())
 	writeJSON(w, http.StatusOK, l)
 }
 
 // Update PUT /lessons/{id}
 func (h *LessonHandler) Update(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
+	if !requireIfMatch(w, r, h.store.ETag()) {
+		return
+	}
 	var l domain.Lesson
 	if err := json.NewDecoder(r.Body).Decode(&l); err != nil {
 		http.Error(w, `{"error":"invalid request body"}`, http.StatusBadRequest)
 		return
 	}
-	if msg := validateLesson(&l); msg != "" {
+	existing, ok := h.store.Get(id)
+	if !ok {
+		http.Error(w, `{"error":"not found"}`, http.StatusNotFound)
+		return
+	}
+	if l.CourseID == "" {
+		l.CourseID = existing.CourseID
+	}
+	if msg := h.validateLesson(&l); msg != "" {
 		http.Error(w, `{"error":"`+msg+`"}`, http.StatusBadRequest)
 		return
 	}
@@ -60,6 +73,7 @@ func (h *LessonHandler) Update(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, `{"error":"not found"}`, http.StatusNotFound)
 		return
 	}
+	setETag(w, h.store.ETag())
 	writeJSON(w, http.StatusOK, updated)
 }
 
@@ -69,12 +83,14 @@ func (h *LessonHandler) Delete(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, `{"error":"not found"}`, http.StatusNotFound)
 		return
 	}
+	setETag(w, h.store.ETag())
 	w.WriteHeader(http.StatusNoContent)
 }
 
 // ListByCourse GET /courses/{courseId}/lessons：列出指定课程的课时，按 ID 升序（建课时顺序）。
 func (h *LessonHandler) ListByCourse(w http.ResponseWriter, r *http.Request) {
 	courseID := r.PathValue("courseId")
+	setETag(w, h.store.ETag())
 	writeJSON(w, http.StatusOK, sortedByID(h.store.ListWhere("courseId", courseID)))
 }
 
@@ -90,7 +106,8 @@ func (h *LessonHandler) CreateByCourse(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, `{"error":"invalid request body"}`, http.StatusBadRequest)
 		return
 	}
-	if msg := validateLesson(&l); msg != "" {
+	l.CourseID = courseID
+	if msg := h.validateLesson(&l); msg != "" {
 		http.Error(w, `{"error":"`+msg+`"}`, http.StatusBadRequest)
 		return
 	}
@@ -98,8 +115,9 @@ func (h *LessonHandler) CreateByCourse(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, `{"error":"name already exists"}`, http.StatusConflict)
 		return
 	}
-	l.CourseID = courseID
-	writeJSON(w, http.StatusCreated, h.store.Create(&l))
+	created := h.store.Create(&l)
+	setETag(w, h.store.ETag())
+	writeJSON(w, http.StatusCreated, created)
 }
 
 // Create POST /lessons：创建课时（courseId 可由请求体指定）。
@@ -109,7 +127,7 @@ func (h *LessonHandler) Create(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, `{"error":"invalid request body"}`, http.StatusBadRequest)
 		return
 	}
-	if msg := validateLesson(&l); msg != "" {
+	if msg := h.validateLesson(&l); msg != "" {
 		http.Error(w, `{"error":"`+msg+`"}`, http.StatusBadRequest)
 		return
 	}
@@ -117,12 +135,21 @@ func (h *LessonHandler) Create(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, `{"error":"name already exists"}`, http.StatusConflict)
 		return
 	}
-	writeJSON(w, http.StatusCreated, h.store.Create(&l))
+	created := h.store.Create(&l)
+	setETag(w, h.store.ETag())
+	writeJSON(w, http.StatusCreated, created)
 }
 
-func validateLesson(l *domain.Lesson) string {
+// validateLesson 校验必填字段与所属课程外键：courseId 非空且课程存在。
+func (h *LessonHandler) validateLesson(l *domain.Lesson) string {
 	if l.Title == "" {
 		return "title is required"
+	}
+	if l.CourseID == "" {
+		return "courseId is required"
+	}
+	if _, ok := h.courseStore.Get(l.CourseID); !ok {
+		return "course not found"
 	}
 	return ""
 }

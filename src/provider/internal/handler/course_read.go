@@ -19,6 +19,7 @@ func NewCourseReadHandler(cs CourseStorer) *CourseReadHandler {
 // List GET /courses：全部课程实体，按 ID 升序（ID 是自增序号，建课顺序即列表顺序；
 // 固定 slug ID 的课程按字典序）。
 func (h *CourseReadHandler) List(w http.ResponseWriter, r *http.Request) {
+	setETag(w, h.courseStore.ETag())
 	writeJSON(w, http.StatusOK, sortedByID(h.courseStore.List()))
 }
 
@@ -30,5 +31,6 @@ func (h *CourseReadHandler) Get(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, `{"error":"course not found"}`, http.StatusNotFound)
 		return
 	}
+	setETag(w, h.courseStore.ETag())
 	writeJSON(w, http.StatusOK, course)
 }

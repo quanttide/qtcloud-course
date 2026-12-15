@@ -24,6 +24,7 @@ func (h *SceneHandler) ListByLesson(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, `{"error":"lesson not found"}`, http.StatusNotFound)
 		return
 	}
+	setETag(w, h.store.ETag())
 	writeJSON(w, http.StatusOK, sortedBySortOrder(h.store.ListWhere("lessonId", lessonID)))
 }
 
@@ -41,7 +42,9 @@ func (h *SceneHandler) CreateByLesson(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	sc.LessonID = lessonID
-	writeJSON(w, http.StatusCreated, h.store.Create(&sc))
+	created := h.store.Create(&sc)
+	setETag(w, h.store.ETag())
+	writeJSON(w, http.StatusCreated, created)
 }
 
 func (h *SceneHandler) Get(w http.ResponseWriter, r *http.Request) {
@@ -51,14 +54,30 @@ func (h *SceneHandler) Get(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, `{"error":"scene not found"}`, http.StatusNotFound)
 		return
 	}
+	setETag(w, h.store.ETag())
 	writeJSON(w, http.StatusOK, sc)
 }
 
 func (h *SceneHandler) Update(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
+	if !requireIfMatch(w, r, h.store.ETag()) {
+		return
+	}
 	var sc domain.Scene
 	if err := json.NewDecoder(r.Body).Decode(&sc); err != nil {
 		http.Error(w, `{"error":"invalid request body"}`, http.StatusBadRequest)
+		return
+	}
+	existing, ok := h.store.Get(id)
+	if !ok {
+		http.Error(w, `{"error":"scene not found"}`, http.StatusNotFound)
+		return
+	}
+	if sc.LessonID == "" {
+		sc.LessonID = existing.LessonID
+	}
+	if _, ok := h.lessonStore.Get(sc.LessonID); !ok {
+		http.Error(w, `{"error":"lesson not found"}`, http.StatusBadRequest)
 		return
 	}
 	sc.ID = id
@@ -67,6 +86,7 @@ func (h *SceneHandler) Update(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, `{"error":"scene not found"}`, http.StatusNotFound)
 		return
 	}
+	setETag(w, h.store.ETag())
 	writeJSON(w, http.StatusOK, updated)
 }
 
@@ -77,5 +97,6 @@ func (h *SceneHandler) Delete(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, `{"error":"scene not found"}`, http.StatusNotFound)
 		return
 	}
+	setETag(w, h.store.ETag())
 	w.WriteHeader(http.StatusNoContent)
 }

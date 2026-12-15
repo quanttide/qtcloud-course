@@ -12,6 +12,7 @@ type CRUDStore[T any] interface {
 	Create(*T) *T
 	Update(*T) (*T, bool)
 	Delete(string) bool
+	ETag() string
 }
 
 // CRUDHandler 提供标准 CRUD HTTP handler，适合无特殊校验的资源。
@@ -37,6 +38,7 @@ func (h *CRUDHandler[T]) WithNameCheck(checker func(string) string, getName func
 }
 
 func (h *CRUDHandler[T]) List(w http.ResponseWriter, r *http.Request) {
+	setETag(w, h.store.ETag())
 	writeJSON(w, http.StatusOK, h.store.List())
 }
 
@@ -56,7 +58,9 @@ func (h *CRUDHandler[T]) Create(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	writeJSON(w, http.StatusCreated, h.store.Create(&entity))
+	created := h.store.Create(&entity)
+	setETag(w, h.store.ETag())
+	writeJSON(w, http.StatusCreated, created)
 }
 
 func (h *CRUDHandler[T]) Get(w http.ResponseWriter, r *http.Request) {
@@ -66,11 +70,15 @@ func (h *CRUDHandler[T]) Get(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, `{"error":"not found"}`, http.StatusNotFound)
 		return
 	}
+	setETag(w, h.store.ETag())
 	writeJSON(w, http.StatusOK, entity)
 }
 
 func (h *CRUDHandler[T]) Update(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
+	if !requireIfMatch(w, r, h.store.ETag()) {
+		return
+	}
 	var entity T
 	if err := json.NewDecoder(r.Body).Decode(&entity); err != nil {
 		http.Error(w, `{"error":"invalid request body"}`, http.StatusBadRequest)
@@ -82,6 +90,7 @@ func (h *CRUDHandler[T]) Update(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, `{"error":"not found"}`, http.StatusNotFound)
 		return
 	}
+	setETag(w, h.store.ETag())
 	writeJSON(w, http.StatusOK, updated)
 }
 
@@ -91,5 +100,6 @@ func (h *CRUDHandler[T]) Delete(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, `{"error":"not found"}`, http.StatusNotFound)
 		return
 	}
+	setETag(w, h.store.ETag())
 	w.WriteHeader(http.StatusNoContent)
 }

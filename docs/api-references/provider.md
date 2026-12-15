@@ -7,11 +7,14 @@ qtcloud-course provider 的 HTTP 接口清单。单一路由面的内容资源�
 ## 通用约定
 
 - 请求与响应均为 JSON；创建成功返回 201，删除成功返回 204；
-- 错误响应统一为 `{"error":"..."}`，状态码含义：400 参数非法、404 资源不存在、409 名称冲突；
+- 错误响应统一为 `{"error":"..."}`，状态码含义：400 参数非法或引用不存在、401 未登录/凭据无效、403 非管理员、404 资源不存在、409 名称冲突、412 ETag 过期、502 身份云不可用；
+- **写入面需管理员**：POST / PUT / DELETE 须带 `Authorization: Bearer <token>`，经 qtcloud-auth 核对且 `role=admin`；GET 读接口公开；
+- **ETag**：读/写响应带 `ETag`（背后整份表对象的 SHA-256）；PUT 可带 `If-Match`，过期回 412，不带则直接覆盖；
+- **外键校验**：Lesson 的 `courseId` 必填且课程存在；Scene 的 `lessonId` 必存在；Criterion `title` 全局唯一；
 - 存储经 `QTCLOUD_COURSE_STORE` 选择：`memory`（默认，测试用）或 `oss`（生产，每表一个对象）；
 - 场景的 `slug` 由服务端在创建时依据标题自动生成，无需传入；
 - 名称唯一性约束：Course 的 `name`、Lesson 的 `title`、Criterion 的 `title` 均全局唯一，重复创建返回 409；
-- 顺序约定：课程与课时列表按 ID 升序（自增 ID 按数值、固定 slug ID 按字典序），背景见 toolkit `packages/go/pkg/course.go`。
+- 顺序约定：课程与课时列表按 ID 升序（自增 ID 按数值、固定 slug 按字典序），背景见 toolkit `packages/go/pkg/course.go`。
 
 ## Course 课程
 

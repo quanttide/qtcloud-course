@@ -2,7 +2,7 @@
 package version
 
 // Version 是当前发布版本。
-const Version = "0.2.0-alpha.1"
+const Version = "0.2.0"
 
-// PreRelease 描述当前阶段。
-const PreRelease = "content-in-model"
+// PreRelease 描述当前阶段（稳定版为空）。
+const PreRelease = ""

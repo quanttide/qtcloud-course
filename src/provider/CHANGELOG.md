@@ -1,6 +1,14 @@
 # CHANGELOG
 
-## [Unreleased]
+## [0.2.0] - 2026-12-15
+
+### Added
+
+- **写入面鉴权**：POST/PUT/DELETE 经 qtcloud-auth `/userinfo` 核对 `role=admin`（未登录/无效凭据 401，非管理员 403，身份云不可用 502）；读接口保持公开
+- **ETag 乐观并发护栏**：读写响应返回表快照 ETag（背后整份对象的 SHA-256）；PUT 带 `If-Match` 且过期回 412，不带则直接覆盖
+- **写入校验**：Lesson 的 `courseId` 必填且课程存在；Scene 的 `lessonId` 必存在；Criterion title 全局唯一（跨课时同名 409）、更新时保留原归属
+- **跨实例读缓存**：OSSStore 懒加载缓存 60 秒过期重拉，另一实例写入后本实例不再永久陈旧
+- 依赖 toolkit 稳定版 `go/v0.1.0`
 
 ### Fixed
 

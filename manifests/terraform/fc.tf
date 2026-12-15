@@ -50,8 +50,9 @@ resource "alicloud_fcv3_function" "this" {
   # 对齐 provider 运行时约定（见 src/provider/cmd/server/main.go 与 internal/store/oss.go）：
   # QTCLOUD_COURSE_STORE=oss 走对象存储（生产 FC 可读写、容器回收数据仍在）；
   # 容器启动时先 seed（幂等）写入 OSS 再起服务（见 src/provider/Dockerfile）
-  environment_variables = {
+  	environment_variables = {
     QTCLOUD_COURSE_STORE          = "oss"
+    QTCLOUD_API_BASE_URL          = var.api_base_url
     QTCLOUD_OSS_BUCKET            = alicloud_oss_bucket.data.bucket
     QTCLOUD_OSS_ENDPOINT          = var.oss_endpoint
     QTCLOUD_OSS_ACCESS_KEY_ID     = var.oss_access_key_id

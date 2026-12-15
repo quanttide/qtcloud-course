@@ -1,9 +1,12 @@
 package store
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"reflect"
+	"sort"
 	"sync"
 )
 
@@ -30,6 +33,26 @@ func (s *BaseStore[T]) nextID() string {
 	id := fmt.Sprintf("%s-%d", s.idPrefix, s.seq)
 	s.seq++
 	return id
+}
+
+// ETag 返回当前表快照（按 ID 排序的全量实体 JSON）的 SHA-256，用于乐观并发护栏。
+// 与 snapshot 写入的对象同序同内容，是「背后整份文件」的哈希。
+func (s *BaseStore[T]) ETag() string {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	ids := make([]string, 0, len(s.data))
+	for id := range s.data {
+		ids = append(ids, id)
+	}
+	sort.Strings(ids)
+	h := sha256.New()
+	for _, id := range ids {
+		raw, _ := json.Marshal(s.data[id])
+		h.Write([]byte(id))
+		h.Write([]byte{0})
+		h.Write(raw)
+	}
+	return `"` + hex.EncodeToString(h.Sum(nil)) + `"`
 }
 
 // List 返回全部实体。

@@ -169,8 +169,14 @@ func TestLessonHandler_CRUD(t *testing.T) {
 	assertStatus(t, w, 400)
 
 	// title 全局唯一（跨课程也不允许重复）
-	w = request(t, mux, "POST", "/lessons", `{"title":"课时1"}`)
+	w = request(t, mux, "POST", "/lessons", `{"title":"课时1","courseId":"`+courseID+`"}`)
 	assertStatus(t, w, 409)
+
+	// 外键校验：courseId 必填且必须存在
+	w = request(t, mux, "POST", "/lessons", `{"title":"无课程"}`)
+	assertStatus(t, w, 400)
+	w = request(t, mux, "POST", "/lessons", `{"title":"野课程","courseId":"no-such-course"}`)
+	assertStatus(t, w, 400)
 
 	w = request(t, mux, "GET", fmt.Sprintf("/lessons/%s", lid), "")
 	assertStatus(t, w, 200)
@@ -212,8 +218,11 @@ func TestSceneHandler_CRUD(t *testing.T) {
 	w = request(t, mux, "POST", "/lessons/nonexistent/scenes", `{"videoUrl":"intro.mp4"}`)
 	assertStatus(t, w, 404)
 
-	// Create a lesson first
-	w = request(t, mux, "POST", "/lessons", `{"title":"Git 入门"}`)
+	// Create a course then a lesson (lesson 需要合法 courseId)
+	w = request(t, mux, "POST", "/courses", `{"name":"Git 课程"}`)
+	assertStatus(t, w, 201)
+	courseID := assertJSON(t, w)["id"].(string)
+	w = request(t, mux, "POST", "/lessons", `{"title":"Git 入门","courseId":"`+courseID+`"}`)
 	assertStatus(t, w, 201)
 	l := assertJSON(t, w)
 	lid := l["id"].(string)
@@ -270,4 +279,47 @@ func TestSceneHandler_CRUD(t *testing.T) {
 	// Delete
 	w = request(t, mux, "DELETE", fmt.Sprintf("/scenes/%s", scid), "")
 	assertStatus(t, w, 204)
+}
+
+// ETag 护栏：写响应与读返回同一快照哈希；PUT 带过期 If-Match 回 412。
+func TestETag_Guard(t *testing.T) {
+	mux, _, _, _ := setupMux()
+
+	w := request(t, mux, "POST", "/courses", `{"name":"数据工程"}`)
+	assertStatus(t, w, 201)
+	etag := w.Header().Get("ETag")
+	if etag == "" {
+		t.Fatal("create response missing ETag")
+	}
+	id := assertJSON(t, w)["id"].(string)
+
+	w = request(t, mux, "GET", "/courses/"+id, "")
+	assertStatus(t, w, 200)
+	cur := w.Header().Get("ETag")
+	if cur == "" || cur != etag {
+		t.Fatalf("GET ETag = %q, want %q", cur, etag)
+	}
+
+	// 过期 If-Match → 412
+	r := httptest.NewRequest("PUT", "/courses/"+id, strings.NewReader(`{"name":"数据工程v2"}`))
+	r.Header.Set("Content-Type", "application/json")
+	r.Header.Set("If-Match", `"stale"`)
+	rec := httptest.NewRecorder()
+	mux.ServeHTTP(rec, r)
+	if rec.Code != http.StatusPreconditionFailed {
+		t.Fatalf("stale If-Match status = %d, want 412", rec.Code)
+	}
+
+	// 匹配 If-Match → 200，且快照哈希变化
+	r = httptest.NewRequest("PUT", "/courses/"+id, strings.NewReader(`{"name":"数据工程v2"}`))
+	r.Header.Set("Content-Type", "application/json")
+	r.Header.Set("If-Match", cur)
+	rec = httptest.NewRecorder()
+	mux.ServeHTTP(rec, r)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("matching If-Match status = %d; body=%s", rec.Code, rec.Body.String())
+	}
+	if rec.Header().Get("ETag") == cur {
+		t.Fatal("ETag should change after update")
+	}
 }
