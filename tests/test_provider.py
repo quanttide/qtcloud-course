@@ -259,7 +259,7 @@ class TestVideoServing:
         assert status == 404
 
     def test_content_type(self, video_server):
-        """验证 Content-Type 为 video/mp4 — 对应 classroom.html 中 <source type="video/mp4">。"""
+        """验证 Content-Type 为 video/mp4。"""
         base, _ = video_server
         req = urllib.request.Request(f"{base}/video/intro.mp4", method="GET")
         resp = urllib.request.urlopen(req, timeout=5)
