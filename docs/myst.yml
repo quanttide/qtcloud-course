@@ -1,7 +1,7 @@
 version: 1
 project:
   title: 量潮课程云文档
-  description: qtcloud-course 的文档：课程云 provider 的接口参考与开发入口。
+  description: qtcloud-course 的文档：课程云接口、命令行、页面参考与教师使用指南。
   keywords: [量潮, 课程云, 课程]
   authors:
     - name: 量潮科技

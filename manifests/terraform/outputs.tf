@@ -33,3 +33,13 @@ output "lite_cdn_domain" {
   description = "课程清单 lite 站点域名"
   value       = alicloud_cdn_domain_new.lite.domain_name
 }
+
+output "docs_bucket" {
+  description = "产品文档站 OSS 桶（deploy-docs.yml 上传目标）"
+  value       = alicloud_oss_bucket.docs.bucket
+}
+
+output "docs_cdn_domain" {
+  description = "产品文档站域名"
+  value       = alicloud_cdn_domain_new.docs.domain_name
+}

@@ -75,3 +75,9 @@ variable "oss_lite_bucket" {
   type        = string
   default     = "qtcloud-course-lite"
 }
+
+variable "oss_docs_bucket" {
+  description = "产品文档站桶名（OSS 全局唯一；可覆盖，默认 qtcloud-course-docs）"
+  type        = string
+  default     = "qtcloud-course-docs"
+}

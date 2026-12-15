@@ -1,6 +1,6 @@
 # 量潮课程云文档
 
-qtcloud-course 的文档源文件，用 MyST Markdown 写，站点配置见 `myst.yml`。
+qtcloud-course 的文档源文件，用 MyST Markdown 写，发布到 [docs.course.cloud.quanttide.com](https://docs.course.cloud.quanttide.com)。
 
 ## 目录
 
@@ -30,3 +30,7 @@ myst start
 ```
 
 构建静态页用 `myst build --html`，产物在 `docs/_build/html`。
+
+## 发布
+
+推 `docs/v<版本>` 标签触发 [deploy-docs.yml](../.github/workflows/deploy-docs.yml)：构建 MyST HTML → terraform 只 apply docs 资源（桶、CDN、DNS）→ 上传 OSS → 刷新 CDN。
