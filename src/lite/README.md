@@ -12,13 +12,9 @@
 
 四段课程轴，先后关系：通识（大一）→ 学科（大二）→ 领域（大三）→ 职业（大四）。先把 AI 当顺手的工具，再打学科基础、进具体领域，最后接轨社会。上线一门，就把一门从"研发中"翻成"已上线"。
 
-**哪几门课、每门几个课时，仓里不写**：清单是业务数据，按四段挂着课，站点取 `/courses.json`（学员站桶根，`Cache-Control: no-cache`），改目录只改 OSS 上那个对象：
+**哪几门课、每门几个课时，仓里不写**：清单事实源在课程服务（provider），站点取 `GET /courses` 与各课程 `GET /courses/{id}/lessons` 组装成 `{courses, lessons}`。Studio 通过 provider 修改课程/课时后，Lite 刷新即可见。
 
-```bash
-ossutil cp courses.json oss://qtcloud-course-lite/courses.json -f
-```
-
-本地开发先把对象取到 `public/courses.json`（已 gitignore），否则清单页会提示"课程清单没取到"。
+课程服务基址：release 默认 `https://api.quanttide.com/qtcloud-course`，本地 dev 默认 `http://localhost:8080`；需要覆盖时设 `VITE_API_BASE`（环境变量文件不入仓）。
 
 ## 开发
 
@@ -35,7 +31,8 @@ npm run build   # tsc -b && vite build
 
 ```
 src/
-├── courses.ts     # 清单加载与落位规则（loadCourses → /courses.json；materialHref / coursePath / lessonPath）
+├── api.ts         # 课程服务客户端（课程清单 / 课时 / 场景 / 验收）
+├── courses.ts     # 清单加载与落位规则（loadCourses → provider；contentHref / coursePath / lessonPath）
 ├── App.tsx        # 路径路由三页：清单 → 课程页 → 课时页
 └── App.test.tsx   # 顺序、状态计数、课程与课时链接断言
 ```

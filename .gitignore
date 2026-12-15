@@ -20,6 +20,8 @@ manifests/terraform/.terraform.lock.hcl
 node_modules/
 dist/
 src/lite/public/courses/
+# 本地 / 构建环境变量不入仓
+src/lite/.env*
 # 课程清单从 OSS 拉（/catalog.json），本地开发手工取一份，不入仓
 src/lite/public/catalog.json
 

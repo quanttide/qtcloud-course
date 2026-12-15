@@ -15,8 +15,8 @@ import {
 } from './courses'
 
 /**
- * 测试清单是合成数据：业务目录放在学员站桶的 /courses.json，仓里不放真目录。
- * 断言只对结构与落位规则负责，具体哪门课上线去问 OSS 上那份对象。
+ * 测试清单是合成数据：业务目录来自课程服务（/courses + /courses/{id}/lessons），
+ * 仓里不放真目录；断言只对结构与落位规则负责。
  */
 const list: CourseList = {
   courses: [
@@ -70,12 +70,18 @@ const body = (data: unknown): Body => ({
   json: () => Promise.resolve(data),
 })
 
-/** 默认只应答清单；其余地址交给 handler（不给就拒绝，暴露意外请求） */
+/** 默认只应答课程清单；其余地址交给 handler（不给就拒绝，暴露意外请求） */
 function stubFetch(handler?: (url: string) => Promise<unknown> | undefined) {
   vi.stubGlobal(
     'fetch',
     vi.fn((url: string) => {
-      if (url.endsWith('/courses.json')) return Promise.resolve(body(list))
+      const path = new URL(url, 'http://localhost').pathname
+      if (path === '/courses') return Promise.resolve(body(list.courses))
+      const courseLessons = path.match(/^\/courses\/([^/]+)\/lessons$/)
+      if (courseLessons) {
+        const courseId = decodeURIComponent(courseLessons[1])
+        return Promise.resolve(body(list.lessons.filter((lesson) => lesson.courseId === courseId)))
+      }
       const handled = handler?.(url)
       if (handled) return handled
       return Promise.reject(new Error(`unexpected ${url}`))

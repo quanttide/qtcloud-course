@@ -19,7 +19,7 @@
 
 | 数据 | 来源 | 取不到时 |
 |------|------|----------|
-| 课程清单与课时目录 | 站点根 `/courses.json` | `课程清单没取到（<原因>）。稍后刷新重试。` |
+| 课程清单与课时目录 | provider：`GET /courses` + `GET /courses/{id}/lessons` | `课程清单没取到（<原因>）。稍后刷新重试。` |
 | 课时内容实体 | provider：`GET /lessons/{id}`、`/lessons/{id}/scenes`、`/lessons/{id}/criteria` | `课件没取到（<原因>）。稍后刷新重试。` |
 | 成品课件 | 站内静态文件 `/courses/<课程>/lessons/<课时>.html` | 浏览器内嵌页自行报错 |
 
@@ -210,4 +210,4 @@ npm test
 npm run dev
 ```
 
-本地预览课程清单需先把 `/courses.json` 取到 `public/courses.json`（不入仓）。
+本地开发连 `http://localhost:8080`（或通过 `VITE_API_BASE` 指定课程服务基址），无需准备静态课程清单。

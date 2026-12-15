@@ -1,8 +1,8 @@
 /**
  * 课程清单：模型与取法来自 quanttide-course 标准库，这里只留站内路由与落位规则。
  *
- * 目录本身是业务数据，不在代码里：全部课程来自学员站桶根的
- * `/courses.json`（Cache-Control: no-cache），改目录只改 OSS 上那个对象，不改代码。
+ * 目录事实源在课程服务：`GET /courses` + 各课程 `GET /courses/{id}/lessons`，
+ * Studio 通过 provider 改完，Lite 刷新即可见。
  */
 import {
   allCourses,
@@ -11,20 +11,20 @@ import {
   groupByLevel,
   lessonSlug,
   lessonsOf,
-  loadCourseList,
   type Course,
   type CourseList,
   type Lesson,
   type Level,
   type LevelGroup,
 } from 'quanttide-course'
+import { fetchCourseList } from './api'
 
 export { allCourses, getCourse, getLesson, groupByLevel, lessonSlug, lessonsOf }
 export type { Course, CourseList, Lesson, Level, LevelGroup }
 
-/** 取 OSS 上的课程清单；取不到就抛给页面提示，不回退到代码里的副本 */
+/** 从课程服务取课程与课时目录；取不到就抛给页面提示，不回退到代码里的副本 */
 export function loadCourses(): Promise<CourseList> {
-  return loadCourseList('/courses.json')
+  return fetchCourseList()
 }
 
 /** 课件正文地址（站内静态文件）：路径路由下必须绝对——相对路径会按当前页 URL 解析错 */

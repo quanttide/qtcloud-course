@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Changed
+
+- 课程清单与课时目录改从课程服务取（`GET /courses` + `GET /courses/{id}/lessons`），不再读学员站桶的静态 `/courses.json`；Studio 改完 provider 刷新即见
+- 课程服务基址改为代码默认（release `https://api.quanttide.com/qtcloud-course`，dev `http://localhost:8080`），仍可用 `VITE_API_BASE` 覆盖；移除入仓的 `.env.production`
+
 ### Removed
 
 - 删除版本数据 `src/data/versions.json`、页脚版本链接与 `scripts/gen-versions.mjs` 生成链（lite / site 的 `gen:data` 前置脚本一并移除）
