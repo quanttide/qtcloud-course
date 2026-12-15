@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import {
   coursePath,
   lessonPath,
-  contentHref,
+  lessonRouteSlug,
   getCourse,
   getLesson,
   lessonsOf,
@@ -27,8 +27,12 @@ function parsePath(pathname: string): Route {
   if (parts[0] === 'courses' && parts[1] && parts.length === 2) {
     return { view: 'course', name: parts[1] }
   }
-  if (parts[0] === 'lessons' && parts[1] && parts[2]) {
-    return { view: 'lesson', name: parts[1], lesson: decodeURIComponent(parts[2]) }
+  if (parts[0] === 'lessons' && parts[1]) {
+    if (parts[2]) {
+      return { view: 'lesson', name: parts[1], lesson: decodeURIComponent(parts[2]) }
+    }
+    // 缺课时段的旧链接/截断链接：回到所属课程页，不落到首页
+    return { view: 'course', name: parts[1] }
   }
   return { view: 'list' }
 }
@@ -109,12 +113,20 @@ function CoursePage({ list, course }: { list: CourseList; course: Course }) {
         {lessons.length > 0 ? (
           <ol className="lessons">
             {lessons.map((lesson, index) => (
-              <li key={lesson.content}>
-                <a href={lessonPath(course.name, lesson.content)}>
-                  <span className="no">第 {index + 1} 课</span>
-                  <span className="title">{lesson.title}</span>
-                  <span className="arrow">→</span>
-                </a>
+              <li key={lessonRouteSlug(lesson) || index}>
+                {lesson.id ? (
+                  <a href={lessonPath(course.name, lesson)}>
+                    <span className="no">第 {index + 1} 课</span>
+                    <span className="title">{lesson.title}</span>
+                    <span className="arrow">→</span>
+                  </a>
+                ) : (
+                  <span className="lessonDisabled">
+                    <span className="no">第 {index + 1} 课</span>
+                    <span className="title">{lesson.title}</span>
+                    <span className="emptyHint">暂无结构化正文</span>
+                  </span>
+                )}
               </li>
             ))}
           </ol>
@@ -126,8 +138,19 @@ function CoursePage({ list, course }: { list: CourseList; course: Course }) {
   )
 }
 
-function LessonPage({ course, lesson }: { course: Course; lesson: Lesson }) {
-  const href = contentHref(lesson.content)
+function LessonPage({
+  course,
+  lesson,
+  lessons,
+}: {
+  course: Course
+  lesson: Lesson
+  lessons: Lesson[]
+}) {
+  const index = lessons.findIndex((item) => item.id === lesson.id)
+  const prev = index > 0 ? lessons[index - 1] : undefined
+  const next = index >= 0 && index < lessons.length - 1 ? lessons[index + 1] : undefined
+
   return (
     <main className="page lessonPage">
       <nav className="crumbs">
@@ -141,12 +164,29 @@ function LessonPage({ course, lesson }: { course: Course; lesson: Lesson }) {
             <div className="cardTop">
               <h1>{lesson.title}</h1>
             </div>
-            <a className="preview" href={href} target="_blank" rel="noopener">
-              新窗口打开课件 →
-            </a>
           </header>
-          <iframe className="lessonFrame" src={href} title={lesson.title} />
+          <p className="empty">这个课时还没有结构化正文，稍后再来看看。</p>
         </>
+      )}
+      {(prev?.id || next?.id) && (
+        <nav className="lessonNav" aria-label="课时导航">
+          <div>
+            {prev?.id && (
+              <a href={lessonPath(course.name, prev)} className="lessonNavLink">
+                <span className="lessonNavDir">‹ 上一课</span>
+                <span className="lessonNavTitle">{prev.title}</span>
+              </a>
+            )}
+          </div>
+          <div className="lessonNavNext">
+            {next?.id && (
+              <a href={lessonPath(course.name, next)} className="lessonNavLink">
+                <span className="lessonNavDir">下一课 ›</span>
+                <span className="lessonNavTitle">{next.title}</span>
+              </a>
+            )}
+          </div>
+        </nav>
       )}
     </main>
   )
@@ -262,6 +302,7 @@ export default function App() {
   if (!course) return <NotFound />
   if (route.view === 'course') return <CoursePage list={list} course={course} />
 
-  const lesson = getLesson(lessonsOf(list, course), route.lesson)
-  return lesson ? <LessonPage course={course} lesson={lesson} /> : <NotFound />
+  const lessons = lessonsOf(list, course)
+  const lesson = getLesson(lessons, route.lesson)
+  return lesson ? <LessonPage course={course} lesson={lesson} lessons={lessons} /> : <NotFound />
 }

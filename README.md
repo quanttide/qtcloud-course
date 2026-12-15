@@ -5,7 +5,7 @@ AI原生课程研发与授课中心。
 ## 技术栈
 
 - `src/provider`：Go 服务端（课程内容 API，Course / Lesson / Scene / Criterion 四资源）
-- `src/lite`：学员站（React + Vite，课程列表 + 课时页 + 成品课件）
+- `src/lite`：学员站（React + Vite，课程清单 + 课程页 + 结构化课时页）
 - `src/site`：宣传站（React + Vite，一句话、一张结构图、一个入口）
 - `src/studio`：Flutter 课时工作台（Markdown 写课时、预览、存盘）
 - `src/cli`：Rust 命令行（读写课程服务）

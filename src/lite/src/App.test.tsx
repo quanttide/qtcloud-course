@@ -5,8 +5,7 @@ import App from './App'
 import {
   coursePath,
   lessonPath,
-  contentHref,
-  lessonSlug,
+  lessonRouteSlug,
   getCourse,
   getLesson,
   allCourses,
@@ -17,6 +16,8 @@ import {
 /**
  * 测试清单是合成数据：业务目录来自课程服务（/courses + /courses/{id}/lessons），
  * 仓里不放真目录；断言只对结构与落位规则负责。
+ * 依赖的 quanttide-course@0.1.0 类型仍带历史字段 content，这里补空值满足类型，
+ * 页面已不再读取它。
  */
 const list: CourseList = {
   courses: [
@@ -42,23 +43,30 @@ const list: CourseList = {
       description: '示例摘要丙',
     },
   ],
-  // 课时另一张表：按 courseId 挂到课上
+  // 课时另一张表：按 courseId 挂到课上，课时 ID 是站内落位键
   lessons: [
     {
-      title: '第一课（走课程服务）',
+      title: '第一课（结构化正文）',
       id: 'demo-a-lesson1',
       courseId: '6f1c1a2e-0000-4000-8000-000000000001',
-      content: 'demo-a/phase1/lesson1/index.html',
+      content: '',
     },
     {
-      title: '第二课（成品课件）',
+      title: '第二课（结构化正文）',
+      id: 'demo-a-lesson2',
       courseId: '6f1c1a2e-0000-4000-8000-000000000001',
-      content: 'demo-a/phase1/lesson2/index.html',
+      content: '',
     },
     {
       title: '结业课',
+      id: 'demo-c-lesson1',
       courseId: '6f1c1a2e-0000-4000-8000-000000000003',
-      content: 'demo-c/hello-world.html',
+      content: '',
+    },
+    {
+      title: '待建设课时',
+      courseId: '6f1c1a2e-0000-4000-8000-000000000003',
+      content: '',
     },
   ],
 }
@@ -146,10 +154,21 @@ describe('课程页', () => {
     expect(items).toHaveLength(2)
     const hrefs = items.map((item) => within(item).getByRole('link').getAttribute('href'))
     expect(hrefs).toEqual(
-      lessonsOf(list, allCourses(list)[0]).map((lesson) => lessonPath('demo-a', lesson.content)),
+      lessonsOf(list, allCourses(list)[0]).map((lesson) => lessonPath('demo-a', lesson)),
     )
-    expect(hrefs[0]).toBe('/lessons/demo-a/lesson1')
-    expect(hrefs[1]).toBe('/lessons/demo-a/lesson2')
+    expect(hrefs[0]).toBe('/lessons/demo-a/demo-a-lesson1')
+    expect(hrefs[1]).toBe('/lessons/demo-a/demo-a-lesson2')
+  })
+
+  it('没有课时 ID 的课时只显示占位，不生成成品课件入口', async () => {
+    stubFetch()
+    window.history.pushState({}, '', coursePath('demo-c'))
+    render(<App />)
+
+    expect(await screen.findByRole('heading', { level: 1, name: '示例课丙' })).toBeInTheDocument()
+    expect(screen.getByText('待建设课时')).toBeInTheDocument()
+    expect(screen.getByText('暂无结构化正文')).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /待建设课时/ })).toBeNull()
   })
 
   it('课件还没上站的课程页给空态，不给课时列表', async () => {
@@ -162,6 +181,15 @@ describe('课程页', () => {
     expect(screen.getByText(/课件还没上站/)).toBeInTheDocument()
   })
 
+  it('缺课时段的旧链接回到所属课程页，不给首页', async () => {
+    stubFetch()
+    window.history.pushState({}, '', '/lessons/demo-a/')
+    render(<App />)
+
+    expect(await screen.findByRole('heading', { level: 1, name: '示例课甲' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { level: 1, name: '量潮课程云Lite' })).not.toBeInTheDocument()
+  })
+
   it('没有这个课程时给 404 空态', async () => {
     stubFetch()
     window.history.pushState({}, '', coursePath('nope'))
@@ -172,22 +200,13 @@ describe('课程页', () => {
 })
 
 describe('课时页', () => {
-  it('没有 id 的课时嵌成品课件，并能回课程页与清单', async () => {
+  it('没有结构化正文的课时不嵌成品课件，按 id 找不到时给 404', async () => {
     stubFetch()
-    window.history.pushState({}, '', lessonPath('demo-c', 'demo-c/hello-world.html'))
+    window.history.pushState({}, '', '/lessons/demo-c/hello-world')
     render(<App />)
 
-    expect(await screen.findByRole('heading', { level: 1, name: /结业课/ })).toBeInTheDocument()
-    const frame = screen.getByTitle(/结业课/) as HTMLIFrameElement
-    expect(frame.tagName).toBe('IFRAME')
-    expect(frame.getAttribute('src')).toBe('/courses/demo-c/lessons/hello-world.html')
-
-    expect(screen.getByRole('link', { name: '课程清单' }).getAttribute('href')).toBe('/')
-    expect(screen.getByRole('link', { name: '示例课丙' }).getAttribute('href')).toBe('/courses/demo-c')
-    expect(screen.getByRole('link', { name: /新窗口打开课件/ })).toHaveAttribute(
-      'href',
-      '/courses/demo-c/lessons/hello-world.html',
-    )
+    expect(await screen.findByText('没有这个页面。')).toBeInTheDocument()
+    expect(document.querySelector('iframe')).toBeNull()
   })
 
   it('有内容实体的课时：正文、救援方案、验收都从课程服务取', async () => {
@@ -197,13 +216,13 @@ describe('课时页', () => {
         return data({
           id: 'demo-a-lesson1',
           courseId: 'demo-a',
-          title: '第一课（走课程服务）',
+          title: '第一课（结构化正文）',
           description: '走通一条从文字到作品的产线。',
           method: 'real-world',
           onFail: '按各场景救援后重做',
         })
       }
-      if (url.endsWith('/scenes')) {
+      if (url.endsWith('/lessons/demo-a-lesson1/scenes')) {
         return data([
           {
             id: 'scene-1',
@@ -222,7 +241,7 @@ describe('课时页', () => {
           },
         ])
       }
-      if (url.endsWith('/criteria')) {
+      if (url.endsWith('/lessons/demo-a-lesson1/criteria')) {
         return data([
           { id: 'cri-1', lessonId: 'demo-a-lesson1', title: '交出草稿', description: '' },
           { id: 'cri-2', lessonId: 'demo-a-lesson1', title: '遮住文字仍读得通', description: '' },
@@ -230,11 +249,11 @@ describe('课时页', () => {
       }
       return undefined
     })
-    window.history.pushState({}, '', '/lessons/demo-a/lesson1')
+    window.history.pushState({}, '', '/lessons/demo-a/demo-a-lesson1')
     render(<App />)
 
     // 首屏只有第一个场景，第二个场景与验收都还没出现
-    expect(await screen.findByRole('heading', { level: 1, name: '第一课（走课程服务）' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: '第一课（结构化正文）' })).toBeInTheDocument()
     expect(await screen.findByText('第一步')).toBeInTheDocument()
     expect(screen.getByText(/心理活动要变成看得见的画面/)).toBeInTheDocument()
     expect(screen.getByText('卡住了 · 片段太长')).toBeInTheDocument()
@@ -259,6 +278,13 @@ describe('课时页', () => {
     fireEvent.click(screen.getByRole('button', { name: /上一步/ }))
     expect(screen.getByText('第二步')).toBeInTheDocument()
 
+    // 首课没有上一课，下一课指向同课程下一课时
+    expect(screen.queryByRole('link', { name: /上一课/ })).toBeNull()
+    expect(screen.getByRole('link', { name: /下一课/ })).toHaveAttribute(
+      'href',
+      '/lessons/demo-a/demo-a-lesson2',
+    )
+
     // 不再嵌成品课件
     expect(document.querySelector('iframe')).toBeNull()
   })
@@ -270,7 +296,7 @@ describe('课时页', () => {
       }
       return undefined
     })
-    window.history.pushState({}, '', '/lessons/demo-a/lesson1')
+    window.history.pushState({}, '', '/lessons/demo-a/demo-a-lesson1')
     render(<App />)
 
     expect(await screen.findByText(/课件没取到/)).toBeInTheDocument()
@@ -278,24 +304,26 @@ describe('课时页', () => {
 })
 
 describe('落位与查找', () => {
-  it('落位规则：平铺取文件名，嵌套取课时目录名', () => {
-    expect(lessonSlug('demo-b/hello-world.html')).toBe('hello-world')
-    expect(lessonSlug('demo-a/phase1/lesson1/index.html')).toBe('lesson1')
-    expect(lessonSlug('demo-a/phase2/realworld/lesson3/index.html')).toBe('lesson3')
-    expect(contentHref('demo-b/hello-world.html')).toBe('/courses/demo-b/lessons/hello-world.html')
-    expect(contentHref('demo-a/phase1/lesson1/index.html')).toBe(
-      '/courses/demo-a/lessons/lesson1.html',
+  it('课时一律按课时 ID 落位与查找', () => {
+    const structured = {
+      title: '第一周：四条业务线各试用一遍',
+      id: 'production-internship-first-tasks',
+      courseId: '6f1c1a2e-0000-4000-8000-000000000004',
+      content: '',
+    }
+    expect(lessonRouteSlug(structured)).toBe('production-internship-first-tasks')
+    expect(lessonPath('production-internship', structured)).toBe(
+      '/lessons/production-internship/production-internship-first-tasks',
     )
-  })
+    expect(getLesson([structured], 'production-internship-first-tasks')?.title).toBe(
+      '第一周：四条业务线各试用一遍',
+    )
 
-  it('按 name 找课程与课时', () => {
-    expect(getCourse(list, 'demo-a')?.title).toBe('示例课甲')
-    expect(getCourse(list, 'nope')).toBeUndefined()
-
+    // 旧课件落位不再作为课时键
     const course = getCourse(list, 'demo-a')!
     const lessons = lessonsOf(list, course)
-    expect(lessons).toHaveLength(2)
-    expect(getLesson(lessons, 'lesson2')?.title).toBe('第二课（成品课件）')
+    expect(getLesson(lessons, 'lesson2')).toBeUndefined()
+    expect(getLesson(lessons, 'demo-a-lesson2')?.title).toBe('第二课（结构化正文）')
     expect(getLesson(lessons, 'nope')).toBeUndefined()
   })
 })

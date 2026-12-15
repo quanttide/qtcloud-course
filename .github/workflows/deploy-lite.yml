@@ -104,10 +104,6 @@ jobs:
         working-directory: src/lite
         run: npm ci
 
-      # 课件同步：从 profile 仓按 courses/<目录>/lessons/<课时> 搬进 public/courses（单一事实源在 profile，本步只搬运）
-      - name: Sync course material
-        run: ./scripts/sync-material.sh
-
       - name: Build
         working-directory: src/lite
         run: npm run build
@@ -118,6 +114,18 @@ jobs:
           endpoint: ${{ env.OSS_ENDPOINT }}
           access-key-id: ${{ secrets.ALIYUN_ACCESS_KEY_ID }}
           access-key-secret: ${{ secrets.ALIYUN_ACCESS_KEY_SECRET }}
+
+      # SPA 深链回退：未命中路径返回 index.html 时状态码为 200（terraform website 块不暴露 HttpStatus，用 ossutil v2 API 补上）
+      - name: Configure SPA fallback (HTTP 200)
+        run: |
+          curl -sSL -o /tmp/ossutil2.zip https://gosspublic.alicdn.com/ossutil/v2/2.2.1/ossutil-2.2.1-linux-amd64.zip
+          unzip -q /tmp/ossutil2.zip -d /tmp/ossutil2
+          /tmp/ossutil2/ossutil-2.2.1-linux-amd64/ossutil api put-bucket-website \
+            --bucket "$OSS_BUCKET" --region cn-hangzhou --endpoint "$OSS_ENDPOINT" \
+            --website-configuration '{"IndexDocument":{"Suffix":"index.html","SupportSubDir":false,"Type":"0"},"ErrorDocument":{"Key":"index.html","HttpStatus":"200"}}'
+        env:
+          OSS_ACCESS_KEY_ID: ${{ secrets.ALIYUN_ACCESS_KEY_ID }}
+          OSS_ACCESS_KEY_SECRET: ${{ secrets.ALIYUN_ACCESS_KEY_SECRET }}
 
       # 缓存策略：哈希资源（assets/ 等）长缓存；固定名入口文件必须 no-cache，
       # 否则发版后浏览器/CDN 拿旧 JS（文件名不随内容变化）
@@ -134,21 +142,6 @@ jobs:
           for f in index.html; do
             ossutil cp dist/$f oss://${{ env.OSS_BUCKET }}/$f -f --meta "Cache-Control:no-cache"
           done
-
-      # 课件是固定名（courses/<目录>/lessons/<课时>.html）但内容会变，长缓存会让新版课件发不出来——重传一遍覆盖缓存头
-      - name: Upload material files（no-cache）
-        working-directory: src/lite
-        run: |
-          if [ -d dist/courses ]; then
-            find dist/courses -type f | while read -r f; do
-              # 去掉 dist/ 前缀：桶里路径是 courses/<课>/lessons/<课时>.html，
-              # 用 $f 直拼会把课件写成 dist/courses/... 的孤儿对象
-              rel="${f#dist/}"
-              ossutil cp "$f" "oss://${{ env.OSS_BUCKET }}/$rel" -f --meta "Cache-Control:no-cache"
-            done
-          else
-            echo "dist/courses 不存在（courses.ts 无 material？），跳过"
-          fi
 
       - name: Refresh CDN
         run: |

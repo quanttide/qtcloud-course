@@ -2,6 +2,22 @@
 
 ## [Unreleased]
 
+## [0.1.3] - 2026-12-16
+
+### Changed
+
+- **全面淘汰成品课件与静态 HTML iframe**：全部课时改为按课程服务的结构化内容（课时 / 场景 / 验收标准）统一渲染；课时路由一律按课时 ID 落位，不再读取课件路径
+- 课时页底部增加「上一课 / 下一课」导航，按课程内课时顺序切换
+
+### Removed
+
+- 删掉成品课件分支与 `contentHref` / `lessonSlug` 落位；删除静态课件同步脚本 `scripts/sync-material.sh`，部署流程不再搬运或重传课件 HTML
+
+### Fixed
+
+- 深链（`/courses/:name`、`/lessons/:课程/:课时`）直接打开返回 HTTP 200：OSS 站点托管 `ErrorDocument.HttpStatus` 设为 200，部署流程每次应用
+- 只有课程服务结构化正文（`content` 为空）的课时改用课时 ID 落位，修复 `production-internship` 等课程的课时链接全指向 `/lessons/<课程>/`（落到首页）；缺课时段的旧链接回到所属课程页
+
 ## [0.1.2] - 2026-12-15
 
 ### Changed
