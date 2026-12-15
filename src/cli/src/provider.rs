@@ -1,7 +1,5 @@
 //! 课程服务（provider）客户端：读写内容实体（Course / Lesson / Scene / Criterion）。
 //!
-//! 与 `course/lesson/scene blueprint`（LLM 生成蓝图）分开：这里是验证层——
-//! 把蓝图或人工修改后的 JSON 真的推到服务里，再从服务读回来核对。
 //! 模型与路径常量来自课程云标准库 `quanttide-course`；接口见 provider 的
 //! `docs/api-references/provider.md`。
 
@@ -24,13 +22,13 @@ pub enum Resource {
 }
 
 impl Resource {
-    /// 从命令行字符串解析；别名兼容单复数。
+    /// 从命令行字符串解析；资源名固定单数。
     pub fn parse(raw: &str) -> Result<Self, String> {
         match raw {
-            "course" | "courses" => Ok(Resource::Course),
-            "lesson" | "lessons" => Ok(Resource::Lesson),
-            "scene" | "scenes" => Ok(Resource::Scene),
-            "criterion" | "criteria" => Ok(Resource::Criterion),
+            "course" => Ok(Resource::Course),
+            "lesson" => Ok(Resource::Lesson),
+            "scene" => Ok(Resource::Scene),
+            "criterion" => Ok(Resource::Criterion),
             other => Err(format!(
                 "未知资源 {}（可用：course / lesson / scene / criterion）",
                 other
@@ -120,6 +118,18 @@ impl ProviderClient {
         resp.into_json().map_err(|e| format!("解析响应失败: {}", e))
     }
 
+    /// 创建实体（POST）；返回服务端创建的实体
+    pub fn create(&self, path: &str, body: &Value) -> Result<Value, String> {
+        let url = self.url(path);
+        let resp = self
+            .client
+            .post(&url)
+            .set("Content-Type", "application/json")
+            .send_json(body.clone())
+            .map_err(|e| format!("创建失败: {}", e))?;
+        resp.into_json().map_err(|e| format!("解析响应失败: {}", e))
+    }
+
     /// 删除实体（DELETE）
     pub fn delete(&self, resource: Resource, id: &str) -> Result<(), String> {
         let url = self.url(&resource.entity_path(id));
@@ -131,18 +141,6 @@ impl ProviderClient {
                 ureq::Error::Status(404, _) => "资源不存在（404）".to_string(),
                 other => format!("删除失败: {}", other),
             })
-    }
-
-    /// 新建场景（挂在课时下）
-    pub fn create_scene(&self, lesson_id: &str, body: &Value) -> Result<Value, String> {
-        let url = self.url(&lesson_scenes_path(lesson_id));
-        let resp = self
-            .client
-            .post(&url)
-            .set("Content-Type", "application/json")
-            .send_json(body.clone())
-            .map_err(|e| format!("创建失败: {}", e))?;
-        resp.into_json().map_err(|e| format!("解析响应失败: {}", e))
     }
 
     fn url(&self, path: &str) -> String {
@@ -226,16 +224,47 @@ pub fn run_delete(resource: &str, id: &str, api_base_url: &str) {
     }
 }
 
+fn read_json_file(file: &str) -> Value {
+    let raw = std::fs::read_to_string(file)
+        .unwrap_or_else(|e| fail(format!("读取 {} 失败 - {}", file, e)));
+    serde_json::from_str(&raw).unwrap_or_else(|e| fail(format!("JSON 解析失败 - {}", e)))
+}
+
 /// 用 JSON 文件整体更新实体，并打印服务端保存后的结果（更新是否生效以此为准）
 pub fn run_put(resource: &str, id: &str, file: &str, api_base_url: &str) {
     let resource = Resource::parse(resource).unwrap_or_else(|e| fail(e));
-    let raw = std::fs::read_to_string(file)
-        .unwrap_or_else(|e| fail(format!("读取 {} 失败 - {}", file, e)));
-    let body: Value =
-        serde_json::from_str(&raw).unwrap_or_else(|e| fail(format!("JSON 解析失败 - {}", e)));
+    let body = read_json_file(file);
 
     match ProviderClient::new(api_base_url).put(resource, id, &body) {
         Ok(saved) => print_json(&saved),
         Err(e) => fail(e),
     }
+}
+
+fn run_create(path: &str, file: &str, api_base_url: &str) {
+    let body = read_json_file(file);
+    match ProviderClient::new(api_base_url).create(path, &body) {
+        Ok(created) => print_json(&created),
+        Err(e) => fail(e),
+    }
+}
+
+/// 新建课程，并打印服务端创建的实体
+pub fn run_create_course(file: &str, api_base_url: &str) {
+    run_create(ROUTE_COURSES, file, api_base_url);
+}
+
+/// 在某课程下新建课时，并打印服务端创建的实体
+pub fn run_create_lesson(course_id: &str, file: &str, api_base_url: &str) {
+    run_create(&course_lessons_path(course_id), file, api_base_url);
+}
+
+/// 在某课时下新建场景，并打印服务端创建的实体
+pub fn run_create_scene(lesson_id: &str, file: &str, api_base_url: &str) {
+    run_create(&lesson_scenes_path(lesson_id), file, api_base_url);
+}
+
+/// 在某课时下新建验收标准，并打印服务端创建的实体
+pub fn run_create_criterion(lesson_id: &str, file: &str, api_base_url: &str) {
+    run_create(&lesson_criteria_path(lesson_id), file, api_base_url);
 }

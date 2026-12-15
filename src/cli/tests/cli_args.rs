@@ -11,40 +11,67 @@ fn test_help_contains_all_commands() {
     assert!(stdout.contains("course"), "help 应包含 course");
     assert!(stdout.contains("lesson"), "help 应包含 lesson");
     assert!(stdout.contains("scene"), "help 应包含 scene");
+    assert!(stdout.contains("criterion"), "help 应包含 criterion");
+    assert!(!stdout.contains(" api "), "顶层命令不应包含 api");
 }
 
 #[test]
 fn test_course_help_has_subcommands() {
     let output = cli_binary().args(["course", "--help"]).output().unwrap();
     let stdout = String::from_utf8_lossy(&output.stdout);
-    assert!(stdout.contains("blueprint"), "course help 应包含 blueprint");
-    assert!(stdout.contains("design"), "course help 应包含 design");
-    assert!(stdout.contains("preview"), "course help 应包含 preview");
+    for sub in ["list", "get", "create", "update", "delete"] {
+        assert!(stdout.contains(sub), "course help 应包含 {}", sub);
+    }
+    for removed in ["blueprint", "design", "preview"] {
+        assert!(
+            !stdout.contains(removed),
+            "course help 不应包含 {}",
+            removed
+        );
+    }
 }
 
 #[test]
 fn test_lesson_help_has_subcommands() {
     let output = cli_binary().args(["lesson", "--help"]).output().unwrap();
     let stdout = String::from_utf8_lossy(&output.stdout);
-    assert!(stdout.contains("blueprint"));
-    assert!(stdout.contains("design"));
-    assert!(stdout.contains("preview"));
-}
-
-#[test]
-fn test_api_help_has_subcommands() {
-    let output = cli_binary().args(["api", "--help"]).output().unwrap();
-    assert!(output.status.success(), "api --help 应成功");
-    let stdout = String::from_utf8_lossy(&output.stdout);
-    for sub in ["courses", "lessons", "scenes", "criteria", "get", "put"] {
-        assert!(stdout.contains(sub), "api help 应包含 {}", sub);
+    for sub in ["list", "get", "create", "update", "delete"] {
+        assert!(stdout.contains(sub), "lesson help 应包含 {}", sub);
+    }
+    for removed in ["blueprint", "design", "preview"] {
+        assert!(
+            !stdout.contains(removed),
+            "lesson help 不应包含 {}",
+            removed
+        );
     }
 }
 
 #[test]
-fn test_api_put_requires_file() {
+fn test_scene_help_has_subcommands() {
+    let output = cli_binary().args(["scene", "--help"]).output().unwrap();
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    for sub in ["list", "get", "create", "update", "delete"] {
+        assert!(stdout.contains(sub), "scene help 应包含 {}", sub);
+    }
+    for removed in ["blueprint", "design", "preview"] {
+        assert!(!stdout.contains(removed), "scene help 不应包含 {}", removed);
+    }
+}
+
+#[test]
+fn test_criterion_help_has_subcommands() {
+    let output = cli_binary().args(["criterion", "--help"]).output().unwrap();
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    for sub in ["list", "get", "create", "update", "delete"] {
+        assert!(stdout.contains(sub), "criterion help 应包含 {}", sub);
+    }
+}
+
+#[test]
+fn test_lesson_update_requires_file() {
     let output = cli_binary()
-        .args(["api", "put", "lesson", "less-1"])
+        .args(["lesson", "update", "less-1"])
         .output()
         .unwrap();
     assert!(!output.status.success(), "缺 FILE 位置参数应报错");
@@ -57,45 +84,23 @@ fn test_api_put_requires_file() {
 }
 
 #[test]
-fn test_scene_help_has_subcommands() {
-    let output = cli_binary().args(["scene", "--help"]).output().unwrap();
-    let stdout = String::from_utf8_lossy(&output.stdout);
-    assert!(stdout.contains("blueprint"));
-    assert!(stdout.contains("design"));
-    assert!(stdout.contains("preview"));
-}
-
-#[test]
-fn test_course_preview_missing_args_fails() {
-    let output = cli_binary().args(["course", "preview"]).output().unwrap();
-    assert!(!output.status.success());
+fn test_course_create_requires_file() {
+    let output = cli_binary().args(["course", "create"]).output().unwrap();
+    assert!(!output.status.success(), "缺 FILE 位置参数应报错");
     let stderr = String::from_utf8_lossy(&output.stderr);
     assert!(
-        stderr.contains("--from") || stderr.contains("required"),
-        "应提示缺少 --from"
+        stderr.contains("<FILE>") || stderr.contains("required"),
+        "应提示缺少 FILE 参数: {}",
+        stderr
     );
 }
 
 #[test]
-fn test_lesson_preview_with_template_flag() {
-    let output = cli_binary()
-        .args(["lesson", "preview", "--help"])
-        .output()
-        .unwrap();
-    let stdout = String::from_utf8_lossy(&output.stdout);
-    assert!(
-        stdout.contains("--template"),
-        "lesson preview help 应包含 --template"
-    );
-}
-
-#[test]
-fn test_scene_preview_has_from_to() {
-    let output = cli_binary()
-        .args(["scene", "preview", "--help"])
-        .output()
-        .unwrap();
-    let stdout = String::from_utf8_lossy(&output.stdout);
-    assert!(stdout.contains("--from"));
-    assert!(stdout.contains("--to"));
+fn test_removed_blueprint_commands_rejected() {
+    for group in ["course", "lesson", "scene"] {
+        for removed in ["blueprint", "design", "preview"] {
+            let output = cli_binary().args([group, removed]).output().unwrap();
+            assert!(!output.status.success(), "{} {} 应不再存在", group, removed);
+        }
+    }
 }

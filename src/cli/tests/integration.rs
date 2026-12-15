@@ -7,7 +7,6 @@ use std::time::Duration;
 use serde_json::Value;
 
 use qtcloud_course_cli::provider::{ProviderClient, Resource};
-use qtcloud_course_cli::types::validate_course_json;
 
 // ── Helper: Mock Provider 服务器 ──────────────────────────────
 
@@ -70,7 +69,7 @@ fn handle_connection(stream: TcpStream, stored: &Mutex<Option<Value>>) {
         String::new()
     };
 
-    // 构造响应：按当前 API 路由（无 /v1 前缀，资源根路径）
+    // 构造响应：按当前路由（无 /v1 前缀，资源根路径）
     let json_response = |status: &str, body: String| {
         format!(
             "HTTP/1.1 {}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
@@ -84,6 +83,15 @@ fn handle_connection(stream: TcpStream, stored: &Mutex<Option<Value>>) {
 
     let response = if request_line.starts_with("DELETE /") {
         "HTTP/1.1 204 No Content\r\nConnection: close\r\n\r\n".to_string()
+    } else if request_line.starts_with("POST /courses/")
+        || request_line.starts_with("POST /lessons/")
+    {
+        let mut value: Value = serde_json::from_str(body_str.trim()).unwrap_or(Value::Null);
+        if let Some(obj) = value.as_object_mut() {
+            obj.insert("id".to_string(), serde_json::json!("new-1"));
+        }
+        *stored.lock().unwrap() = Some(value.clone());
+        json_response("201 Created", serde_json::to_string(&value).unwrap())
     } else if request_line.starts_with("PUT /lessons/") || request_line.starts_with("PUT /scenes/")
     {
         // 更新：把请求体存下并回显（CLI 以服务端返回值为准）
@@ -125,106 +133,7 @@ fn handle_connection(stream: TcpStream, stored: &Mutex<Option<Value>>) {
     let _ = reader.into_inner().write_all(response.as_bytes());
 }
 
-// ── Fixture 辅助 ─────────────────────────────────────────────
-
-fn fixture_path(name: &str) -> String {
-    format!("{}/tests/fixtures/{}", env!("CARGO_MANIFEST_DIR"), name)
-}
-
-fn load_fixture(name: &str) -> Value {
-    let path = fixture_path(name);
-    let content = std::fs::read_to_string(&path).unwrap_or_else(|e| {
-        panic!("无法读取 fixture {}: {}", path, e);
-    });
-    serde_json::from_str(&content).unwrap()
-}
-
-// ── 场景 1：validate 边界情况 ────────────────────────────────
-
-#[test]
-fn test_validate_valid_fixture() {
-    let json = load_fixture("valid_blueprint.json");
-    let result = validate_course_json(&json);
-    assert!(result.valid, "合法的蓝图应通过校验: {:?}", result.errors);
-}
-
-#[test]
-fn test_validate_invalid_fixture() {
-    let json = load_fixture("invalid_blueprint.json");
-    let result = validate_course_json(&json);
-    assert!(!result.valid, "非法的蓝图应校验失败");
-    assert!(
-        result.errors.iter().any(|e| e.contains("title")),
-        "应有关于 title 的错误: {:?}",
-        result.errors
-    );
-}
-
-#[test]
-fn test_validate_empty_courses_array() {
-    let json = serde_json::json!({
-        "title": "空课程项目",
-        "description": "还没有课程",
-        "courses": []
-    });
-    let result = validate_course_json(&json);
-    assert!(result.valid, "空 courses 数组应合法: {:?}", result.errors);
-}
-
-#[test]
-fn test_validate_deeply_nested_structure() {
-    let json = serde_json::json!({
-        "title": "深度学习课程",
-        "description": "多层嵌套验证",
-        "courses": (0..3).map(|i| serde_json::json!({
-            "title": format!("课程 {}", i),
-            "description": format!("课程 {} 描述", i),
-            "phases": (0..2).map(|j| serde_json::json!({
-                "title": format!("阶段 {}-{}", i, j),
-                "description": format!("阶段描述"),
-                "lessons": (0..2).map(|k| serde_json::json!({
-                    "title": format!("第 {} 课", k),
-                    "description": format!("课程描述"),
-                    "scenes": (0..2).map(|l| serde_json::json!({
-                        "title": format!("场景 {}", l),
-                        "type": if l == 0 { "lecture" } else { "exercise" },
-                        "description": "场景描述",
-                    })).collect::<Vec<_>>()
-                })).collect::<Vec<_>>()
-            })).collect::<Vec<_>>()
-        })).collect::<Vec<_>>()
-    });
-    let result = validate_course_json(&json);
-    assert!(result.valid, "深层嵌套应合法: {:?}", result.errors);
-}
-
-#[test]
-fn test_validate_missing_scenes() {
-    let json = serde_json::json!({
-        "title": "测试",
-        "description": "测试",
-        "courses": [{
-            "title": "课程",
-            "description": "课程",
-            "phases": [{
-                "title": "阶段",
-                "description": "阶段",
-                "lessons": [{
-                    "title": "课",
-                    "description": "课"
-                }]
-            }]
-        }]
-    });
-    let result = validate_course_json(&json);
-    assert!(
-        result.valid,
-        "缺少 scenes 应合法（场景层可选）: {:?}",
-        result.errors
-    );
-}
-
-// ── 场景 2：读课程服务与更新数据 ──────────────────────────────
+// ── 读课程服务与更新数据 ──────────────────────────────────────
 
 #[test]
 fn test_client_courses_lists_courses() {
@@ -291,6 +200,27 @@ fn test_client_put_lesson_sends_body_and_returns_saved() {
 }
 
 #[test]
+fn test_client_create_lesson_returns_created() {
+    let (base_url, stored) = start_mock_provider();
+    let client = ProviderClient::new(&base_url);
+
+    let body = serde_json::json!({
+        "title": "新课时",
+        "content": "vibe-creating/lesson2/index.html"
+    });
+    let created = client
+        .create("/courses/cour-1/lessons", &body)
+        .expect("创建应成功");
+
+    assert_eq!(created["id"].as_str(), Some("new-1"));
+    assert_eq!(created["title"].as_str(), Some("新课时"));
+    assert!(
+        stored.lock().unwrap().is_some(),
+        "mock server 应收到创建请求体"
+    );
+}
+
+#[test]
 fn test_client_connection_refused() {
     let client = ProviderClient::new("http://127.0.0.1:1");
     let result = client.courses();
@@ -322,9 +252,9 @@ fn test_client_delete_missing_returns_error() {
 }
 
 #[test]
-fn test_resource_parse_aliases() {
+fn test_resource_parse_singular() {
     assert!(matches!(
-        Resource::parse("criteria").unwrap(),
+        Resource::parse("criterion").unwrap(),
         Resource::Criterion
     ));
     assert!(matches!(
@@ -332,21 +262,9 @@ fn test_resource_parse_aliases() {
         Resource::Lesson
     ));
     assert_eq!(Resource::Scene.path(), "scenes");
+    assert!(Resource::parse("courses").is_err(), "资源名只接受单数");
     assert!(
         Resource::parse("program").is_err(),
         "旧模型 program 已不存在"
     );
-}
-
-// ── 场景 3：验证 CLI 核心逻辑可处理 fixture ─────────────────
-
-#[test]
-fn test_validate_via_cli_entrypoint() {
-    let json = load_fixture("valid_blueprint.json");
-    let result = validate_course_json(&json);
-    assert!(result.valid, "合法 fixture 校验应通过");
-
-    let invalid = load_fixture("invalid_blueprint.json");
-    let result2 = validate_course_json(&invalid);
-    assert!(!result2.valid, "非法 fixture 校验应失败");
 }

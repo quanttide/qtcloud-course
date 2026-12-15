@@ -1,5 +1,14 @@
 # CHANGELOG
 
+## [Unreleased]
+
+## [0.2.0-alpha.1] - 2026-12-15
+
+### Changed
+
+- 命令去掉 `api` 分组，按资源分为 `course` / `lesson` / `scene` / `criterion` 四组，每组提供 `list` / `get` / `create` / `update` / `delete`（原 `put` 改名 `update`）；资源名固定单数，不再接受 `courses` / `lessons` / `scenes` / `criteria` 别名
+- 移除 `blueprint` / `design` / `preview` 命令及 LLM 蓝图、校验与 HTML 预览模块，删除 `quanttide-agent` 依赖
+
 ## [0.1.1] - 2026-12-15
 
 ### Added
@@ -8,12 +17,6 @@
 ### Changed
 - 将 quanttide-course 依赖升级至 0.1.0
 - 统一课程研发文档口径，清除其中的直角引号
-
-## [Unreleased]
-
-### Changed
-
-- 接入课程云 Rust 标准库 `quanttide-course@0.1.0`：`api` 读写改用标准库 `Course / Lesson / Scene / Criterion` 模型，路径统一由标准库路由构造函数生成
 
 ## [0.1.1-alpha.2] - 2026-12-13
 
