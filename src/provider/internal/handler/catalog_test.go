@@ -1,9 +1,10 @@
 package handler
 
-// 课程读入口测试：/courses 列表（SortOrder 排序）/ 详情。
+// 课程读入口测试：/courses 列表（ID 排序）/ 详情、课时列表（ID 排序）。
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -61,5 +62,35 @@ func TestCourseList_SortOrder(t *testing.T) {
 	mux.ServeHTTP(w, req)
 	if w.Code != http.StatusNotFound {
 		t.Fatalf("detail nonexistent status = %d", w.Code)
+	}
+}
+
+// 课时列表按建课时顺序（ID 数值升序）返回：less-2 必须排在 less-10 前。
+func TestLessonList_SortedByID(t *testing.T) {
+	mux, cs, ls := setupReadMux()
+	c := cs.Create(&domain.Course{Title: "生产实习", Name: "prod", Level: "职业"})
+
+	created := make([]*domain.Lesson, 0, 12)
+	for i := 0; i < 12; i++ {
+		created = append(created, ls.Create(&domain.Lesson{CourseID: c.ID, Title: fmt.Sprintf("课时%d", i+1)}))
+	}
+
+	req := httptest.NewRequest("GET", "/courses/"+c.ID+"/lessons", nil)
+	w := httptest.NewRecorder()
+	mux.ServeHTTP(w, req)
+	if w.Code != http.StatusOK {
+		t.Fatalf("status = %d", w.Code)
+	}
+	var lessons []map[string]any
+	if err := json.Unmarshal(w.Body.Bytes(), &lessons); err != nil {
+		t.Fatalf("decode: %v (body=%s)", err, w.Body.String())
+	}
+	if len(lessons) != len(created) {
+		t.Fatalf("lessons = %d, want %d", len(lessons), len(created))
+	}
+	for i, l := range lessons {
+		if l["id"] != created[i].ID {
+			t.Fatalf("lesson[%d] = %v, want %s", i, l["id"], created[i].ID)
+		}
 	}
 }

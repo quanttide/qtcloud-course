@@ -17,9 +17,9 @@ func NewLessonHandler(s LessonStorer, cs CourseStorer) *LessonHandler {
 	return &LessonHandler{store: s, courseStore: cs}
 }
 
-// List GET /lessons：全部课时。
+// List GET /lessons：全部课时，按 ID 升序（建课时顺序）。
 func (h *LessonHandler) List(w http.ResponseWriter, r *http.Request) {
-	writeJSON(w, http.StatusOK, h.store.List())
+	writeJSON(w, http.StatusOK, sortedByID(h.store.List()))
 }
 
 // Get GET /lessons/{id}
@@ -72,10 +72,10 @@ func (h *LessonHandler) Delete(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// ListByCourse GET /courses/{courseId}/lessons：列出指定课程的课时。
+// ListByCourse GET /courses/{courseId}/lessons：列出指定课程的课时，按 ID 升序（建课时顺序）。
 func (h *LessonHandler) ListByCourse(w http.ResponseWriter, r *http.Request) {
 	courseID := r.PathValue("courseId")
-	writeJSON(w, http.StatusOK, sortedBySortOrder(h.store.ListWhere("courseId", courseID)))
+	writeJSON(w, http.StatusOK, sortedByID(h.store.ListWhere("courseId", courseID)))
 }
 
 // CreateByCourse POST /courses/{courseId}/lessons：在指定课程下创建课时。

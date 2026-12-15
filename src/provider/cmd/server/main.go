@@ -129,7 +129,7 @@ func buildMux(ch *handler.CourseHandler, crh *handler.CourseReadHandler, lh *han
 	mux.HandleFunc(http.MethodPut+" "+course.RouteCourse, ch.Update)
 	mux.HandleFunc(http.MethodDelete+" "+course.RouteCourse, ch.Delete)
 
-	// Lesson（全局 + 课程子路由；SortOrder 保证课时顺序）
+	// Lesson（全局 + 课程子路由；按 ID 升序，建课时顺序即顺序）
 	mux.HandleFunc(http.MethodGet+" "+course.RouteLessons, lh.List)
 	mux.HandleFunc(http.MethodPost+" "+course.RouteLessons, lh.Create)
 	mux.HandleFunc(http.MethodGet+" "+course.RouteLesson, lh.Get)

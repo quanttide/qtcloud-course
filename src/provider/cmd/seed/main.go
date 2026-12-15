@@ -97,7 +97,7 @@ func main() {
 
 // ensureCourse 按课程 ID（topic 目录名）复用课程，不存在才创建。
 // 课程是容器，已有记录时只挂课时、不改名——名字归 profile 仓的 README，由人维护。
-func ensureCourse(courses *store.OSSStore[domain.Course], topic, name, desc string, sortOrder int) *domain.Course {
+func ensureCourse(courses *store.OSSStore[domain.Course], topic, name, desc string) *domain.Course {
 	if c, ok := courses.Get(topic); ok {
 		// 已存在的课程按本次读到的内容补齐（标题/路由短名/介绍），不改 id
 		c.Title = name
@@ -161,13 +161,13 @@ func seedProfile(root string, overwrite bool,
 	sort.Strings(topics)
 
 	var courseN, lessonN, sceneN, criN int
-	for ci, topic := range topics {
+	for _, topic := range topics {
 		topicDir := filepath.Join(root, topic)
 		name := courseName(filepath.Join(topicDir, "README.md"), topic)
 		if _, existed := courses.Get(topic); !existed {
 			courseN++
 		}
-		course := ensureCourse(courses, topic, name, "", ci+1)
+		course := ensureCourse(courses, topic, name, "")
 		_ = course
 
 		subs, err := os.ReadDir(topicDir)

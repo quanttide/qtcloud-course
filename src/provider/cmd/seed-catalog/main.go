@@ -6,7 +6,7 @@
 //
 // 用法（生产/FC）：QTCLOUD_COURSE_STORE=oss QTCLOUD_OSS_*=<配置> go run ./cmd/seed-catalog
 // 用法（本地验证）：go run ./cmd/seed-catalog（默认 local）
-// 幂等：已存在 Course("prod") 时跳过。SortOrder 按 courses.json 里的顺序。
+// 幂等：已存在 Course("prod") 时跳过。课程顺序按 ID 升序（seed 固定 ID 即 slug）。
 
 package main
 
@@ -127,12 +127,10 @@ func loadProd(backend store.Store) courseJSON {
 	return prod
 }
 
-// seedProd 生产实习：模块展平为课时（跨模块按 SortOrder 全序），正文存 Scene.VerifyTip。
+// seedProd 生产实习：模块展平为课时（按创建顺序分配自增 ID），正文存 Scene.VerifyTip。
 func seedProd(lessons *store.OSSStore[domain.Lesson], scenes *store.OSSStore[domain.Scene], course *domain.Course, prod courseJSON) {
-	sortOrder := 0
 	for _, m := range prod.Modules {
 		for _, l := range m.Lessons {
-			sortOrder++
 			lesson := lessons.Create(&domain.Lesson{
 				CourseID: course.ID,
 				Title:    l.Title,

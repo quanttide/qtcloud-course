@@ -1,5 +1,16 @@
 # CHANGELOG
 
+## [Unreleased]
+
+### Fixed
+
+- 课时列表顺序确定：`GET /lessons`、`GET /courses/{courseId}/lessons` 改按 ID 升序（自增 ID 按数值比较，`less-2` 在 `less-10` 前）——beta.1 删掉课时 `sortOrder` 后，原 `sortedBySortOrder` 恒判相等、顺序落回 map 遍历序，每次请求顺序都可能不同
+
+### Changed
+
+- `GET /courses` 改用同一 ID 排序器（固定 slug ID 按字典序，行为不变）
+- 清掉引用已删字段的注释与种子脚本死参数（`sortedBySortOrder` 注释收窄到 Scene、`main.go`、`cmd/seed`、`cmd/seed-catalog`），测试载荷/断言对齐 beta.1 契约（去掉 `status` / `sortOrder` / `slug`）
+
 ## [0.2.0-alpha.1] - 2026-12-13
 
 ### Changed

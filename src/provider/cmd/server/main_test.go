@@ -58,7 +58,7 @@ func TestNewRouter_CourseTree(t *testing.T) {
 
 	// 创建课程
 	w := httptest.NewRecorder()
-	r := httptest.NewRequest("POST", "/courses", strings.NewReader(`{"name":"生产实习","status":"published","sortOrder":1}`))
+	r := httptest.NewRequest("POST", "/courses", strings.NewReader(`{"name":"生产实习"}`))
 	r.Header.Set("Content-Type", "application/json")
 	mux.ServeHTTP(w, r)
 	if w.Code != 201 {
@@ -67,8 +67,8 @@ func TestNewRouter_CourseTree(t *testing.T) {
 	var c map[string]any
 	json.Unmarshal(w.Body.Bytes(), &c)
 	courseID := c["id"].(string)
-	if c["slug"] == "" {
-		t.Fatal("course slug empty")
+	if courseID == "" {
+		t.Fatal("course id empty")
 	}
 
 	// 目录读入口：原始实体形态 + 排序
@@ -84,7 +84,7 @@ func TestNewRouter_CourseTree(t *testing.T) {
 
 	// 子路由建课时
 	w = httptest.NewRecorder()
-	r = httptest.NewRequest("POST", "/courses/"+courseID+"/lessons", strings.NewReader(`{"title":"创立故事","sortOrder":1,"status":"published"}`))
+	r = httptest.NewRequest("POST", "/courses/"+courseID+"/lessons", strings.NewReader(`{"title":"创立故事"}`))
 	r.Header.Set("Content-Type", "application/json")
 	mux.ServeHTTP(w, r)
 	if w.Code != 201 {

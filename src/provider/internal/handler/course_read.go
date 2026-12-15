@@ -5,7 +5,6 @@ package handler
 
 import (
 	"net/http"
-	"sort"
 )
 
 // CourseReadHandler 提供课程的读入口（与写操作同一路由面）。
@@ -17,13 +16,10 @@ func NewCourseReadHandler(cs CourseStorer) *CourseReadHandler {
 	return &CourseReadHandler{courseStore: cs}
 }
 
-// List GET /courses：全部课程实体，按 ID 排序（ID 是自增序号，建课顺序即列表顺序）。
+// List GET /courses：全部课程实体，按 ID 升序（ID 是自增序号，建课顺序即列表顺序；
+// 固定 slug ID 的课程按字典序）。
 func (h *CourseReadHandler) List(w http.ResponseWriter, r *http.Request) {
-	courses := h.courseStore.List()
-	sort.SliceStable(courses, func(i, j int) bool {
-		return courses[i].ID < courses[j].ID
-	})
-	writeJSON(w, http.StatusOK, courses)
+	writeJSON(w, http.StatusOK, sortedByID(h.courseStore.List()))
 }
 
 // Get GET /courses/{id}：单课详情（原始实体）。

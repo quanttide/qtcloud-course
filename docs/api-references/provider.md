@@ -9,26 +9,29 @@ qtcloud-course provider 的 HTTP 接口清单。单一路由面的内容资源�
 - 请求与响应均为 JSON；创建成功返回 201，删除成功返回 204；
 - 错误响应统一为 `{"error":"..."}`，状态码含义：400 参数非法、404 资源不存在、409 名称冲突；
 - 存储经 `QTCLOUD_COURSE_STORE` 选择：`memory`（默认，测试用）或 `oss`（生产，每表一个对象）；
-- 各实体的 `slug` 由服务端在创建时依据名称自动生成，无需传入；
-- 名称唯一性约束：Course 的 `name`、Lesson 的 `title`、Criterion 的 `title` 均全局唯一，重复创建返回 409。
+- 场景的 `slug` 由服务端在创建时依据标题自动生成，无需传入；
+- 名称唯一性约束：Course 的 `name`、Lesson 的 `title`、Criterion 的 `title` 均全局唯一，重复创建返回 409；
+- 顺序约定：课程与课时列表按 ID 升序（自增 ID 按数值、固定 slug ID 按字典序），背景见 toolkit `packages/go/pkg/course.go`。
 
 ## Course 课程
 
 | 方法 | 路径 | 说明 |
 |------|------|------|
-| GET | `/courses` | 全部课程实体，按 `sortOrder` 排序 |
+| GET | `/courses` | 全部课程实体，按 ID 升序 |
 | GET | `/courses/{id}` | 单课详情 |
 | POST | `/courses` | 创建 |
 | PUT | `/courses/{id}` | 更新 |
 | DELETE | `/courses/{id}` | 删除 |
 
 ```json
-{ "name": "生产实习", "description": "走进真实业务", "status": "published", "sortOrder": 5 }
+{ "title": "生产实习", "name": "prod", "level": "职业", "description": "走进真实业务" }
 ```
+
+课时不嵌在课程上：课时带 `courseId`，按课程取用 `GET /courses/{id}/lessons`。
 
 ## Lesson 课时
 
-课程的子资源；`sortOrder` 保证课时顺序。
+课程的子资源；列表按 ID 升序（自增 ID 按数值，建课时顺序即顺序）。
 
 | 方法 | 路径 | 说明 |
 |------|------|------|
@@ -43,15 +46,13 @@ qtcloud-course provider 的 HTTP 接口清单。单一路由面的内容资源�
 ```json
 {
   "title": "创立故事",
-  "description": "...",
-  "duration": 10,
-  "status": "published",
-  "startSceneId": "scen-1",
-  "criteria": ["cri-1"]
+  "id": "less-1",
+  "courseId": "prod",
+  "content": "prod/lesson1-story/index.html"
 }
 ```
 
-`criteria` 引用本课时的 Criterion ID；课时总验收 = 场景全过加跨场景约束。
+课时级验收标准不挂在课时上：按 `lessonId` 查 Criterion（`sceneId` 为空即课时级）。
 
 ## Scene 场景
 

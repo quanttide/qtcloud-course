@@ -91,12 +91,12 @@ func TestCourseHandler_WriteOps(t *testing.T) {
 	assertStatus(t, w, 200)
 	assertJSONArray(t, w)
 
-	w = request(t, mux, "POST", "/courses", `{"name":"数据工程","status":"published","sortOrder":1}`)
+	w = request(t, mux, "POST", "/courses", `{"name":"数据工程"}`)
 	assertStatus(t, w, 201)
 	c := assertJSON(t, w)
 	cid := c["id"].(string)
-	if c["slug"] == "" {
-		t.Fatal("slug is empty")
+	if c["id"] == "" {
+		t.Fatal("id is empty")
 	}
 
 	w = request(t, mux, "POST", "/courses", `{invalid`)
@@ -142,11 +142,11 @@ func TestLessonHandler_CRUD(t *testing.T) {
 	assertStatus(t, w, 201)
 	courseID := assertJSON(t, w)["id"].(string)
 
-	w = request(t, mux, "POST", fmt.Sprintf("/courses/%s/lessons", courseID), `{"title":"课时1","duration":45,"sortOrder":1}`)
+	w = request(t, mux, "POST", fmt.Sprintf("/courses/%s/lessons", courseID), `{"title":"课时1"}`)
 	assertStatus(t, w, 201)
 	l := assertJSON(t, w)
 	lid := l["id"].(string)
-	if l["courseId"] != courseID || l["slug"] == "" {
+	if l["courseId"] != courseID || lid == "" {
 		t.Fatalf("Create by course = %v", l)
 	}
 
