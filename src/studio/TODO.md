@@ -1,23 +1,20 @@
-# TODO — 课时工作台
+# TODO — Studio
 
-> 定位：qtcloud-course 是研发实验场，Studio 是它的操作台——左写课时、右看学员端形态，把"改一处 → 看到学员看到的字"压在发版之前。
+> 定位：qtcloud-course 内容编辑台，覆盖课程云四资源 Course / Lesson / Scene / Criterion。
 
-## 已完成（2026-11-21）
+## 已完成（0.1.0-beta.1）
 
-- [x] 单页两栏工作台：左栏打开 `data/profile` 课时目录写 Markdown，右栏学员端形态实时预览
-- [x] md → Lesson 解析，五种块齐全，规则唯一（`lib/services/lesson_md.dart`），解析失败当场报错
-- [x] 保存写回正本目录，Studio 不留副本
-- [x] 收敛旧多屏（ProgramScreen / SceneEditorScreen / PreviewScreen）与 Program / Phase 模型
+- [x] 推翻重写：从本地 Markdown 课时工作台改为课程云四资源编辑器
+- [x] 课程、课时、场景、验收标准完整 CRUD（经 Provider API）
+- [x] 管理员登录（qtcloud-auth `/oauth/token`）与 Bearer token 本地存储
+- [x] 场景编辑覆盖全部字段：正文、视频、验证方式、排序、步骤、分支、救援方案、验收标准引用
+- [x] 删除二次确认
+- [x] `flutter analyze` 零告警、`flutter test` 全部通过、`flutter build web` 通过
 
 ## 下一刀
 
-- [ ] `index.json` 同步：保存时把 steps 写回 profile 的机器可读文件——先定 steps 与 scenes 的对应，不许凭空生成
-- [ ] AI创意 / AI工作 / AI教学 在 `data/profile` 补成课时目录（现在只有 html 课件，学员端内容仍是手抄）
-- [ ] 目录选择改原生对话框（现在是路径按钮）
-- [ ] 远程模式：连 provider 推送（照 qtcloud-media 的 `remote_io`）
-- [x] `studio/*` tag → OSS + CDN 的部署 workflow（`.github/workflows/deploy-studio.yml`，域名 studio.course.cloud.quanttide.com）
-
-## 验证
-
-- [x] `flutter analyze` 零告警
-- [x] `flutter test` 19 个全通过
+- [ ] 场景列表拖拽排序（目前用 `sortOrder` 字段手动调整）
+- [ ] 场景分支目标从已有场景下拉选择（目前手填场景 ID）
+- [ ] 编辑验收标准时支持改归属场景
+- [ ] 本地 profile 导入 / 导出（把 profile 课时目录映射成课程云结构）
+- [ ] ETag / If-Match 并发冲突提示与自动刷新

@@ -1,52 +1,58 @@
 # qtcloud-course-studio
 
-量潮课程云 Studio：**课时工作台**。单页两栏——左侧写课时 Markdown，右侧实时预览学员端形态。
+量潮课程云 Studio：**课程云四资源编辑台**。通过课程云 Provider API 完整管理课程、课时、场景与验收标准。
 
-形态照 `qtcloud-media` 的 studio：左内容、右预览。缺省纯本地，直接打开 `data/profile/<course>/lessonN-*/` 正本目录，保存即写回正本，Studio 不留第二份副本。
+## 能力
 
-## 为什么这么做
+- **课程 `Course`**：列表、新建、编辑、删除；字段 `title` / `name` / `level` / `description`
+- **课时 `Lesson`**：按课程列出、新建、编辑、删除；字段 `title` / `courseId` / `content`
+- **场景 `Scene`**：按课时列出、新建、编辑、删除；字段覆盖 `title` / `slug` / `body` / `videoUrl` / `verifyTip` / `sortOrder` / `steps` / `choices` / `fallback` / `criteria`
+- **验收标准 `Criterion`**：按课时列出（含场景级）、新建（课时级或挂到场景）、编辑、删除
 
-**打开即放示例数据**：`assets/sample-lesson.md`（AI创意第 1 课）在启动时装进内存——页面空着就看不出这是干什么的，现在左栏是它的 Markdown、右栏是学员端形态，一眼看懂。示例与浏览器暂存都不是正本，保存时提示"已存到内存（不是正本）"（`isFileBacked`）。
+界面单页三栏式：左侧课程与课时树，右侧课程表单或课时工作区（课时字段 + 场景列表 + 验收标准列表）；删除操作有二次确认。
 
-**同一份课时内容过去有三份**（课件 HTML、教程脚本、lite 的 `data/lessons/*.ts`），靠人手抄对齐，改一句要发一个 patch——2026-11-21 AI创意第 3 步一句话连发 0.2.4 / 0.2.5 / 0.2.6 三个版本，每版都要等肉眼比对。工作台把对齐挪到发版之前：
+## 登录与接口
 
-- **右边就是学员看到的**：按与 qtclass-lite 相同的块模型渲染（本仓 `lib/models/lesson.dart` ↔ lite `src/models/lesson.ts`，两边字段改动必须同步）
-- **左边就是正本**：桌面端编辑 `data/profile` 里的 Markdown，保存落盘，没有中间副本；浏览器端没有文件系统，走内存（打开本机 .md 装入、保存另存为下载），读写层按平台分叉在 `lesson_store_io.dart` / `lesson_store_web.dart`（`dart:io` 在 Web 上会直接抛错，曾因此灰屏）
-- **解析当场报错**：缺标题、围栏未闭合、块悬空都直接显示，不静默吞掉
-- **课程云结构**：课时目录有 `index.json` 时，右栏可切到「课程云结构」预览——用 `quanttide_course` 标准库的 `LessonContent / Scene / Criterion` 解析（对齐 provider seed 口径），与学员端课程云模型同源
+读写走课程云 Provider：GET 公开，POST / PUT / DELETE 需要 qtcloud-auth 管理员 token（`role=admin`）。顶栏「管理员登录」调用 qtcloud-auth `/oauth/token`，token 存在本地 `shared_preferences`，写请求自动带 `Authorization: Bearer ...`。
+
+接口基址默认：
+
+- release：`https://api.quanttide.com/qtcloud-course`
+- debug：`http://localhost:8080`
+
+可在构建时覆盖：
+
+```bash
+flutter run \
+  --dart-define=QTCLOUD_COURSE_API_BASE_URL=http://localhost:8080 \
+  --dart-define=QTCLOUD_AUTH_API_BASE_URL=http://localhost:8080
+```
+
+浏览器写接口依赖 Provider 放行 CORS `Authorization` 头（provider `v0.2.1`）。
 
 ## 运行 / 测试
 
 ```bash
+flutter pub get
 flutter run           # 本地运行
 flutter analyze       # 零告警
 flutter test          # 全部通过
+flutter build web     # 构建 Web 版
 ```
-
-打开内容：点右上"打开课时目录"选 `data/profile/<course>/lessonN-*/`，左栏选文件编辑，右栏实时预览，点"保存"写回。
-
-## 课时 Markdown 约定
-
-规则只有一份，在 `lib/services/lesson_md.dart`。围栏写成 **MyST directive 形状**（`​```{copy}`，与仓内 `​```{tab-set}`、`​:::{tab-item}` 同形），所以在 MyST 语义下它是自定义 directive，不是平行方言；语义归课时契约（下面七种），不迁就 MyST 的 admonition：
-
-| 写法 | 解析结果 |
-|------|---------|
-| `# 课时标题` | 课时标题（只认第一个），其后第一段是 lede |
-| `## 步骤标题` | 新步骤，序号按顺序从 1 起；其后第一段是"要做的动作" |
-| ` ```{copy} 标签 ` | 一键复制块，正文原样作 text |
-| ` ```{note} 标签 ` | 预期结果块，正文逐行 |
-| ` ```{code} 标签 ` | 回显块，以 `✓` 开头的行记为完成态 |
-| ` ```{link} 标签 ` | 链接块，正文第一行 url、其余是 tip |
-| ` ```{image} 标签 ` | 对照图块，正文第一行 src、第二行 alt、其余是 tip |
-| ` ```{tip} ` / ` ```{foot} ` | 课末提示 / 页脚一句话 |
 
 ## 结构
 
 | 文件 | 职责 |
 |------|------|
-| `lib/models/lesson.dart` | 课时契约，与 lite 的 `Lesson` 同形 |
-| `lib/services/lesson_md.dart` | Markdown → Lesson 解析，规则唯一 |
-| `lib/services/lesson_store.dart` | 存储接口与按平台选择（桌面读写正本目录 / 浏览器内存），拒绝跨目录文件名 |
-| `assets/sample-lesson.md` | 打开即放示例课时 |
-| `lib/widgets/lesson_preview.dart` | 学员端形态渲染，结构照 lite 的 `LessonDetail.tsx` |
-| `lib/screens/workbench_screen.dart` | 单页两栏：目录 / 文件 / 编辑器 + 预览 |
+| `lib/services/course_api.dart` | `CourseRepository` 契约与 `CourseApi` 客户端（四资源 CRUD、错误口径、token 注入） |
+| `lib/services/auth_api.dart` | qtcloud-auth 登录与 token 本地存储 |
+| `lib/screens/studio_screen.dart` | 主界面：侧栏课程/课时树 + 右侧编辑区与 CRUD 编排 |
+| `lib/widgets/course_editor.dart` | 课程表单 |
+| `lib/widgets/lesson_workspace.dart` | 课时字段 + 场景列表 + 验收标准列表 |
+| `lib/widgets/scene_dialog.dart` | 场景新建/编辑对话框（全部字段） |
+| `lib/widgets/criterion_dialog.dart` | 验收标准新建/编辑对话框 |
+| `lib/widgets/confirm.dart` | 删除二次确认 |
+
+## 许可
+
+随仓库 [CC BY 4.0](../../../LICENSE)。

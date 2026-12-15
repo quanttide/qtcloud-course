@@ -107,7 +107,7 @@ jobs:
 
       - name: Build Web
         working-directory: src/studio
-        run: flutter build web --release
+        run: flutter build web --release --dart-define=QTCLOUD_COURSE_API_BASE_URL=${{ vars.QTCLOUD_COURSE_API_BASE_URL }} --dart-define=QTCLOUD_AUTH_API_BASE_URL=${{ vars.QTCLOUD_AUTH_API_BASE_URL }}
 
       - name: Setup ossutil
         uses: manyuanrong/setup-ossutil@v3.0

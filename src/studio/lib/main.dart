@@ -1,14 +1,20 @@
 import 'package:flutter/material.dart';
-import 'screens/workbench_screen.dart';
 
-/// 量潮课程云 Studio：单页工作台，左写课时、右看学员端形态。
+import 'screens/studio_screen.dart';
+import 'services/auth_api.dart';
+import 'services/course_api.dart';
+
+/// 量潮课程云 Studio：内容四资源（Course / Lesson / Scene / Criterion）编辑器。
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  runApp(const QtCloudCourseApp());
+  runApp(QtCloudCourseApp(repository: CourseApi(), auth: AuthApi()));
 }
 
 class QtCloudCourseApp extends StatelessWidget {
-  const QtCloudCourseApp({super.key});
+  const QtCloudCourseApp({super.key, required this.repository, this.auth});
+
+  final CourseRepository repository;
+  final AuthApi? auth;
 
   @override
   Widget build(BuildContext context) {
@@ -19,7 +25,7 @@ class QtCloudCourseApp extends StatelessWidget {
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.blue),
         useMaterial3: true,
       ),
-      home: const WorkbenchScreen(),
+      home: StudioScreen(repository: repository, auth: auth),
     );
   }
 }

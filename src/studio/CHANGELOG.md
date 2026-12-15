@@ -2,11 +2,25 @@
 
 ## [Unreleased]
 
+## [0.1.0-beta.1] - 2026-12-15
+
 ### Added
 
-- 接入 `quanttide_course@0.2.0`：课时目录含 `index.json` 时，右栏可切换「课程云结构」预览，按课程云 `LessonContent / Scene / Criterion` 渲染（场景正文 Markdown 用 `flutter_markdown_plus`）
-- 新增 `services/lesson_cloud.dart`：把 profile 课时 `index.json` 映射成 `LessonContent / Scene / Criterion`（对齐 provider seed 口径）
-- `LessonStore` 增加 `readOptional`，读取课时目录里的可选 `index.json`
+- **推翻重写为课程云四资源编辑台**：通过 Provider API 完整管理 `Course / Lesson / Scene / Criterion`
+- `CourseApi` 与 `CourseRepository`：四资源 CRUD、路径编码、Bearer token 注入、中文失败口径
+- 管理员登录：qtcloud-auth `/oauth/token`，token 存 `shared_preferences`；写操作自动带 `Authorization`
+- 主界面：左侧课程/课时树 + 右侧课程表单或课时工作区（课时字段、场景列表、验收标准列表）
+- 场景编辑：正文、视频地址、验证方式、排序号、步骤、分支、救援方案、验收标准引用全覆盖
+- 验收标准：课时级 / 场景级新建，编辑与删除；删除二次确认
+
+### Changed
+
+- 移除本地 Markdown 课时工作台、`lesson_md` / `lesson_store` / `directive` / `lesson_preview` 与示例课时资源
+- 依赖调整：移除 `file_picker` / `flutter_markdown_plus` / `provider` / `uuid`，新增 `shared_preferences`
+
+### Fixed
+
+- 与 Provider 配套修正：CORS 放行 `Authorization`（否则浏览器写请求预检失败）、场景 PUT 完整持久化全部字段、删除场景级验收标准时清理场景侧引用
 
 ## [0.1.0-alpha.5] - 2026-11-21
 
