@@ -4,7 +4,7 @@
 
 ### Changed
 
-- 课程清单模型、清单加载与课程服务客户端改用 `quanttide-course@0.1.0-rc.2` 标准库，站点只留路由与落位规则
+- 课程清单模型、清单加载与课程服务客户端改用 `quanttide-course@0.1.0-rc.3` 标准库，站点只留路由与落位规则
 - 正文渲染改用 `react-quanttide-course@0.1.0-alpha.2` 的 `Markdown`，删除本地重复实现
 
 ## [0.1.0] - 2026-12-13
