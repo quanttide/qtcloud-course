@@ -268,12 +268,35 @@ func TestSceneHandler_CRUD(t *testing.T) {
 	w = request(t, mux, "GET", fmt.Sprintf("/scenes/%s", scid), "")
 	assertStatus(t, w, 200)
 
-	// Update
-	w = request(t, mux, "PUT", fmt.Sprintf("/scenes/%s", scid), `{"videoUrl":"v2.mp4","choices":[{"label":"跳过","targetSceneId":"scene-3"}]}`)
+	// Update：场景全部字段都要持久化
+	w = request(t, mux, "PUT", fmt.Sprintf("/scenes/%s", scid), `{
+		"title":"开场 v2",
+		"slug":"open-v2",
+		"videoUrl":"v2.mp4",
+		"body":"图文正文",
+		"verifyTip":"确认已打开",
+		"sortOrder":3,
+		"fallback":{"title":"打不开","description":"换浏览器"},
+		"steps":[{"order":1,"content":"打开页面"}],
+		"choices":[{"label":"跳过","targetSceneId":"scene-3"}],
+		"criteria":["cri-1"]
+	}`)
 	assertStatus(t, w, 200)
 	sc = assertJSON(t, w)
-	if sc["videoUrl"] != "v2.mp4" {
-		t.Fatalf("Update videoUrl=%q", sc["videoUrl"])
+	if sc["title"] != "开场 v2" || sc["slug"] != "open-v2" || sc["videoUrl"] != "v2.mp4" || sc["body"] != "图文正文" || sc["verifyTip"] != "确认已打开" {
+		t.Fatalf("Update scene = %v", sc)
+	}
+	if sc["sortOrder"] != float64(3) {
+		t.Fatalf("Update sortOrder = %v", sc["sortOrder"])
+	}
+	if fb, ok := sc["fallback"].(map[string]any); !ok || fb["title"] != "打不开" {
+		t.Fatalf("Update fallback = %v", sc["fallback"])
+	}
+	if steps, ok := sc["steps"].([]any); !ok || len(steps) != 1 {
+		t.Fatalf("Update steps = %v", sc["steps"])
+	}
+	if criteria, ok := sc["criteria"].([]any); !ok || len(criteria) != 1 {
+		t.Fatalf("Update criteria = %v", sc["criteria"])
 	}
 
 	// Delete

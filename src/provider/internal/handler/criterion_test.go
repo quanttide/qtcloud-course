@@ -117,6 +117,17 @@ func TestCriterion_SceneLevel(t *testing.T) {
 	if len(arr) != 1 {
 		t.Fatalf("ListByScene = %d, want 1", len(arr))
 	}
+	// 场景侧回填引用
+	if scene, ok := ss.Get(sc.ID); !ok || len(scene.Criteria) != 1 || scene.Criteria[0] != c["id"] {
+		t.Fatalf("scene criteria ref = %v", scene)
+	}
+
+	// 删除场景级标准时清掉场景侧引用
+	w = request(t, mux, "DELETE", fmt.Sprintf("/criteria/%s", c["id"]), "")
+	assertStatus(t, w, 204)
+	if scene, ok := ss.Get(sc.ID); !ok || len(scene.Criteria) != 0 {
+		t.Fatalf("scene criteria after delete = %v", scene)
+	}
 
 	// 场景不存在
 	w = request(t, mux, "POST", "/scenes/nonexistent/criteria",

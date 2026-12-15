@@ -43,10 +43,16 @@ func (s *SceneStore) Update(sc *domain.Scene) (*domain.Scene, bool) {
 	if !ok {
 		return nil, false
 	}
-	existing.VideoURL = sc.VideoURL
-	existing.Choices = sc.Choices
+	existing.LessonID = sc.LessonID
 	existing.Title = sc.Title
+	existing.Slug = sc.Slug
+	existing.VideoURL = sc.VideoURL
+	existing.Body = sc.Body
 	existing.Steps = sc.Steps
 	existing.VerifyTip = sc.VerifyTip
+	existing.Fallback = sc.Fallback
+	existing.Choices = sc.Choices
+	existing.SortOrder = sc.SortOrder
+	existing.Criteria = sc.Criteria
 	return existing, true
 }

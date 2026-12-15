@@ -1,5 +1,16 @@
 # CHANGELOG
 
+## [0.2.1] - 2026-12-15
+
+### Changed
+
+- CORS 放行 `Authorization` 与 `If-Match` 请求头，支持课程云 Studio 从浏览器直连写入面
+
+### Fixed
+
+- 场景 PUT 完整持久化：`lessonId` / `slug` / `body` / `fallback` / `sortOrder` / `criteria` 不再被更新接口静默丢弃
+- 删除场景级验收标准时同步从 `Scene.criteria` 清掉引用 ID，避免场景侧悬挂引用
+
 ## [0.2.0] - 2026-12-15
 
 ### Added

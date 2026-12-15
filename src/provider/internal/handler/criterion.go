@@ -182,10 +182,28 @@ func (h *CriterionHandler) Update(w http.ResponseWriter, r *http.Request) {
 
 func (h *CriterionHandler) Delete(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
-	if !h.store.Delete(id) {
+	c, ok := h.store.Get(id)
+	if !ok || !h.store.Delete(id) {
 		http.Error(w, `{"error":"criterion not found"}`, http.StatusNotFound)
 		return
 	}
+	// 引用两端闭合：场景侧的 criteria 引用随标准删除一起清掉。
+	if c.SceneID != "" {
+		if scene, ok := h.sceneStore.Get(c.SceneID); ok {
+			scene.Criteria = removeID(scene.Criteria, id)
+			h.sceneStore.Update(scene)
+		}
+	}
 	setETag(w, h.store.ETag())
 	w.WriteHeader(http.StatusNoContent)
+}
+
+func removeID(ids []string, target string) []string {
+	out := make([]string, 0, len(ids))
+	for _, id := range ids {
+		if id != target {
+			out = append(out, id)
+		}
+	}
+	return out
 }

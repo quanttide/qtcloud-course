@@ -50,6 +50,23 @@ func adminRequest(method, path, body string) *http.Request {
 	return r
 }
 
+func TestWithCORS_AllowsAuthorization(t *testing.T) {
+	h := withCORS(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	}))
+	req := httptest.NewRequest("OPTIONS", "/courses", nil)
+	req.Header.Set("Origin", "https://studio.course.cloud.quanttide.com")
+	req.Header.Set("Access-Control-Request-Headers", "authorization,content-type")
+	w := httptest.NewRecorder()
+	h.ServeHTTP(w, req)
+	if w.Code != http.StatusNoContent {
+		t.Fatalf("OPTIONS status = %d, want 204", w.Code)
+	}
+	if got := w.Header().Get("Access-Control-Allow-Headers"); !strings.Contains(got, "Authorization") {
+		t.Fatalf("Access-Control-Allow-Headers = %q, want Authorization", got)
+	}
+}
+
 func TestNewRouter_Healthz(t *testing.T) {
 	mux := newTestRouter(t)
 	w := httptest.NewRecorder()
