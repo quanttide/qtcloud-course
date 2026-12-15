@@ -210,4 +210,4 @@ npm test
 npm run dev
 ```
 
-本地开发连 `http://localhost:8080`（或通过 `VITE_API_BASE` 指定课程服务基址），无需准备静态课程清单。
+本地开发连 `http://localhost:8080`（或通过 `QTCLOUD_COURSE_API_BASE` 指定课程服务基址），无需准备静态课程清单。

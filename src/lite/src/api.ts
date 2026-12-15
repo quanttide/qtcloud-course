@@ -3,7 +3,7 @@
  * 这里只注入服务基址，并负责课程清单（课程 + 各课程课时目录）的拼装。
  *
  * 课程清单、课时正文与验收标准的事实源都在课程服务，站点不再读静态 courses.json。
- * 基址优先取构建期环境变量 VITE_API_BASE；未配置时 release 用生产域名，本地 dev 用 localhost:8080。
+ * 基址优先取构建期环境变量 QTCLOUD_COURSE_API_BASE；未配置时 release 用生产域名，本地 dev 用 localhost:8080。
  */
 import {
   CourseClient,
@@ -21,7 +21,7 @@ export type ApiLesson = LessonContent
 export type ApiCriterion = Criterion
 
 const API_BASE = (
-  import.meta.env.VITE_API_BASE ??
+  import.meta.env.QTCLOUD_COURSE_API_BASE ??
   (import.meta.env.PROD ? 'https://api.quanttide.com/qtcloud-course' : 'http://localhost:8080')
 ).replace(/\/$/, '')
 

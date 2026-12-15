@@ -14,7 +14,7 @@
 
 **哪几门课、每门几个课时，仓里不写**：清单事实源在课程服务（provider），站点取 `GET /courses` 与各课程 `GET /courses/{id}/lessons` 组装成 `{courses, lessons}`。Studio 通过 provider 修改课程/课时后，Lite 刷新即可见。
 
-课程服务基址：release 默认 `https://api.quanttide.com/qtcloud-course`，本地 dev 默认 `http://localhost:8080`；需要覆盖时设 `VITE_API_BASE`（环境变量文件不入仓）。
+课程服务基址：release 默认 `https://api.quanttide.com/qtcloud-course`，本地 dev 默认 `http://localhost:8080`；需要覆盖时设 `QTCLOUD_COURSE_API_BASE`（环境变量文件不入仓）。
 
 ## 开发
 
