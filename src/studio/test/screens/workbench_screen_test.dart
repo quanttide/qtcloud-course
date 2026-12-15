@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -62,6 +63,37 @@ void main() {
     expect(previewText('用 AI 生成你的第一张图'), findsOneWidget);
     expect(previewText('把提示词发给元宝'), findsOneWidget);
     expect(previewText('用刚才那段提示词，直接生成一张图片。'), findsOneWidget);
+  });
+
+  testWidgets('课时目录有 index.json 时可切到课程云结构预览', (tester) async {
+    File('${tempDir.path}/index.json').writeAsStringSync(
+      jsonEncode({
+        'title': '课时标题',
+        'description': '课时描述',
+        'scenes': [
+          {
+            'title': '场景一',
+            'description': '场景正文',
+            'exception': {'title': '卡点', 'description': '救援'},
+          },
+        ],
+        'acceptance': {
+          'criteria': ['交出草稿'],
+          'method': 'real-world',
+          'on_fail': '重做',
+        },
+      }),
+    );
+    await pumpWorkbench(tester);
+
+    expect(find.text('课程云结构'), findsOneWidget);
+    await tester.tap(find.text('课程云结构'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('课程云场景 · 1'), findsOneWidget);
+    expect(find.textContaining('场景一'), findsOneWidget);
+    expect(find.text('• 交出草稿'), findsOneWidget);
+    expect(find.text('判定方式：real-world'), findsOneWidget);
   });
 
   testWidgets('改一句，右侧预览当场跟着变', (tester) async {

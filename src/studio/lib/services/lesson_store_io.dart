@@ -50,6 +50,14 @@ class IoLessonStore extends LessonStore {
   String read(String name) => _file(name).readAsStringSync();
 
   @override
+  String? readOptional(String name) {
+    _checkName(name);
+    final file = File('$path${Platform.pathSeparator}$name');
+    if (!file.existsSync()) return null;
+    return file.readAsStringSync();
+  }
+
+  @override
   void write(String name, String content) {
     _checkName(name);
     if (!_dir.existsSync()) {

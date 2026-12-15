@@ -22,6 +22,13 @@ void main() {
     expect(store.listMarkdown(), ['01-a.md', '02-b.md']);
   });
 
+  test('readOptional 读取 index.json，缺文件返回 null', () {
+    File('${tempDir.path}/index.json').writeAsStringSync('{"title":"x"}');
+    expect(store.readOptional('index.json'), '{"title":"x"}');
+    expect(store.readOptional('missing.json'), isNull);
+    expect(() => store.readOptional('../escape.json'), throwsArgumentError);
+  });
+
   test('读写往返', () {
     store.write('index.md', '# 课时\n');
     expect(store.read('index.md'), '# 课时\n');

@@ -26,6 +26,9 @@ class WebLessonStore extends LessonStore {
   }
 
   @override
+  String? readOptional(String name) => _files[name];
+
+  @override
   void write(String name, String content) {
     if (name.isEmpty || name.contains('/') || name.contains('\\') || name.contains('..')) {
       throw ArgumentError('非法文件名：$name');

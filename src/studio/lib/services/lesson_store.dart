@@ -18,6 +18,9 @@ abstract class LessonStore {
 
   String read(String name);
 
+  /// 文件存在则读取，不存在返回 null（用于课时目录里的可选 index.json）
+  String? readOptional(String name);
+
   void write(String name, String content);
 
   /// 浏览器端装入选中的 .md；桌面端是空操作

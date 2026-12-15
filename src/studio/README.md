@@ -13,6 +13,7 @@
 - **右边就是学员看到的**：按与 qtclass-lite 相同的块模型渲染（本仓 `lib/models/lesson.dart` ↔ lite `src/models/lesson.ts`，两边字段改动必须同步）
 - **左边就是正本**：桌面端编辑 `data/profile` 里的 Markdown，保存落盘，没有中间副本；浏览器端没有文件系统，走内存（打开本机 .md 装入、保存另存为下载），读写层按平台分叉在 `lesson_store_io.dart` / `lesson_store_web.dart`（`dart:io` 在 Web 上会直接抛错，曾因此灰屏）
 - **解析当场报错**：缺标题、围栏未闭合、块悬空都直接显示，不静默吞掉
+- **课程云结构**：课时目录有 `index.json` 时，右栏可切到「课程云结构」预览——用 `quanttide_course` 标准库的 `LessonContent / Scene / Criterion` 解析（对齐 provider seed 口径），与学员端课程云模型同源
 
 ## 运行 / 测试
 

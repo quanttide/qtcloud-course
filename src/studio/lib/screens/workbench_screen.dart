@@ -16,9 +16,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../models/lesson.dart';
+import '../services/lesson_cloud.dart';
 import '../services/lesson_md.dart';
 import '../services/lesson_store.dart';
 import '../services/lesson_store_web.dart';
+import '../widgets/course_cloud_preview.dart';
 import '../widgets/lesson_preview.dart';
 
 /// 桌面端打开目录的入口，测试注入假实现即可（file_picker 是平台插件）
@@ -45,6 +47,9 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
   String? _currentFile;
   String? _parseError;
   Lesson? _lesson;
+  CourseCloudLesson? _cloudLesson;
+  String? _cloudError;
+  bool _showCloud = false;
   var _dirty = false;
   String? _savedMessage;
   Timer? _flashTimer;
@@ -55,9 +60,12 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
     _editor = TextEditingController()..addListener(_onEdited);
     final store = widget.initialStore;
     if (store != null) {
+      final cloud = _readCloud(store);
       _store = store;
       _sourceLabel = store.path;
       _files = store.listMarkdown();
+      _cloudLesson = cloud.lesson;
+      _cloudError = cloud.error;
       if (_files.isNotEmpty) _openFile(_files.first);
     } else {
       _loadSample();
@@ -117,7 +125,31 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
     _parse();
   }
 
+  ({CourseCloudLesson? lesson, String? error}) _readCloud(LessonStore store) {
+    final raw = store.readOptional('index.json');
+    if (raw == null) return (lesson: null, error: null);
+    try {
+      final segments = store.path
+          .split(RegExp(r'[/\\]'))
+          .where((segment) => segment.isNotEmpty)
+          .toList();
+      final lessonId = segments.isEmpty ? 'lesson' : segments.last;
+      final courseId = segments.length > 1 ? segments[segments.length - 2] : '';
+      return (
+        lesson: parseLessonCloud(
+          jsonDecode(raw),
+          lessonId: lessonId,
+          courseId: courseId,
+        ),
+        error: null,
+      );
+    } catch (error) {
+      return (lesson: null, error: '课程云结构解析失败：$error');
+    }
+  }
+
   void _adopt(LessonStore store, String label) {
+    final cloud = _readCloud(store);
     setState(() {
       _store = store;
       _sourceLabel = label;
@@ -125,6 +157,9 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
       _currentFile = null;
       _editor.clear();
       _lesson = null;
+      _cloudLesson = cloud.lesson;
+      _cloudError = cloud.error;
+      _showCloud = false;
       _parseError = null;
       _dirty = false;
       _savedMessage = null;
@@ -294,21 +329,54 @@ class _WorkbenchScreenState extends State<WorkbenchScreen> {
             ),
           ),
           const VerticalDivider(width: 1, thickness: 1),
-          // 右栏：学员端形态预览
+          // 右栏：学员端形态预览 / 课程云结构预览
           Expanded(
             flex: 5,
-            child: _lesson != null
-                ? LessonPreview(lesson: _lesson!)
-                : Center(
-                    child: Text(
-                      store == null
-                          ? '先打开一个课时，这里就是学员看到的样子'
-                          : _parseError == null
-                              ? '左侧写课时，这里就是学员看到的样子'
-                              : '解析失败，右侧不出预览——报错在左栏下方',
-                      style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.outline),
+            child: Column(
+              children: [
+                if (_cloudLesson != null || _cloudError != null)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: SegmentedButton<bool>(
+                        segments: const [
+                          ButtonSegment(value: false, label: Text('学员预览')),
+                          ButtonSegment(value: true, label: Text('课程云结构')),
+                        ],
+                        selected: {_showCloud},
+                        onSelectionChanged: (values) =>
+                            setState(() => _showCloud = values.first),
+                      ),
                     ),
                   ),
+                Expanded(
+                  child: _showCloud
+                      ? (_cloudError != null
+                            ? Center(
+                                child: Text(
+                                  _cloudError!,
+                                  style: TextStyle(color: theme.colorScheme.error),
+                                ),
+                              )
+                            : CourseCloudPreview(lesson: _cloudLesson!))
+                      : (_lesson != null
+                            ? LessonPreview(lesson: _lesson!)
+                            : Center(
+                                child: Text(
+                                  store == null
+                                      ? '先打开一个课时，这里就是学员看到的样子'
+                                      : _parseError == null
+                                            ? '左侧写课时，这里就是学员看到的样子'
+                                            : '解析失败，右侧不出预览——报错在左栏下方',
+                                  style: theme.textTheme.bodyMedium?.copyWith(
+                                    color: theme.colorScheme.outline,
+                                  ),
+                                ),
+                              )),
+                ),
+              ],
+            ),
           ),
         ],
       ),

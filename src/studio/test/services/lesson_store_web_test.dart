@@ -15,6 +15,13 @@ void main() {
     expect(store.read('01-a.md'), '# a 改过');
   });
 
+  test('readOptional 读内存里的 index.json', () {
+    final store = createLessonStore('');
+    store.loadFiles({'index.json': '{"title":"x"}'});
+    expect(store.readOptional('index.json'), '{"title":"x"}');
+    expect(store.readOptional('missing.json'), isNull);
+  });
+
   test('缺文件与非法文件名都报错', () {
     final store = createLessonStore('');
     expect(() => store.read('nope.md'), throwsStateError);
