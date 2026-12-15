@@ -2,10 +2,13 @@
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-15
+
 ### Changed
 
 - 课程清单与课时目录改从课程服务取（`GET /courses` + `GET /courses/{id}/lessons`），不再读学员站桶的静态 `/courses.json`；Studio 改完 provider 刷新即见
 - 课程服务基址改为代码默认（release `https://api.quanttide.com/qtcloud-course`，dev `http://localhost:8080`），仍可用 `QTCLOUD_COURSE_API_BASE` 覆盖；移除入仓的 `.env.production`
+- 构建期环境变量 `VITE_API_BASE` 更名为 `QTCLOUD_COURSE_API_BASE`
 
 ### Removed
 
