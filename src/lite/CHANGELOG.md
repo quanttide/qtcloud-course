@@ -5,7 +5,7 @@
 ### Changed
 
 - 课程清单模型、清单加载与课程服务客户端改用 `quanttide-course@0.1.0` 标准库，站点只留路由与落位规则；课时内容类型随标准库更名为 `LessonContent`
-- 课时内容展示改用 `react-quanttide-course@0.1.0-beta.1` 的 `LessonContentView`（正文由 `react-markdown` 渲染），删除本地重复实现
+- 课时内容展示改用 `react-quanttide-course@0.1.0` 的 `LessonContentView`（正文由 `react-markdown` 渲染），删除本地重复实现
 
 ## [0.1.0] - 2026-12-13
 
