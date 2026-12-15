@@ -1,0 +1,23 @@
+version: 1
+project:
+  title: 量潮课程云文档
+  description: qtcloud-course 的文档：课程云 provider 的接口参考与开发入口。
+  keywords: [量潮, 课程云, 课程]
+  authors:
+    - name: 量潮科技
+  license: CC-BY-4.0
+  github: https://github.com/quanttide/qtcloud-course
+  source: https://github.com/quanttide/qtcloud-course/tree/main/docs
+  toc:
+    - file: README.md
+    - title: 参考
+      children:
+        - file: api-references/provider.md
+        - file: api-references/cli.md
+        - file: api-references/site.md
+        - file: api-references/lite.md
+        - file: api-references/studio.md
+site:
+  template: book-theme
+  options:
+    folders: true

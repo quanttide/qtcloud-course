@@ -18,5 +18,4 @@ AI原生课程研发与授课中心。
   `QTCLOUD_OSS_ACCESS_KEY_SECRET`——每表一个对象（`courses.json`、`lessons.json` 等，全量实体列表），
   懒加载 + 写时全量覆盖原子写
 
-> 持久化方案由 SQLite 本地文件更换为 OSS（解决 FC 无持久化问题），详见
-> [docs/dev-guide/upgrade.md](docs/dev-guide/upgrade.md)。
+> 持久化方案由 SQLite 本地文件更换为 OSS（解决 FC 无持久化问题）。

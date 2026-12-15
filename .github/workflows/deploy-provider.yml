@@ -109,6 +109,6 @@ jobs:
         working-directory: manifests/terraform
         run: terraform apply -input=false -no-color tfplan
 
-      # 部署只发服务，不写内容数据桶：内容升级（profile → 课程云实体）是独立操作，
-      # 见 docs/dev-guide/upgrade.md。此前在此自动 seed --overwrite 会在每次发版时重写生产数据，
+      # 部署只发服务，不写内容数据桶：内容升级（profile → 课程云实体）是独立操作。
+      # 此前在此自动 seed --overwrite 会在每次发版时重写生产数据，
       # 且档案 JSON 一处不合法就会在部分写入后中断。
