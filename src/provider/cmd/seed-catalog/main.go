@@ -134,29 +134,33 @@ func seedProd(lessons *store.OSSStore[domain.Lesson], scenes *store.OSSStore[dom
 			lesson := lessons.Create(&domain.Lesson{
 				CourseID: course.ID,
 				Title:    l.Title,
-				Content:  l.Content,
 			})
 			// 阅读/练习型课时：1 个正文场景（无视频）
-			scene := scenes.Create(&domain.Scene{
+			scenes.Create(&domain.Scene{
 				LessonID:  lesson.ID,
 				Title:     l.Title,
 				Slug:      "intro",
 				VerifyTip: l.Content,
+				Choices:   []domain.Choice{},
 			})
-			_ = scene
 		}
 	}
 }
 
-// seedLocked 暂未开放课程：课时占位。
+// seedLocked 暂未开放课程：课时占位（仍按结构化课时 + 场景写入）。
 func seedLocked(lessons *store.OSSStore[domain.Lesson], scenes *store.OSSStore[domain.Scene], course *domain.Course, spec courseSpec) {
 	for _, title := range spec.Lessons {
-		lessons.Create(&domain.Lesson{
+		lesson := lessons.Create(&domain.Lesson{
 			CourseID: course.ID,
 			Title:    title,
-			Content:  "",
 		})
-		scenes.Create(&domain.Scene{LessonID: "", Title: title, Slug: "intro", VerifyTip: "本课时为阅读型内容：" + title + "。"})
+		scenes.Create(&domain.Scene{
+			LessonID: lesson.ID,
+			Title:    title,
+			Slug:     "intro",
+			Body:     "本课时为阅读型内容：" + title + "。",
+			Choices:  []domain.Choice{},
+		})
 	}
 	fmt.Printf("locked 课程已建：%s\n", course.ID)
 }

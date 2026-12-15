@@ -198,7 +198,6 @@ func seedProfile(root string, overwrite bool,
 			lesson := upsertLesson(lessons, scenes, criteria, &domain.Lesson{
 				CourseID: topic,
 				Title:    lessonTitle(idx.Title, d),
-				Content:  filepath.Join(topic, d, "index.html"),
 			}, lessonID, overwrite)
 			if lesson == nil {
 				log.Printf("课时 %s 已存在，跳过（--overwrite 可重建）", lessonID)
@@ -266,7 +265,6 @@ func seedVideo(dir string, overwrite bool,
 		lesson := upsertLesson(lessons, scenes, criteria, &domain.Lesson{
 			CourseID: course.ID,
 			Title:    d,
-			Content:  filepath.Join(topic, d, "index.html"),
 		}, lessonID, overwrite)
 		if lesson == nil {
 			log.Printf("课时 %s 已存在，跳过（--overwrite 可重建）", lessonID)
