@@ -1,7 +1,6 @@
 package handler
 
 import (
-	"errors"
 	"net/http"
 
 	"github.com/quanttide/quanttide-auth-toolkit/packages/go/pkg/identity"
@@ -25,15 +24,12 @@ func RequireAdmin(auth *identity.Client, next http.HandlerFunc) http.HandlerFunc
 	}
 }
 
+// writeAuthError 是本服务对外的失败口径：状态码、错误码与挑战头都归 toolkit，
+// 响应体保持本服务的一层形状 {"error":"<code>"}。
 func writeAuthError(w http.ResponseWriter, err error) {
-	switch {
-	case errors.Is(err, identity.ErrTokenRevoked):
-		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "token_revoked"})
-	case errors.Is(err, identity.ErrTokenExpired):
-		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "token_expired"})
-	case errors.Is(err, identity.ErrUnauthorized):
-		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "authorization required"})
-	default:
-		writeJSON(w, http.StatusBadGateway, map[string]string{"error": "auth upstream unavailable"})
+	status, code, _ := identity.HTTPError(err)
+	if challenge := identity.WWWAuthenticate(err); challenge != "" {
+		w.Header().Set("WWW-Authenticate", challenge)
 	}
+	writeJSON(w, status, map[string]string{"error": code})
 }

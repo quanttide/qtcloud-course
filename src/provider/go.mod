@@ -8,7 +8,7 @@ require (
 )
 
 require (
-	github.com/quanttide/quanttide-auth-toolkit/packages/go v0.1.0-alpha.2 // indirect
+	github.com/quanttide/quanttide-auth-toolkit/packages/go v0.1.1 // indirect
 	golang.org/x/time v0.15.0 // indirect
 	gopkg.in/check.v1 v1.0.0-20201130134442-10cb98267c6c // indirect
 )
