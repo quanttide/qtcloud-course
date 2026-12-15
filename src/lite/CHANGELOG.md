@@ -4,8 +4,8 @@
 
 ### Changed
 
-- 课程清单模型、清单加载与课程服务客户端改用 `quanttide-course@0.1.0-rc.5` 标准库，站点只留路由与落位规则；课时内容类型随标准库更名为 `LessonContent`
-- 正文渲染改用 `react-quanttide-course@0.1.0-alpha.2` 的 `Markdown`，删除本地重复实现
+- 课程清单模型、清单加载与课程服务客户端改用 `quanttide-course@0.1.0` 标准库，站点只留路由与落位规则；课时内容类型随标准库更名为 `LessonContent`
+- 课时播放器改用 `react-quanttide-course@0.1.0-alpha.3` 的 `LessonPlayer`；正文渲染用同包的 `Markdown`，删除本地重复实现
 
 ## [0.1.0] - 2026-12-13
 
