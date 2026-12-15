@@ -17,6 +17,9 @@ project:
         - file: api-references/site.md
         - file: api-references/lite.md
         - file: api-references/studio.md
+    - title: 使用指南
+      children:
+        - file: user-guide/lite.md
 site:
   template: book-theme
   options:
