@@ -5,10 +5,10 @@
  * 课时正文与验收标准是内容实体，事实源在课程服务；站点只负责展示。
  * 基址由构建期环境变量 VITE_API_BASE 给定（站点与 API 不同源）。
  */
-import { CourseClient, type Criterion, type LessonDetail, type Scene } from 'quanttide-course'
+import { CourseClient, type Criterion, type LessonContent, type Scene } from 'quanttide-course'
 
 export type ApiScene = Scene
-export type ApiLesson = LessonDetail
+export type ApiLesson = LessonContent
 export type ApiCriterion = Criterion
 
 const client = new CourseClient({ baseUrl: import.meta.env.VITE_API_BASE ?? '' })
