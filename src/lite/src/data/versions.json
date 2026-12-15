@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-13T06:12:10.324Z",
+  "generatedAt": "2026-12-15T14:13:18.808Z",
   "product": "0.1.0-beta.1",
   "parts": [
     {
@@ -20,7 +20,7 @@
       "name": "内容服务",
       "scope": "provider",
       "home": "https://api.quanttide.com/qtcloud-course",
-      "ver": "0.2.0-alpha.1",
+      "ver": "0.2.0",
       "stage": 4
     },
     {

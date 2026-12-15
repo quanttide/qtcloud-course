@@ -31,11 +31,11 @@ const parts = [
   { name: '课时工作台', scope: 'studio', home: 'https://studio.course.cloud.quanttide.com/', ver: grab(path.join(SRC, 'src/studio/pubspec.yaml'), /^version:\s*(\S+)/m), stage: 3 },
 ]
 
-// 产品版本：仓里没有 VERSION 文件时，取站点自己的版本当作整体版本
-const productFile = path.join(SRC, 'VERSION')
-const product = fs.existsSync(productFile)
-  ? read(productFile).trim()
-  : grab(path.join(SRC, 'src/site/package.json'), /"version":\s*"([^"]+)"/)
+// 产品版本：仓级 pyproject.toml 的 [project].version 是唯一事实源
+const product = grab(
+  path.join(SRC, 'pyproject.toml'),
+  /\[project\][\s\S]*?^version\s*=\s*"([^"]+)"/m,
+)
 
 const payload = { generatedAt: new Date().toISOString(), product, parts, stageNote: STAGE_NOTE }
 for (const out of OUTS) {
