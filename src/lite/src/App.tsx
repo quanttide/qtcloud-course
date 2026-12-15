@@ -13,7 +13,7 @@ import {
   type Lesson,
 } from './courses'
 import { fetchCriteria, fetchLesson, fetchScenes, type ApiCriterion, type ApiLesson, type ApiScene } from './api'
-import { Markdown } from './Markdown'
+import { Markdown } from 'react-quanttide-course'
 import versions from './data/versions.json'
 import './App.css'
 

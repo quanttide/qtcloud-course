@@ -15,8 +15,10 @@
     "gen:data": "node ../../scripts/gen-versions.mjs"
   },
   "dependencies": {
+    "quanttide-course": "0.1.0-rc.2",
     "react": "^19.2.6",
-    "react-dom": "^19.2.6"
+    "react-dom": "^19.2.6",
+    "react-quanttide-course": "0.1.0-alpha.2"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
