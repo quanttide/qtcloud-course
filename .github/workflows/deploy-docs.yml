@@ -4,13 +4,17 @@
 # 链路：
 #   docs/* tag → myst build --html → Terraform 只 apply docs 资源
 #   → ossutil cp → OSS 桶（静态网站托管）
-#   → CDN（docs.course.cloud.quanttide.com）→ 用户浏览器
+#   → CDN（加速域名 *.course.cloud.quanttide.com）→ 用户浏览器
+#
+# 域名：加速域名用泛域名 *.course.cloud.quanttide.com（CDN 加速域名配额已满，
+# 泛域名只占 1 个配额），访问地址仍是 docs.course.cloud.quanttide.com。
 #
 # 状态：与 provider / lite / studio workflow 共用 qtcloud-course/terraform.tfstate，
 # 各 workflow 只 -target 自己的资源，避免全量 apply 牵连对方。
 #
-# 证书：首次部署只建桶 / CDN / DNS；acme.sh 签发单域名证书并绑定 CDN 后，
-# 再单独 apply https_force（本 workflow 不含该资源）。
+# 证书：首次部署只建桶 / CDN / DNS；acme.sh 签发泛域名证书
+# *.course.cloud.quanttide.com 并绑定 CDN 后，再单独 apply https_force
+# （本 workflow 不含该资源）。
 #
 # 所需 secrets（org 级）：ALIYUN_ACCESS_KEY_ID / ALIYUN_ACCESS_KEY_SECRET
 

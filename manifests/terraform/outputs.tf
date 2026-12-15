@@ -40,6 +40,6 @@ output "docs_bucket" {
 }
 
 output "docs_cdn_domain" {
-  description = "产品文档站域名"
+  description = "产品文档站 CDN 加速域名（泛域名，访问地址为 docs.course.cloud.quanttide.com）"
   value       = alicloud_cdn_domain_new.docs.domain_name
 }
