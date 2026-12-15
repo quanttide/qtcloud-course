@@ -4,7 +4,7 @@
 
 ### Added
 
-- 接入 `quanttide_course@0.2.0-beta.1`：课时目录含 `index.json` 时，右栏可切换「课程云结构」预览，按课程云 `LessonContent / Scene / Criterion` 渲染（场景正文 Markdown 用 `flutter_markdown_plus`）
+- 接入 `quanttide_course@0.2.0`：课时目录含 `index.json` 时，右栏可切换「课程云结构」预览，按课程云 `LessonContent / Scene / Criterion` 渲染（场景正文 Markdown 用 `flutter_markdown_plus`）
 - 新增 `services/lesson_cloud.dart`：把 profile 课时 `index.json` 映射成 `LessonContent / Scene / Criterion`（对齐 provider seed 口径）
 - `LessonStore` 增加 `readOptional`，读取课时目录里的可选 `index.json`
 
