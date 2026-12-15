@@ -16,7 +16,7 @@ qtcloud-course 的文档源文件，用 MyST Markdown 写，发布到 [docs.cour
 - [Lite 教师使用指南](user-guide/lite.md) — 教师浏览课程、备课与课堂展示的操作说明。
 - [Studio 教师使用指南](user-guide/studio.md) — 教师创建课程、课时、场景与验收标准的操作说明。
 - [Site 页面参考](api-references/site.md) — 宣传站的页面结构、唯一入口与结构图。
-- [Lite 页面参考](api-references/lite.md) — 学员站三页路由、分步课时与成品课件的操作。
+- [Lite 页面参考](api-references/lite.md) — 学员站三页路由与结构化课时（分步场景与验收）的操作。
 - [Studio 页面参考](api-references/studio.md) — 课程内容管理界面的课程、课时、场景、验收标准编辑与登录。
 
 ## 本地预览
