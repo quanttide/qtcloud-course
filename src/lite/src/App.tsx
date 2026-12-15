@@ -13,7 +13,7 @@ import {
   type Lesson,
 } from './courses'
 import { fetchCriteria, fetchLesson, fetchScenes, type ApiCriterion, type ApiLesson, type ApiScene } from './api'
-import { LessonPlayer } from 'react-quanttide-course'
+import { LessonContentView } from 'react-quanttide-course'
 import versions from './data/versions.json'
 import './App.css'
 
@@ -193,7 +193,7 @@ function ContentLesson({ lessonId }: { lessonId: string }) {
     return <p className="empty">课件没取到（{state.message}）。稍后刷新重试。</p>
   }
 
-  return <LessonPlayer lesson={state.lesson} scenes={state.scenes} criteria={state.criteria} />
+  return <LessonContentView lesson={state.lesson} scenes={state.scenes} criteria={state.criteria} />
 }
 
 function NotFound() {

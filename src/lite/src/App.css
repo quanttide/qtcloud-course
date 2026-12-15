@@ -342,6 +342,7 @@ section + section {
   margin-top: 12px;
 }
 
+.scene .body h2,
 .scene .body h3,
 .scene .body h4 {
   font-size: 16px;
