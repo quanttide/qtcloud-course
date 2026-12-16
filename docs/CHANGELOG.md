@@ -6,6 +6,14 @@
 
 ## [Unreleased]
 
+### Added
+
+- Provider API 参考新增课程蓝图（Blueprint）、例子（Example）与计划组装（Plan）接口：契约按课程域规格 alpha.4 归位，组装机制已在实验室 provider 验证——课时需求与意图进提示词作判断依据、不写进输出，条数守恒（`checks` 随响应返回），槽位标注不残留，内存缓存，密钥未配置回 502。
+
+### Changed
+
+- Provider API 参考按资源拆分为 `provider/index`（总览与通用约定）、`provider/courses`（课程实体、蓝图与计划组装）、`provider/lessons`（课时、场景与验收标准）三篇；`myst.yml` 目录与文档站首页链接同步。
+
 ## [0.1.3] - 2026-12-16
 
 ### Changed

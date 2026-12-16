@@ -12,7 +12,10 @@ project:
     - file: README.md
     - title: 参考
       children:
-        - file: api-references/provider.md
+        - file: api-references/provider/index.md
+          children:
+            - file: api-references/provider/courses.md
+            - file: api-references/provider/lessons.md
         - file: api-references/cli.md
         - file: api-references/site.md
         - file: api-references/lite.md

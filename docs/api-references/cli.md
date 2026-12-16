@@ -52,7 +52,7 @@ qtcloud-course criterion delete <id>       删除验收标准
 
 ## 读写课程服务
 
-读写命令与 [Provider API 参考](provider.md) 的路由一一对应。资源名固定为单数：`course`、`lesson`、`scene`、`criterion`，不接受复数写法。
+读写命令与 [Provider API 参考](provider/index.md) 的路由一一对应。资源名固定为单数：`course`、`lesson`、`scene`、`criterion`，不接受复数写法。
 
 | 命令 | 请求 |
 |------|------|
