@@ -74,6 +74,7 @@ jobs:
       TF_VAR_oss_access_key_id: ${{ secrets.ALIYUN_ACCESS_KEY_ID }}
       TF_VAR_oss_access_key_secret: ${{ secrets.ALIYUN_ACCESS_KEY_SECRET }}
       TF_VAR_oss_endpoint: oss-cn-hangzhou.aliyuncs.com
+      TF_VAR_deepseek_api_key: ${{ secrets.DEEPSEEK_API_KEY }}
 
     steps:
       - name: Checkout

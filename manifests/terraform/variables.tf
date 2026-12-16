@@ -39,6 +39,12 @@ variable "oss_endpoint" {
   default     = "oss-cn-hangzhou.aliyuncs.com"
 }
 
+variable "deepseek_api_key" {
+  description = "provider 计划组装的 DeepSeek 密钥（FC 环境变量 DEEPSEEK_API_KEY；由 CI 注入，会明文落入 tfstate）"
+  type        = string
+  sensitive   = true
+}
+
 variable "oss_access_key_id" {
   description = "provider 运行时访问 OSS 的 AccessKey ID（FC 环境变量 QTCLOUD_OSS_ACCESS_KEY_ID；会明文落入 tfstate，生产建议后续改用 FC 密钥管理注入）"
   type        = string

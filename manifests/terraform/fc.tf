@@ -57,6 +57,7 @@ resource "alicloud_fcv3_function" "this" {
     QTCLOUD_OSS_ENDPOINT          = var.oss_endpoint
     QTCLOUD_OSS_ACCESS_KEY_ID     = var.oss_access_key_id
     QTCLOUD_OSS_ACCESS_KEY_SECRET = var.oss_access_key_secret
+    DEEPSEEK_API_KEY              = var.deepseek_api_key
   }
 
   tags = {
