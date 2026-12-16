@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Added
+
+- `course` 增加三级命令配套 provider v0.2.3-alpha.1：`course blueprint get/update`（课程蓝图）、`course example list/get/update`（例子版本）、`course plan list/create`（计划组装与取回）、`course prompt get`（提示词预览）
+- `lesson` 增加三级命令：`lesson requirement` / `lesson intent` / `lesson blueprint` 各提供 `get` / `update`，直接读写课时实体上的教学层字段（`update` 先取整条课时、替换字段后整体 PUT）
+
 ## [0.2.0] - 2026-12-15
 
 ### Added

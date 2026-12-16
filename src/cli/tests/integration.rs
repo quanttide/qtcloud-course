@@ -83,6 +83,15 @@ fn handle_connection(stream: TcpStream, stored: &Mutex<Option<Value>>) {
 
     let response = if request_line.starts_with("DELETE /") {
         "HTTP/1.1 204 No Content\r\nConnection: close\r\n\r\n".to_string()
+    } else if request_line.starts_with("POST /courses/") && request_line.contains("/plans ") {
+        let mut value: Value = serde_json::from_str(body_str.trim()).unwrap_or(Value::Null);
+        if let Some(obj) = value.as_object_mut() {
+            obj.insert("id".to_string(), serde_json::json!("cour-1:plan"));
+            obj.insert("courseId".to_string(), serde_json::json!("cour-1"));
+            obj.insert("lessons".to_string(), serde_json::json!([]));
+        }
+        *stored.lock().unwrap() = Some(value.clone());
+        json_response("201 Created", serde_json::to_string(&value).unwrap())
     } else if request_line.starts_with("POST /courses/")
         || request_line.starts_with("POST /lessons/")
     {
@@ -92,7 +101,9 @@ fn handle_connection(stream: TcpStream, stored: &Mutex<Option<Value>>) {
         }
         *stored.lock().unwrap() = Some(value.clone());
         json_response("201 Created", serde_json::to_string(&value).unwrap())
-    } else if request_line.starts_with("PUT /lessons/") || request_line.starts_with("PUT /scenes/")
+    } else if request_line.starts_with("PUT /lessons/")
+        || request_line.starts_with("PUT /scenes/")
+        || request_line.starts_with("PUT /courses/")
     {
         // 更新：把请求体存下并回显（CLI 以服务端返回值为准）
         let trimmed = body_str.trim();
@@ -108,6 +119,38 @@ fn handle_connection(stream: TcpStream, stored: &Mutex<Option<Value>>) {
             "[{\"id\":\"cour-1\",\"title\":\"氛围创作\",\"name\":\"vibe-creating\",\"level\":\"通识\",\"description\":\"课程介绍\"}]"
                 .to_string(),
         )
+    } else if request_line.starts_with("GET /courses/cour-1/blueprint ") {
+        json_response(
+            "200 OK",
+            "{\"id\":\"cour-1\",\"chapters\":[{\"name\":\"第一章 为自己\",\"lessons\":[\"less-1\"]}]}".to_string(),
+        )
+    } else if request_line.starts_with("GET /courses/cour-1/examples ") {
+        json_response(
+            "200 OK",
+            "[{\"id\":\"cour-1:storefront\",\"courseId\":\"cour-1\",\"version\":\"storefront\",\"label\":\"门店中心版\"}]"
+                .to_string(),
+        )
+    } else if request_line.starts_with("GET /courses/cour-1/examples/") {
+        json_response(
+            "200 OK",
+            "{\"id\":\"cour-1:storefront\",\"courseId\":\"cour-1\",\"version\":\"storefront\",\"label\":\"门店中心版\",\"lessons\":{\"less-1\":{\"title\":\"做出你的地图\",\"fills\":[\"地图\"]}}}"
+                .to_string(),
+        )
+    } else if request_line.starts_with("GET /courses/cour-1/prompt/") {
+        json_response(
+            "200 OK",
+            "{\"system\":\"系统提示\",\"user\":\"用户提示\"}".to_string(),
+        )
+    } else if request_line.starts_with("GET /courses/cour-1/plans") {
+        if request_line.contains("example=storefront") {
+            json_response(
+                "200 OK",
+                "[{\"id\":\"cour-1:storefront:all\",\"courseId\":\"cour-1\",\"example\":\"storefront\",\"scope\":\"all\",\"lessons\":[]}]"
+                    .to_string(),
+            )
+        } else {
+            json_response("200 OK", "[]".to_string())
+        }
     } else if request_line.starts_with("GET /lessons/") && request_line.contains("/scenes ") {
         json_response(
             "200 OK",
@@ -123,7 +166,7 @@ fn handle_connection(stream: TcpStream, stored: &Mutex<Option<Value>>) {
     } else if request_line.starts_with("GET /lessons/") {
         json_response(
             "200 OK",
-            "{\"title\":\"完整制作你的第一部漫画\",\"id\":\"vibe-creating-lesson1-hello-world\",\"courseId\":\"cour-1\",\"content\":\"vibe-creating/lesson1-hello-world/index.html\"}".to_string(),
+            "{\"title\":\"完整制作你的第一部漫画\",\"id\":\"vibe-creating-lesson1-hello-world\",\"courseId\":\"cour-1\",\"content\":\"vibe-creating/lesson1-hello-world/index.html\",\"requirement\":{\"content\":\"需求正文\"},\"intent\":{\"title\":\"意图\",\"content\":\"意图正文\"},\"blueprint\":{\"scenes\":[\"场景\"],\"criteria\":[\"验收\"]}}".to_string(),
         )
     } else {
         not_found()
@@ -277,5 +320,116 @@ fn test_resource_parse_singular() {
     assert!(
         Resource::parse("program").is_err(),
         "旧模型 program 已不存在"
+    );
+}
+
+#[test]
+fn test_client_course_blueprint_get_and_put() {
+    let (base_url, stored) = start_mock_provider();
+    let client = ProviderClient::new(&base_url).with_token(Some("test-token"));
+
+    let bp = client.course_blueprint("cour-1").expect("读蓝图应成功");
+    assert_eq!(bp["chapters"][0]["name"].as_str(), Some("第一章 为自己"));
+
+    let body = serde_json::json!({
+        "chapters": [{ "name": "第一章 为自己", "lessons": ["less-1"] }]
+    });
+    let saved = client
+        .put_course_blueprint("cour-1", &body)
+        .expect("写蓝图应成功");
+    assert_eq!(saved["chapters"][0]["lessons"][0].as_str(), Some("less-1"));
+    assert_eq!(
+        stored.lock().unwrap().as_ref().unwrap()["chapters"][0]["name"].as_str(),
+        Some("第一章 为自己")
+    );
+}
+
+#[test]
+fn test_client_course_examples() {
+    let (base_url, _stored) = start_mock_provider();
+    let client = ProviderClient::new(&base_url).with_token(Some("test-token"));
+
+    let list = client.course_examples("cour-1").expect("列例子应成功");
+    assert_eq!(list[0]["version"].as_str(), Some("storefront"));
+
+    let one = client
+        .course_example("cour-1", "storefront")
+        .expect("取例子应成功");
+    assert_eq!(one["label"].as_str(), Some("门店中心版"));
+
+    let body = serde_json::json!({
+        "label": "门店中心版",
+        "workForm": "门店主页、城市地图与后台系统",
+        "lessons": { "less-1": { "title": "做出你的地图", "fills": ["地图"] } }
+    });
+    let saved = client
+        .put_course_example("cour-1", "storefront", &body)
+        .expect("写例子应成功");
+    assert_eq!(
+        saved["workForm"].as_str(),
+        Some("门店主页、城市地图与后台系统")
+    );
+}
+
+#[test]
+fn test_client_prompt_preview() {
+    let (base_url, _stored) = start_mock_provider();
+    let preview = ProviderClient::new(&base_url)
+        .prompt_preview("cour-1", "storefront", "less-1")
+        .expect("取提示词应成功");
+    assert_eq!(preview["system"].as_str(), Some("系统提示"));
+    assert_eq!(preview["user"].as_str(), Some("用户提示"));
+}
+
+#[test]
+fn test_client_course_plans_and_create() {
+    let (base_url, stored) = start_mock_provider();
+    let client = ProviderClient::new(&base_url).with_token(Some("test-token"));
+
+    let all = client.course_plans("cour-1", None, None).unwrap();
+    assert_eq!(all.as_array().unwrap().len(), 0, "不带过滤返回空列表");
+
+    let filtered = client
+        .course_plans("cour-1", Some("storefront"), Some("all"))
+        .unwrap();
+    assert_eq!(filtered[0]["id"].as_str(), Some("cour-1:storefront:all"));
+
+    let created = client
+        .create_plan("cour-1", "storefront", "all")
+        .expect("生成计划应成功");
+    assert_eq!(created["example"].as_str(), Some("storefront"));
+    assert_eq!(created["scope"].as_str(), Some("all"));
+    assert_eq!(created["lessons"].as_array().unwrap().len(), 0);
+    let stored_data = stored.lock().unwrap();
+    assert_eq!(
+        stored_data.as_ref().unwrap()["scope"].as_str(),
+        Some("all"),
+        "mock server 应收到 example/scope 请求体"
+    );
+}
+
+#[test]
+fn test_client_lesson_field_get_and_update() {
+    let (base_url, stored) = start_mock_provider();
+    let client = ProviderClient::new(&base_url).with_token(Some("test-token"));
+    let id = "vibe-creating-lesson1-hello-world";
+
+    let requirement = client.lesson_field(id, "requirement").unwrap();
+    assert_eq!(requirement["content"].as_str(), Some("需求正文"));
+
+    let card = serde_json::json!({ "title": "课时需求", "content": "改过的需求" });
+    let saved = client
+        .update_lesson_field(id, "requirement", &card)
+        .expect("更新字段应成功");
+    assert_eq!(saved["requirement"]["content"].as_str(), Some("改过的需求"));
+
+    let stored_data = stored.lock().unwrap();
+    let lesson = stored_data.as_ref().unwrap();
+    assert_eq!(lesson["title"].as_str(), Some("完整制作你的第一部漫画"));
+    assert_eq!(lesson["intent"]["content"].as_str(), Some("意图正文"));
+    assert_eq!(lesson["blueprint"]["scenes"][0].as_str(), Some("场景"));
+    assert_eq!(
+        lesson["requirement"]["content"].as_str(),
+        Some("改过的需求")
     );
 }

@@ -1,6 +1,6 @@
 # qtcloud-course CLI
 
-量潮课程云命令行工具：读写课程服务（provider）的课程 / 课时 / 场景 / 验收标准。资源名固定单数：`course` / `lesson` / `scene` / `criterion`。
+量潮课程云命令行工具：读写课程服务（provider）的课程 / 课时 / 场景 / 验收标准，以及课程蓝图、例子版本、计划组装与课时教学层字段。资源名固定单数：`course` / `lesson` / `scene` / `criterion`。
 
 ## 安装
 
@@ -33,6 +33,37 @@ qtcloud-course lesson update vibe-creating-lesson1-hello-world lesson.json
 # 删除
 qtcloud-course course delete .git
 ```
+
+### 三级命令（方案组装与课时教学层字段）
+
+与 provider 最新实现配套：`course` 下挂蓝图 / 例子 / 计划 / 提示词预览，`lesson` 下挂需求 / 意图 / 蓝图三个字段。
+
+```bash
+# 课程蓝图（GET / PUT，PUT 不存在则创建）
+qtcloud-course course blueprint get vibe-coding
+qtcloud-course course blueprint update vibe-coding blueprint.json
+
+# 例子版本（GET / PUT，换例子只改这一层）
+qtcloud-course course example list vibe-coding
+qtcloud-course course example get vibe-coding storefront
+qtcloud-course course example update vibe-coding storefront example.json
+
+# 计划：组装（写需管理员，同键覆盖）与取回（可按 example / scope 过滤）
+qtcloud-course course plan create vibe-coding storefront "第一章 为自己"
+qtcloud-course course plan list vibe-coding --example storefront --scope all
+
+# 提示词预览（不调用大模型，读公开）
+qtcloud-course course prompt get vibe-coding storefront less-1
+
+# 课时教学层字段：先取整条课时再替换字段整体 PUT（update 需管理员）
+qtcloud-course lesson requirement get less-1
+qtcloud-course lesson requirement update less-1 requirement.json
+qtcloud-course lesson intent get less-1
+qtcloud-course lesson blueprint get less-1
+qtcloud-course lesson blueprint update less-1 blueprint.json
+```
+
+课时字段命令的 `update` 会先拉取整条课时，只替换目标字段后整体 PUT，并打印服务端保存后的完整课时。字段值是 JSON：`requirement` / `intent` 为卡片（`{"title?,content"}`），`blueprint` 为 `{"scenes", "criteria", "constraints?"}`；传 `null` 则移除该字段。
 
 课时 ID 规律：`<课程目录>-<课时目录>`（如 `vibe-creating-lesson1-hello-world`、`vibe-coding-lesson1-setup`）。
 

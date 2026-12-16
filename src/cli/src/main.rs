@@ -65,6 +65,104 @@ enum CourseAction {
         /// 课程 ID
         id: String,
     },
+    /// 课程蓝图（章结构与章内课时顺序）
+    Blueprint {
+        #[command(subcommand)]
+        action: BlueprintAction,
+    },
+    /// 例子版本（计划输入，换例子只改这一层）
+    Example {
+        #[command(subcommand)]
+        action: ExampleAction,
+    },
+    /// 计划（蓝图 + 例子组装出的正式文本）
+    Plan {
+        #[command(subcommand)]
+        action: PlanAction,
+    },
+    /// 组装提示词预览（不调用大模型）
+    Prompt {
+        #[command(subcommand)]
+        action: PromptAction,
+    },
+}
+
+#[derive(Subcommand)]
+enum BlueprintAction {
+    /// 查看课程蓝图
+    Get {
+        /// 课程 ID
+        course: String,
+    },
+    /// 用 JSON 文件更新课程蓝图（不存在则创建）
+    Update {
+        /// 课程 ID
+        course: String,
+        /// 课程蓝图 JSON 文件
+        file: PathBuf,
+    },
+}
+
+#[derive(Subcommand)]
+enum ExampleAction {
+    /// 列出某课程的例子版本
+    List {
+        /// 课程 ID
+        course: String,
+    },
+    /// 查看单个例子版本
+    Get {
+        /// 课程 ID
+        course: String,
+        /// 例子版本（如 storefront）
+        version: String,
+    },
+    /// 用 JSON 文件写入例子版本（不存在则创建）
+    Update {
+        /// 课程 ID
+        course: String,
+        /// 例子版本
+        version: String,
+        /// 例子 JSON 文件
+        file: PathBuf,
+    },
+}
+
+#[derive(Subcommand)]
+enum PlanAction {
+    /// 列出某课程的计划
+    List {
+        /// 课程 ID
+        course: String,
+        /// 按例子版本过滤
+        #[arg(long)]
+        example: Option<String>,
+        /// 按范围过滤（章名、课时 ID 或 all）
+        #[arg(long)]
+        scope: Option<String>,
+    },
+    /// 生成计划（大模型组装；同键已有则覆盖）
+    Create {
+        /// 课程 ID
+        course: String,
+        /// 例子版本
+        example: String,
+        /// 范围：章名、课时 ID 或 all
+        scope: String,
+    },
+}
+
+#[derive(Subcommand)]
+enum PromptAction {
+    /// 查看某课时在某例子版本下的组装提示词
+    Get {
+        /// 课程 ID
+        course: String,
+        /// 例子版本
+        example: String,
+        /// 课时 ID
+        lesson: String,
+    },
 }
 
 #[derive(Subcommand)]
@@ -97,6 +195,37 @@ enum LessonAction {
     Delete {
         /// 课时 ID
         id: String,
+    },
+    /// 课时需求（卡片，随课时实体读写）
+    Requirement {
+        #[command(subcommand)]
+        action: LessonFieldAction,
+    },
+    /// 课时意图（卡片，组装计划的判断依据）
+    Intent {
+        #[command(subcommand)]
+        action: LessonFieldAction,
+    },
+    /// 课时蓝图（场景骨架与验收文案）
+    Blueprint {
+        #[command(subcommand)]
+        action: LessonFieldAction,
+    },
+}
+
+#[derive(Subcommand)]
+enum LessonFieldAction {
+    /// 查看课时字段
+    Get {
+        /// 课时 ID
+        lesson: String,
+    },
+    /// 用 JSON 文件更新课时字段（先取整条课时，替换字段后整体 PUT）
+    Update {
+        /// 课时 ID
+        lesson: String,
+        /// 字段值的 JSON 文件
+        file: PathBuf,
     },
 }
 
@@ -181,14 +310,28 @@ fn auth_url(explicit: Option<&str>) -> String {
 
 fn needs_token(command: &Commands) -> bool {
     match command {
-        Commands::Course { action } => matches!(
-            action,
-            CourseAction::Create { .. } | CourseAction::Update { .. } | CourseAction::Delete { .. }
-        ),
-        Commands::Lesson { action } => matches!(
-            action,
-            LessonAction::Create { .. } | LessonAction::Update { .. } | LessonAction::Delete { .. }
-        ),
+        Commands::Course { action } => match action {
+            CourseAction::Create { .. }
+            | CourseAction::Update { .. }
+            | CourseAction::Delete { .. } => true,
+            CourseAction::Blueprint { action } => {
+                matches!(action, BlueprintAction::Update { .. })
+            }
+            CourseAction::Example { action } => matches!(action, ExampleAction::Update { .. }),
+            CourseAction::Plan { action } => matches!(action, PlanAction::Create { .. }),
+            CourseAction::Prompt { .. } | CourseAction::List | CourseAction::Get { .. } => false,
+        },
+        Commands::Lesson { action } => match action {
+            LessonAction::Create { .. }
+            | LessonAction::Update { .. }
+            | LessonAction::Delete { .. } => true,
+            LessonAction::Requirement { action }
+            | LessonAction::Intent { action }
+            | LessonAction::Blueprint { action } => {
+                matches!(action, LessonFieldAction::Update { .. })
+            }
+            LessonAction::List { .. } | LessonAction::Get { .. } => false,
+        },
         Commands::Scene { action } => matches!(
             action,
             SceneAction::Create { .. } | SceneAction::Update { .. } | SceneAction::Delete { .. }
@@ -249,6 +392,85 @@ fn main() {
                     &api_base_url(),
                 );
             }
+            CourseAction::Blueprint { action } => match action {
+                BlueprintAction::Get { course } => {
+                    qtcloud_course_cli::provider::run_course_blueprint(&course, &api_base_url());
+                }
+                BlueprintAction::Update { course, file } => {
+                    qtcloud_course_cli::provider::run_put_course_blueprint(
+                        &course,
+                        &file.to_string_lossy(),
+                        token.unwrap_or_default(),
+                        &api_base_url(),
+                    );
+                }
+            },
+            CourseAction::Example { action } => match action {
+                ExampleAction::List { course } => {
+                    qtcloud_course_cli::provider::run_course_examples(&course, &api_base_url());
+                }
+                ExampleAction::Get { course, version } => {
+                    qtcloud_course_cli::provider::run_course_example(
+                        &course,
+                        &version,
+                        &api_base_url(),
+                    );
+                }
+                ExampleAction::Update {
+                    course,
+                    version,
+                    file,
+                } => {
+                    qtcloud_course_cli::provider::run_put_course_example(
+                        &course,
+                        &version,
+                        &file.to_string_lossy(),
+                        token.unwrap_or_default(),
+                        &api_base_url(),
+                    );
+                }
+            },
+            CourseAction::Plan { action } => match action {
+                PlanAction::List {
+                    course,
+                    example,
+                    scope,
+                } => {
+                    qtcloud_course_cli::provider::run_course_plans(
+                        &course,
+                        example.as_deref(),
+                        scope.as_deref(),
+                        &api_base_url(),
+                    );
+                }
+                PlanAction::Create {
+                    course,
+                    example,
+                    scope,
+                } => {
+                    qtcloud_course_cli::provider::run_create_plan(
+                        &course,
+                        &example,
+                        &scope,
+                        token.unwrap_or_default(),
+                        &api_base_url(),
+                    );
+                }
+            },
+            CourseAction::Prompt { action } => match action {
+                PromptAction::Get {
+                    course,
+                    example,
+                    lesson,
+                } => {
+                    qtcloud_course_cli::provider::run_prompt_preview(
+                        &course,
+                        &example,
+                        &lesson,
+                        &api_base_url(),
+                    );
+                }
+            },
         },
         Commands::Lesson { action } => match action {
             LessonAction::List { course } => {
@@ -282,6 +504,60 @@ fn main() {
                     &api_base_url(),
                 );
             }
+            LessonAction::Requirement { action } => match action {
+                LessonFieldAction::Get { lesson } => {
+                    qtcloud_course_cli::provider::run_lesson_field(
+                        &lesson,
+                        "requirement",
+                        &api_base_url(),
+                    );
+                }
+                LessonFieldAction::Update { lesson, file } => {
+                    qtcloud_course_cli::provider::run_update_lesson_field(
+                        &lesson,
+                        "requirement",
+                        &file.to_string_lossy(),
+                        token.unwrap_or_default(),
+                        &api_base_url(),
+                    );
+                }
+            },
+            LessonAction::Intent { action } => match action {
+                LessonFieldAction::Get { lesson } => {
+                    qtcloud_course_cli::provider::run_lesson_field(
+                        &lesson,
+                        "intent",
+                        &api_base_url(),
+                    );
+                }
+                LessonFieldAction::Update { lesson, file } => {
+                    qtcloud_course_cli::provider::run_update_lesson_field(
+                        &lesson,
+                        "intent",
+                        &file.to_string_lossy(),
+                        token.unwrap_or_default(),
+                        &api_base_url(),
+                    );
+                }
+            },
+            LessonAction::Blueprint { action } => match action {
+                LessonFieldAction::Get { lesson } => {
+                    qtcloud_course_cli::provider::run_lesson_field(
+                        &lesson,
+                        "blueprint",
+                        &api_base_url(),
+                    );
+                }
+                LessonFieldAction::Update { lesson, file } => {
+                    qtcloud_course_cli::provider::run_update_lesson_field(
+                        &lesson,
+                        "blueprint",
+                        &file.to_string_lossy(),
+                        token.unwrap_or_default(),
+                        &api_base_url(),
+                    );
+                }
+            },
         },
         Commands::Scene { action } => match action {
             SceneAction::List { lesson } => {

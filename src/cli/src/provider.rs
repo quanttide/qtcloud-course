@@ -127,8 +127,13 @@ impl ProviderClient {
 
     /// 整体更新实体（PUT）；返回服务端保存后的实体
     pub fn put(&self, resource: Resource, id: &str, body: &Value) -> Result<Value, String> {
+        self.put_path(&resource.entity_path(id), body)
+    }
+
+    /// 按路径整体写入（PUT）；返回服务端保存后的实体
+    pub fn put_path(&self, path: &str, body: &Value) -> Result<Value, String> {
         let bearer = self.bearer()?;
-        let url = self.url(&resource.entity_path(id));
+        let url = self.url(path);
         let resp = self
             .client
             .put(&url)
@@ -137,6 +142,105 @@ impl ProviderClient {
             .send_json(body.clone())
             .map_err(|e| format!("更新失败: {}", e))?;
         resp.into_json().map_err(|e| format!("解析响应失败: {}", e))
+    }
+
+    /// 课程蓝图
+    pub fn course_blueprint(&self, course_id: &str) -> Result<Value, String> {
+        self.get(&format!("/courses/{}/blueprint", course_id))
+    }
+
+    /// 写入课程蓝图（不存在则创建）
+    pub fn put_course_blueprint(&self, course_id: &str, body: &Value) -> Result<Value, String> {
+        self.put_path(&format!("/courses/{}/blueprint", course_id), body)
+    }
+
+    /// 某课程的例子版本清单
+    pub fn course_examples(&self, course_id: &str) -> Result<Value, String> {
+        self.get(&format!("/courses/{}/examples", course_id))
+    }
+
+    /// 单个例子版本
+    pub fn course_example(&self, course_id: &str, version: &str) -> Result<Value, String> {
+        self.get(&format!("/courses/{}/examples/{}", course_id, version))
+    }
+
+    /// 写入例子版本（不存在则创建）
+    pub fn put_course_example(
+        &self,
+        course_id: &str,
+        version: &str,
+        body: &Value,
+    ) -> Result<Value, String> {
+        self.put_path(
+            &format!("/courses/{}/examples/{}", course_id, version),
+            body,
+        )
+    }
+
+    /// 组装提示词预览（不调用大模型）
+    pub fn prompt_preview(
+        &self,
+        course_id: &str,
+        example: &str,
+        lesson_id: &str,
+    ) -> Result<Value, String> {
+        self.get(&format!(
+            "/courses/{}/prompt/{}/{}",
+            course_id, example, lesson_id
+        ))
+    }
+
+    /// 某课程的计划，可按例子版本与范围过滤
+    pub fn course_plans(
+        &self,
+        course_id: &str,
+        example: Option<&str>,
+        scope: Option<&str>,
+    ) -> Result<Value, String> {
+        let mut params = Vec::new();
+        if let Some(example) = example {
+            params.push(("example", example));
+        }
+        if let Some(scope) = scope {
+            params.push(("scope", scope));
+        }
+        self.get_with_query(&format!("/courses/{}/plans", course_id), &params)
+    }
+
+    /// 生成计划（大模型组装；同键已有则覆盖）
+    pub fn create_plan(
+        &self,
+        course_id: &str,
+        example: &str,
+        scope: &str,
+    ) -> Result<Value, String> {
+        let body = serde_json::json!({ "example": example, "scope": scope });
+        self.create(&format!("/courses/{}/plans", course_id), &body)
+    }
+
+    /// 读取课时上的一个字段（requirement / intent / blueprint）
+    pub fn lesson_field(&self, lesson_id: &str, field: &str) -> Result<Value, String> {
+        let lesson = self.get(&lesson_path(lesson_id))?;
+        Ok(lesson.get(field).cloned().unwrap_or(Value::Null))
+    }
+
+    /// 替换课时上的一个字段：先取整条课时，替换字段后整体 PUT
+    pub fn update_lesson_field(
+        &self,
+        lesson_id: &str,
+        field: &str,
+        value: &Value,
+    ) -> Result<Value, String> {
+        let mut lesson = self.get(&lesson_path(lesson_id))?;
+        let obj = lesson
+            .as_object_mut()
+            .ok_or_else(|| "课时响应不是 JSON 对象".to_string())?;
+        if value.is_null() {
+            obj.remove(field);
+        } else {
+            obj.insert(field.to_string(), value.clone());
+        }
+        self.put(Resource::Lesson, lesson_id, &lesson)
     }
 
     /// 创建实体（POST）；返回服务端创建的实体
@@ -173,14 +277,18 @@ impl ProviderClient {
     }
 
     fn get(&self, path: &str) -> Result<Value, String> {
-        let resp = self
-            .client
-            .get(&self.url(path))
-            .call()
-            .map_err(|e| match e {
-                ureq::Error::Status(404, _) => "资源不存在（404）".to_string(),
-                other => format!("请求失败: {}", other),
-            })?;
+        self.get_with_query(path, &[])
+    }
+
+    fn get_with_query(&self, path: &str, params: &[(&str, &str)]) -> Result<Value, String> {
+        let mut request = self.client.get(&self.url(path));
+        for (key, value) in params {
+            request = request.query(key, value);
+        }
+        let resp = request.call().map_err(|e| match e {
+            ureq::Error::Status(404, _) => "资源不存在（404）".to_string(),
+            other => format!("请求失败: {}", other),
+        })?;
         resp.into_json().map_err(|e| format!("解析响应失败: {}", e))
     }
 
@@ -301,4 +409,122 @@ pub fn run_create_scene(lesson_id: &str, file: &str, token: &str, api_base_url: 
 /// 在某课时下新建验收标准，并打印服务端创建的实体
 pub fn run_create_criterion(lesson_id: &str, file: &str, token: &str, api_base_url: &str) {
     run_create(&lesson_criteria_path(lesson_id), file, token, api_base_url);
+}
+
+/// 查看课程蓝图
+pub fn run_course_blueprint(course_id: &str, api_base_url: &str) {
+    match ProviderClient::new(api_base_url).course_blueprint(course_id) {
+        Ok(data) => print_json(&data),
+        Err(e) => fail(e),
+    }
+}
+
+/// 写入课程蓝图，并打印服务端保存后的结果
+pub fn run_put_course_blueprint(course_id: &str, file: &str, token: &str, api_base_url: &str) {
+    let body = read_json_file(file);
+    match ProviderClient::new(api_base_url)
+        .with_token(Some(token))
+        .put_course_blueprint(course_id, &body)
+    {
+        Ok(saved) => print_json(&saved),
+        Err(e) => fail(e),
+    }
+}
+
+/// 列出某课程的例子版本
+pub fn run_course_examples(course_id: &str, api_base_url: &str) {
+    match ProviderClient::new(api_base_url).course_examples(course_id) {
+        Ok(data) => print_json(&data),
+        Err(e) => fail(e),
+    }
+}
+
+/// 查看单个例子版本
+pub fn run_course_example(course_id: &str, version: &str, api_base_url: &str) {
+    match ProviderClient::new(api_base_url).course_example(course_id, version) {
+        Ok(data) => print_json(&data),
+        Err(e) => fail(e),
+    }
+}
+
+/// 写入例子版本，并打印服务端保存后的结果
+pub fn run_put_course_example(
+    course_id: &str,
+    version: &str,
+    file: &str,
+    token: &str,
+    api_base_url: &str,
+) {
+    let body = read_json_file(file);
+    match ProviderClient::new(api_base_url)
+        .with_token(Some(token))
+        .put_course_example(course_id, version, &body)
+    {
+        Ok(saved) => print_json(&saved),
+        Err(e) => fail(e),
+    }
+}
+
+/// 查看组装提示词预览
+pub fn run_prompt_preview(course_id: &str, example: &str, lesson_id: &str, api_base_url: &str) {
+    match ProviderClient::new(api_base_url).prompt_preview(course_id, example, lesson_id) {
+        Ok(data) => print_json(&data),
+        Err(e) => fail(e),
+    }
+}
+
+/// 列出某课程的计划
+pub fn run_course_plans(
+    course_id: &str,
+    example: Option<&str>,
+    scope: Option<&str>,
+    api_base_url: &str,
+) {
+    match ProviderClient::new(api_base_url).course_plans(course_id, example, scope) {
+        Ok(data) => print_json(&data),
+        Err(e) => fail(e),
+    }
+}
+
+/// 生成计划，并打印服务端保存后的结果
+pub fn run_create_plan(
+    course_id: &str,
+    example: &str,
+    scope: &str,
+    token: &str,
+    api_base_url: &str,
+) {
+    match ProviderClient::new(api_base_url)
+        .with_token(Some(token))
+        .create_plan(course_id, example, scope)
+    {
+        Ok(saved) => print_json(&saved),
+        Err(e) => fail(e),
+    }
+}
+
+/// 查看课时字段
+pub fn run_lesson_field(lesson_id: &str, field: &str, api_base_url: &str) {
+    match ProviderClient::new(api_base_url).lesson_field(lesson_id, field) {
+        Ok(data) => print_json(&data),
+        Err(e) => fail(e),
+    }
+}
+
+/// 用 JSON 文件替换课时字段，并打印服务端保存后的整条课时
+pub fn run_update_lesson_field(
+    lesson_id: &str,
+    field: &str,
+    file: &str,
+    token: &str,
+    api_base_url: &str,
+) {
+    let body = read_json_file(file);
+    match ProviderClient::new(api_base_url)
+        .with_token(Some(token))
+        .update_lesson_field(lesson_id, field, &body)
+    {
+        Ok(saved) => print_json(&saved),
+        Err(e) => fail(e),
+    }
 }

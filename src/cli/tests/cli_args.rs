@@ -19,10 +19,20 @@ fn test_help_contains_all_commands() {
 fn test_course_help_has_subcommands() {
     let output = cli_binary().args(["course", "--help"]).output().unwrap();
     let stdout = String::from_utf8_lossy(&output.stdout);
-    for sub in ["list", "get", "create", "update", "delete"] {
+    for sub in [
+        "list",
+        "get",
+        "create",
+        "update",
+        "delete",
+        "blueprint",
+        "example",
+        "plan",
+        "prompt",
+    ] {
         assert!(stdout.contains(sub), "course help 应包含 {}", sub);
     }
-    for removed in ["blueprint", "design", "preview"] {
+    for removed in ["design", "preview"] {
         assert!(
             !stdout.contains(removed),
             "course help 不应包含 {}",
@@ -35,15 +45,60 @@ fn test_course_help_has_subcommands() {
 fn test_lesson_help_has_subcommands() {
     let output = cli_binary().args(["lesson", "--help"]).output().unwrap();
     let stdout = String::from_utf8_lossy(&output.stdout);
-    for sub in ["list", "get", "create", "update", "delete"] {
+    for sub in [
+        "list",
+        "get",
+        "create",
+        "update",
+        "delete",
+        "requirement",
+        "intent",
+        "blueprint",
+    ] {
         assert!(stdout.contains(sub), "lesson help 应包含 {}", sub);
     }
-    for removed in ["blueprint", "design", "preview"] {
+    for removed in ["design", "preview"] {
         assert!(
             !stdout.contains(removed),
             "lesson help 不应包含 {}",
             removed
         );
+    }
+}
+
+#[test]
+fn test_course_third_level_help() {
+    let cases: [(&[&str], &[&str]); 4] = [
+        (&["course", "blueprint", "--help"], &["get", "update"]),
+        (&["course", "example", "--help"], &["list", "get", "update"]),
+        (&["course", "plan", "--help"], &["list", "create"]),
+        (&["course", "prompt", "--help"], &["get"]),
+    ];
+    for (args, subs) in cases {
+        let output = cli_binary().args(args).output().unwrap();
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        for sub in subs {
+            assert!(
+                stdout.contains(sub),
+                "{} help 应包含 {}",
+                args.join(" "),
+                sub
+            );
+        }
+    }
+}
+
+#[test]
+fn test_lesson_third_level_help() {
+    for field in ["requirement", "intent", "blueprint"] {
+        let output = cli_binary()
+            .args(["lesson", field, "--help"])
+            .output()
+            .unwrap();
+        let stdout = String::from_utf8_lossy(&output.stdout);
+        for sub in ["get", "update"] {
+            assert!(stdout.contains(sub), "lesson {} help 应包含 {}", field, sub);
+        }
     }
 }
 
@@ -96,11 +151,13 @@ fn test_course_create_requires_file() {
 }
 
 #[test]
-fn test_removed_blueprint_commands_rejected() {
+fn test_removed_design_preview_commands_rejected() {
     for group in ["course", "lesson", "scene"] {
-        for removed in ["blueprint", "design", "preview"] {
+        for removed in ["design", "preview"] {
             let output = cli_binary().args([group, removed]).output().unwrap();
             assert!(!output.status.success(), "{} {} 应不再存在", group, removed);
         }
     }
+    let output = cli_binary().args(["scene", "blueprint"]).output().unwrap();
+    assert!(!output.status.success(), "scene blueprint 应不再存在");
 }
