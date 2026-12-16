@@ -1,5 +1,10 @@
 # CHANGELOG
 
+## [0.2.1-alpha.1] - 2026-12-16
+
+### Added
+- 为 `course`/`lesson` 三级命令补充配套的方案组装接口
+
 ## [Unreleased]
 
 ### Added
