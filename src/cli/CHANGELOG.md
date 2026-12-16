@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## [0.2.1-alpha.2] - 2026-12-16
+
+### Fixed
+
+- `course list` / `lesson list` 直接输出服务端原始 JSON，不再因标准库旧类型反序列化丢弃 `requirement` / `intent` / `blueprint` 教学层字段
+
 ## [0.2.1-alpha.1] - 2026-12-16
 
 ### Added

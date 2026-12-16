@@ -5,8 +5,8 @@
 
 use quanttide_course::{
     course_lessons_path, course_path, criterion_path, lesson_criteria_path, lesson_path,
-    lesson_scenes_path, scene_path, Course, Criterion, Lesson, Scene, ROUTE_COURSES,
-    ROUTE_CRITERIA, ROUTE_LESSONS, ROUTE_SCENES,
+    lesson_scenes_path, scene_path, Criterion, Scene, ROUTE_COURSES, ROUTE_CRITERIA, ROUTE_LESSONS,
+    ROUTE_SCENES,
 };
 use serde::de::DeserializeOwned;
 use serde_json::Value;
@@ -96,18 +96,20 @@ impl ProviderClient {
     }
 
     /// 全部课程（服务端按 ID 排，ID 是自增序号）
-    pub fn courses(&self) -> Result<Vec<Course>, String> {
-        self.get_typed(ROUTE_COURSES)
+    /// 直接返回服务端 JSON，保留 requirement / intent 等教学层字段。
+    pub fn courses(&self) -> Result<Value, String> {
+        self.get(ROUTE_COURSES)
     }
 
     /// 某课程的课时
-    pub fn course_lessons(&self, course_id: &str) -> Result<Vec<Lesson>, String> {
-        self.get_typed(&course_lessons_path(course_id))
+    /// 直接返回服务端 JSON，保留 requirement / intent / blueprint 等字段。
+    pub fn course_lessons(&self, course_id: &str) -> Result<Value, String> {
+        self.get(&course_lessons_path(course_id))
     }
 
     /// 课时详情
-    pub fn lesson(&self, lesson_id: &str) -> Result<Lesson, String> {
-        self.get_typed(&lesson_path(lesson_id))
+    pub fn lesson(&self, lesson_id: &str) -> Result<Value, String> {
+        self.get(&lesson_path(lesson_id))
     }
 
     /// 课时的场景（服务端按 sortOrder 升序）

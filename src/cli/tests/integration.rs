@@ -116,7 +116,13 @@ fn handle_connection(stream: TcpStream, stored: &Mutex<Option<Value>>) {
     } else if request_line.starts_with("GET /courses ") {
         json_response(
             "200 OK",
-            "[{\"id\":\"cour-1\",\"title\":\"氛围创作\",\"name\":\"vibe-creating\",\"level\":\"通识\",\"description\":\"课程介绍\"}]"
+            "[{\"id\":\"cour-1\",\"title\":\"氛围创作\",\"name\":\"vibe-creating\",\"level\":\"通识\",\"description\":\"课程介绍\",\"requirement\":{\"cards\":[{\"content\":\"零基础也能做出来\"}]},\"intent\":{\"cards\":[{\"title\":\"定位\",\"content\":\"用 AI 做出有人用的东西\"}]}}]"
+                .to_string(),
+        )
+    } else if request_line.starts_with("GET /courses/cour-1/lessons ") {
+        json_response(
+            "200 OK",
+            "[{\"title\":\"第一个作品\",\"id\":\"vibe-coding-lesson1-hello-world\",\"courseId\":\"cour-1\",\"content\":\"\",\"requirement\":{\"content\":\"需求正文\"},\"intent\":{\"content\":\"意图正文\"},\"blueprint\":{\"scenes\":[\"场景\"],\"criteria\":[\"验收\"]}}]"
                 .to_string(),
         )
     } else if request_line.starts_with("GET /courses/cour-1/blueprint ") {
@@ -185,10 +191,21 @@ fn test_client_courses_lists_courses() {
         .courses()
         .expect("列课程应成功");
 
-    assert_eq!(data.len(), 1);
-    assert_eq!(data[0].id, "cour-1");
-    assert_eq!(data[0].name, "vibe-creating");
-    assert_eq!(data[0].title, "氛围创作");
+    let list = data.as_array().expect("课程列表应为数组");
+    assert_eq!(list.len(), 1);
+    assert_eq!(data[0]["id"].as_str(), Some("cour-1"));
+    assert_eq!(data[0]["name"].as_str(), Some("vibe-creating"));
+    assert_eq!(data[0]["title"].as_str(), Some("氛围创作"));
+    assert_eq!(
+        data[0]["requirement"]["cards"][0]["content"].as_str(),
+        Some("零基础也能做出来"),
+        "列表应保留 requirement 字段"
+    );
+    assert_eq!(
+        data[0]["intent"]["cards"][0]["content"].as_str(),
+        Some("用 AI 做出有人用的东西"),
+        "列表应保留 intent 字段"
+    );
 }
 
 #[test]
@@ -197,8 +214,13 @@ fn test_client_lesson_and_scenes() {
     let client = ProviderClient::new(&base_url);
 
     let lesson = client.lesson("vibe-creating-lesson1-hello-world").unwrap();
-    assert_eq!(lesson.title, "完整制作你的第一部漫画");
-    assert_eq!(lesson.course_id, "cour-1");
+    assert_eq!(lesson["title"].as_str(), Some("完整制作你的第一部漫画"));
+    assert_eq!(lesson["courseId"].as_str(), Some("cour-1"));
+    assert_eq!(
+        lesson["requirement"]["content"].as_str(),
+        Some("需求正文"),
+        "课时详情应保留 requirement 字段"
+    );
 
     let scenes = client
         .lesson_scenes("vibe-creating-lesson1-hello-world")
@@ -268,6 +290,23 @@ fn test_client_connection_refused() {
     let client = ProviderClient::new("http://127.0.0.1:1");
     let result = client.courses();
     assert!(result.is_err(), "连接被拒绝时应返回错误");
+}
+
+#[test]
+fn test_client_course_lessons_preserves_teaching_fields() {
+    let (base_url, _stored) = start_mock_provider();
+    let data = ProviderClient::new(&base_url)
+        .course_lessons("cour-1")
+        .expect("列课时应成功");
+    let list = data.as_array().expect("课时列表应为数组");
+    assert_eq!(list.len(), 1);
+    assert_eq!(
+        data[0]["id"].as_str(),
+        Some("vibe-coding-lesson1-hello-world")
+    );
+    assert_eq!(data[0]["requirement"]["content"].as_str(), Some("需求正文"));
+    assert_eq!(data[0]["intent"]["content"].as_str(), Some("意图正文"));
+    assert_eq!(data[0]["blueprint"]["scenes"][0].as_str(), Some("场景"));
 }
 
 #[test]
