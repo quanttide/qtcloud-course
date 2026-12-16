@@ -33,6 +33,12 @@ go run ./cmd/server
 LISTEN_ADDR=:9090 go run ./cmd/server
 ```
 
+## 方案组装
+
+课程与课时带需求（requirement）、意图（intent）、蓝图（blueprint）字段；课程下挂蓝图（章结构）、例子（计划输入）与计划（组装出的正式文本），契约见课程域规格 alpha.4 与 `docs/api-references/provider/`。
+
+计划由大模型组装（OpenAI 兼容 `/chat/completions`）：`LLM_API_KEY`（缺省回退 `DEEPSEEK_API_KEY`）、`LLM_BASE_URL`、`LLM_MODEL`；密钥未配置或上游失败时组装端点回 502，读接口与提示词预览不受影响。
+
 
 ## 测试
 

@@ -20,6 +20,10 @@ type Config struct {
 	OSSBucket          string // 课程数据桶
 	OSSAccessKeyID     string
 	OSSAccessKeySecret string
+	// LLM 配置（计划组装用，OpenAI 兼容 /chat/completions）
+	LLMAPIKey  string // LLM_API_KEY，缺省回退 DEEPSEEK_API_KEY
+	LLMBaseURL string // LLM_BASE_URL，默认 https://api.deepseek.com/v1
+	LLMModel   string // LLM_MODEL，默认 deepseek-chat
 }
 
 // AuthBase 是身份云上游基址（qtcloud-auth，写入面鉴权用）。
@@ -36,6 +40,9 @@ func Load() *Config {
 		OSSBucket:          os.Getenv("QTCLOUD_OSS_BUCKET"),
 		OSSAccessKeyID:     os.Getenv("QTCLOUD_OSS_ACCESS_KEY_ID"),
 		OSSAccessKeySecret: os.Getenv("QTCLOUD_OSS_ACCESS_KEY_SECRET"),
+		LLMAPIKey:          firstEnv("LLM_API_KEY", "DEEPSEEK_API_KEY"),
+		LLMBaseURL:         getEnv("LLM_BASE_URL", "https://api.deepseek.com/v1"),
+		LLMModel:           getEnv("LLM_MODEL", "deepseek-chat"),
 	}
 }
 
@@ -44,4 +51,13 @@ func getEnv(key, fallback string) string {
 		return v
 	}
 	return fallback
+}
+
+func firstEnv(keys ...string) string {
+	for _, key := range keys {
+		if v := os.Getenv(key); v != "" {
+			return v
+		}
+	}
+	return ""
 }

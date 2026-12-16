@@ -2,14 +2,17 @@ package main
 
 import (
 	"fmt"
-	course "github.com/quanttide/quanttide-course-toolkit/packages/go/pkg"
 	"log"
 	"net/http"
 
+	"github.com/quanttide/quanttide-auth-toolkit/packages/go/pkg/identity"
+	course "github.com/quanttide/quanttide-course-toolkit/packages/go/pkg"
+
+	"github.com/quanttide/qtcloud-course-provider/internal/compose"
 	"github.com/quanttide/qtcloud-course-provider/internal/config"
 	"github.com/quanttide/qtcloud-course-provider/internal/handler"
+	"github.com/quanttide/qtcloud-course-provider/internal/llm"
 	"github.com/quanttide/qtcloud-course-provider/internal/store"
-	"github.com/quanttide/quanttide-auth-toolkit/packages/go/pkg/identity"
 )
 
 func main() {
@@ -42,28 +45,43 @@ func withCORS(next http.Handler) http.Handler {
 	})
 }
 
+// storeSet 是服务依赖的 7 个资源 store：course/lesson/scene/criterion + blueprint/example/plan。
+type storeSet struct {
+	courses    handler.CourseStorer
+	lessons    handler.LessonStorer
+	scenes     handler.SceneStorer
+	criteria   handler.CriterionStorer
+	blueprints handler.BlueprintStorer
+	examples   handler.ExampleStorer
+	plans      handler.PlanStorer
+}
+
 // newRouter 创建并配置所有路由，可单独测试。
 // 持久化：QTCLOUD_COURSE_STORE=oss 时启用对象存储（生产 FC 可读写、容器回收数据仍在），
 // 否则内存（默认/测试）。
 func newRouter(cfg *config.Config) (*http.ServeMux, error) {
-	courseStore, lessonStore, sceneStore, criterionStore, err := newStores(cfg)
+	st, err := newStores(cfg)
 	if err != nil {
 		return nil, err
 	}
 
-	ch := handler.NewCourseHandler(courseStore)      // 写操作
-	crh := handler.NewCourseReadHandler(courseStore) // 读入口（内容实体）
-	lh := handler.NewLessonHandler(lessonStore, courseStore)
-	sh := handler.NewSceneHandler(sceneStore, lessonStore)
-	crith := handler.NewCriterionHandler(criterionStore, lessonStore, sceneStore)
+	ch := handler.NewCourseHandler(st.courses)      // 写操作
+	crh := handler.NewCourseReadHandler(st.courses) // 读入口（内容实体）
+	lh := handler.NewLessonHandler(st.lessons, st.courses)
+	sh := handler.NewSceneHandler(st.scenes, st.lessons)
+	crith := handler.NewCriterionHandler(st.criteria, st.lessons, st.scenes)
+	bph := handler.NewBlueprintHandler(st.blueprints, st.courses, st.lessons)
+	exh := handler.NewExampleHandler(st.examples, st.courses)
+	comp := compose.New(llm.New(cfg.LLMBaseURL, cfg.LLMAPIKey, cfg.LLMModel))
+	ph := handler.NewPlanHandler(st.plans, st.courses, st.lessons, st.blueprints, st.examples, comp)
 	auth := identity.New(cfg.AuthBase())
-	mux := buildMux(auth, ch, crh, lh, sh, crith)
+	mux := buildMux(auth, ch, crh, lh, sh, crith, bph, exh, ph)
 	return mux, nil
 }
 
-// newStores 按配置创建 4 个资源 store（course/lesson/scene/criterion）。
+// newStores 按配置创建各资源 store。
 // 内存分支各建独立实例；OSS 分支共享同一后端，各表独立对象（{table}.json）。
-func newStores(cfg *config.Config) (handler.CourseStorer, handler.LessonStorer, handler.SceneStorer, handler.CriterionStorer, error) {
+func newStores(cfg *config.Config) (*storeSet, error) {
 	switch cfg.Store {
 	case "oss":
 		backend, err := store.NewOSS(store.OSSConfig{
@@ -73,55 +91,72 @@ func newStores(cfg *config.Config) (handler.CourseStorer, handler.LessonStorer, 
 			AccessKeySecret: cfg.OSSAccessKeySecret,
 		})
 		if err != nil {
-			return nil, nil, nil, nil, fmt.Errorf("oss init: %w", err)
+			return nil, fmt.Errorf("oss init: %w", err)
 		}
-		cs, err := store.NewOSSCourseStore(backend)
-		if err != nil {
-			return nil, nil, nil, nil, err
-		}
-		ls, err := store.NewOSSLessonStore(backend)
-		if err != nil {
-			return nil, nil, nil, nil, err
-		}
-		ss, err := store.NewOSSSceneStore(backend)
-		if err != nil {
-			return nil, nil, nil, nil, err
-		}
-		cris, err := store.NewOSSCriterionStore(backend)
-		if err != nil {
-			return nil, nil, nil, nil, err
-		}
-		return cs, ls, ss, cris, nil
+		return newStoresFromBackend(backend)
 	case "local":
 		// 本地文件后端：seed --local 写出的 {table}.json 由服务端直接读，用于本地端到端核对。
-		backend := store.NewLocal()
-		cs, err := store.NewOSSCourseStore(backend)
-		if err != nil {
-			return nil, nil, nil, nil, err
-		}
-		ls, err := store.NewOSSLessonStore(backend)
-		if err != nil {
-			return nil, nil, nil, nil, err
-		}
-		ss, err := store.NewOSSSceneStore(backend)
-		if err != nil {
-			return nil, nil, nil, nil, err
-		}
-		cris, err := store.NewOSSCriterionStore(backend)
-		if err != nil {
-			return nil, nil, nil, nil, err
-		}
-		return cs, ls, ss, cris, nil
+		return newStoresFromBackend(store.NewLocal())
 	default: // memory（默认/测试）
-		return store.NewCourseStore(), store.NewLessonStore(), store.NewSceneStore(), store.NewCriterionStore(), nil
+		return &storeSet{
+			courses:    store.NewCourseStore(),
+			lessons:    store.NewLessonStore(),
+			scenes:     store.NewSceneStore(),
+			criteria:   store.NewCriterionStore(),
+			blueprints: store.NewBlueprintStore(),
+			examples:   store.NewExampleStore(),
+			plans:      store.NewPlanStore(),
+		}, nil
 	}
+}
+
+// newStoresFromBackend 用同一对象存储后端建 7 个表存储。
+func newStoresFromBackend(backend store.Store) (*storeSet, error) {
+	cs, err := store.NewOSSCourseStore(backend)
+	if err != nil {
+		return nil, err
+	}
+	ls, err := store.NewOSSLessonStore(backend)
+	if err != nil {
+		return nil, err
+	}
+	ss, err := store.NewOSSSceneStore(backend)
+	if err != nil {
+		return nil, err
+	}
+	cris, err := store.NewOSSCriterionStore(backend)
+	if err != nil {
+		return nil, err
+	}
+	bps, err := store.NewOSSBlueprintStore(backend)
+	if err != nil {
+		return nil, err
+	}
+	exs, err := store.NewOSSExampleStore(backend)
+	if err != nil {
+		return nil, err
+	}
+	pls, err := store.NewOSSPlanStore(backend)
+	if err != nil {
+		return nil, err
+	}
+	return &storeSet{
+		courses:    cs,
+		lessons:    ls,
+		scenes:     ss,
+		criteria:   cris,
+		blueprints: bps,
+		examples:   exs,
+		plans:      pls,
+	}, nil
 }
 
 // buildMux 组装路由（内存/OSS 共用）。
 // 单一路由面：一套资源接口承担内容编辑与学员交付；服务端只出内容实体，
 // 展示层组装（目录卡片、播放器 segments 等）属应用侧职责（见 qtclass src/provider）。
-// 课程树三级结构：Course → Lesson → Scene，Criterion 作为课时/场景的子资源管理。
-func buildMux(auth *identity.Client, ch *handler.CourseHandler, crh *handler.CourseReadHandler, lh *handler.LessonHandler, sh *handler.SceneHandler, crith *handler.CriterionHandler) *http.ServeMux {
+// 课程树三级结构：Course → Lesson → Scene，Criterion 作为课时/场景的子资源管理；
+// 蓝图（章结构）、例子（计划输入）与计划（组装出的正式文本）挂在课程下。
+func buildMux(auth *identity.Client, ch *handler.CourseHandler, crh *handler.CourseReadHandler, lh *handler.LessonHandler, sh *handler.SceneHandler, crith *handler.CriterionHandler, bph *handler.BlueprintHandler, exh *handler.ExampleHandler, ph *handler.PlanHandler) *http.ServeMux {
 	mux := http.NewServeMux()
 	// 读公开；写入面一律经 qtcloud-auth 核对 role=admin。
 	admin := func(h http.HandlerFunc) http.HandlerFunc { return handler.RequireAdmin(auth, h) }
@@ -158,6 +193,16 @@ func buildMux(auth *identity.Client, ch *handler.CourseHandler, crh *handler.Cou
 	mux.HandleFunc(http.MethodPost+" "+course.RouteLessonCriteria, admin(crith.CreateByLesson))
 	mux.HandleFunc(http.MethodGet+" "+course.RouteSceneCriteria, crith.ListByScene)
 	mux.HandleFunc(http.MethodPost+" "+course.RouteSceneCriteria, admin(crith.CreateByScene))
+
+	// Blueprint / Example / Plan（方案组装：蓝图 + 例子 → 计划）
+	mux.HandleFunc(http.MethodGet+" /courses/{courseId}/blueprint", bph.Get)
+	mux.HandleFunc(http.MethodPut+" /courses/{courseId}/blueprint", admin(bph.Put))
+	mux.HandleFunc(http.MethodGet+" /courses/{courseId}/examples", exh.List)
+	mux.HandleFunc(http.MethodGet+" /courses/{courseId}/examples/{version}", exh.Get)
+	mux.HandleFunc(http.MethodPut+" /courses/{courseId}/examples/{version}", admin(exh.Put))
+	mux.HandleFunc(http.MethodGet+" /courses/{courseId}/prompt/{example}/{lessonId}", ph.Prompt)
+	mux.HandleFunc(http.MethodPost+" /courses/{courseId}/plans", admin(ph.Create))
+	mux.HandleFunc(http.MethodGet+" /courses/{courseId}/plans", ph.List)
 
 	// Health
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {

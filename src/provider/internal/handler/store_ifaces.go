@@ -33,3 +33,23 @@ type CriterionStorer interface {
 	NameExists(name string, getName func(*domain.Criterion) string) bool
 	ListWhere(field, value string) []*domain.Criterion
 }
+
+// BlueprintStorer 是 BlueprintHandler 所需存储（主键 = courseId）。
+type BlueprintStorer interface {
+	CRUDStore[domain.Blueprint]
+	SetID(*domain.Blueprint, string)
+}
+
+// ExampleStorer 是 ExampleHandler 所需存储（主键 = courseId:version）。
+type ExampleStorer interface {
+	CRUDStore[domain.Example]
+	ListWhere(field, value string) []*domain.Example
+	SetID(*domain.Example, string)
+}
+
+// PlanStorer 是 PlanHandler 所需存储（主键 = courseId:example:scope）。
+type PlanStorer interface {
+	CRUDStore[domain.Plan]
+	ListWhere(field, value string) []*domain.Plan
+	SetID(*domain.Plan, string)
+}

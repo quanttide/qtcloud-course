@@ -15,6 +15,11 @@ import (
 // newTestRouter 起一个身份云 mock（与生产 /qtcloud-auth 路径一致）并返回路由。
 // admin-token 为管理员，user-token 为普通账号，其余为无效凭据。
 func newTestRouter(t *testing.T) *http.ServeMux {
+	return newTestRouterWithConfig(t, nil)
+}
+
+// newTestRouterWithConfig 同上，允许在 newRouter 前改配置（如接 mock 大模型）。
+func newTestRouterWithConfig(t *testing.T, mutate func(*config.Config)) *http.ServeMux {
 	t.Helper()
 	auth := http.NewServeMux()
 	auth.HandleFunc("GET /qtcloud-auth/userinfo", func(w http.ResponseWriter, r *http.Request) {
@@ -30,7 +35,11 @@ func newTestRouter(t *testing.T) *http.ServeMux {
 	})
 	srv := httptest.NewServer(auth)
 	t.Cleanup(srv.Close)
-	mux, err := newRouter(&config.Config{Store: "memory", APIBaseURL: srv.URL})
+	cfg := &config.Config{Store: "memory", APIBaseURL: srv.URL}
+	if mutate != nil {
+		mutate(cfg)
+	}
+	mux, err := newRouter(cfg)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -248,5 +257,110 @@ func TestNewRouter_Auth(t *testing.T) {
 	mux.ServeHTTP(w, adminRequest("POST", "/courses", `{"name":"x"}`))
 	if w.Code != 201 {
 		t.Fatalf("admin write status = %d; body=%s", w.Code, w.Body.String())
+	}
+}
+
+// 端到端：课程需求/意图 → 课时需求/意图/蓝图 → 课程蓝图 → 例子 → 提示词预览 → 生成计划 → 取回计划。
+func TestNewRouter_TeachingPlanFlow(t *testing.T) {
+	llmSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		resp := map[string]any{
+			"choices": []map[string]any{{
+				"message": map[string]string{
+					"role":    "assistant",
+					"content": `{"title":"做出你的城市地图","scenes":["打开 WorkBuddy","点开新链接，对比着看两眼"],"criteria":["新版第一屏只有名字、一句话说明、一个开始按钮，门店信息结构与上一版完全一致"]}`,
+				},
+			}},
+			"usage": map[string]any{"total_tokens": 42},
+		}
+		json.NewEncoder(w).Encode(resp)
+	}))
+	defer llmSrv.Close()
+	mux := newTestRouterWithConfig(t, func(cfg *config.Config) {
+		cfg.LLMBaseURL = llmSrv.URL
+		cfg.LLMAPIKey = "test-key"
+		cfg.LLMModel = "test-model"
+	})
+
+	// 建课：需求与意图随课程实体读写
+	w := httptest.NewRecorder()
+	mux.ServeHTTP(w, adminRequest("POST", "/courses", `{"name":"vibe-coding","title":"AI编程","requirement":{"cards":[{"title":"门槛","content":"零基础"}]},"intent":{"cards":[{"title":"定位","content":"做出有人用的东西"}]}}`))
+	if w.Code != 201 {
+		t.Fatalf("create course status = %d; body=%s", w.Code, w.Body.String())
+	}
+	var c map[string]any
+	json.Unmarshal(w.Body.Bytes(), &c)
+	if c["requirement"] == nil || c["intent"] == nil {
+		t.Fatalf("course teaching fields missing: %v", c)
+	}
+	courseID := c["id"].(string)
+
+	// 建课时：需求、意图、蓝图随课时实体读写
+	lessonBody := `{"title":"复用：换个壳，又是新作品",` +
+		`"requirement":{"content":"换个壳复用上一个作品的核心。"},` +
+		`"intent":{"content":"只换外壳、不动核心再做一遍。"},` +
+		`"blueprint":{"scenes":["打开 WorkBuddy","点开新链接，对比着试（动作随例子）"],` +
+		`"criteria":["新版第一屏只有名字、一句话说明、一个开始按钮，核心与上一版完全一致（核心随例子）"]}}`
+	w = httptest.NewRecorder()
+	mux.ServeHTTP(w, adminRequest("POST", "/courses/"+courseID+"/lessons", lessonBody))
+	if w.Code != 201 {
+		t.Fatalf("create lesson status = %d; body=%s", w.Code, w.Body.String())
+	}
+	var l map[string]any
+	json.Unmarshal(w.Body.Bytes(), &l)
+	if l["requirement"] == nil || l["blueprint"] == nil {
+		t.Fatalf("lesson teaching fields missing: %v", l)
+	}
+	lessonID := l["id"].(string)
+
+	// 课程蓝图（写需 admin）
+	bpBody := `{"chapters":[{"name":"第一章 为自己","lessons":["` + lessonID + `"]}]}`
+	w = httptest.NewRecorder()
+	mux.ServeHTTP(w, adminRequest("PUT", "/courses/"+courseID+"/blueprint", bpBody))
+	if w.Code != 201 {
+		t.Fatalf("put blueprint status = %d; body=%s", w.Code, w.Body.String())
+	}
+	w = httptest.NewRecorder()
+	mux.ServeHTTP(w, httptest.NewRequest("GET", "/courses/"+courseID+"/blueprint", nil))
+	if w.Code != 200 || !strings.Contains(w.Body.String(), lessonID) {
+		t.Fatalf("get blueprint: status=%d body=%s", w.Code, w.Body.String())
+	}
+
+	// 例子（计划输入）
+	exBody := `{"label":"门店中心版","workForm":"门店主页与城市地图","lessons":{"` + lessonID + `":{"title":"做出你的城市地图","fills":["壳＝城市地图"]}}}`
+	w = httptest.NewRecorder()
+	mux.ServeHTTP(w, adminRequest("PUT", "/courses/"+courseID+"/examples/storefront", exBody))
+	if w.Code != 201 {
+		t.Fatalf("put example status = %d; body=%s", w.Code, w.Body.String())
+	}
+
+	// 提示词预览（公开、不花钱）
+	w = httptest.NewRecorder()
+	mux.ServeHTTP(w, httptest.NewRequest("GET", "/courses/"+courseID+"/prompt/storefront/"+lessonID, nil))
+	if w.Code != 200 || !strings.Contains(w.Body.String(), "课时意图") || !strings.Contains(w.Body.String(), "壳＝城市地图") {
+		t.Fatalf("prompt preview: status=%d body=%s", w.Code, w.Body.String())
+	}
+
+	// 生成计划（写需 admin）
+	planBody := `{"example":"storefront","scope":"第一章 为自己"}`
+	w = httptest.NewRecorder()
+	mux.ServeHTTP(w, httptest.NewRequest("POST", "/courses/"+courseID+"/plans", strings.NewReader(planBody)))
+	if w.Code != 401 {
+		t.Fatalf("plan without token status = %d, want 401", w.Code)
+	}
+	w = httptest.NewRecorder()
+	mux.ServeHTTP(w, adminRequest("POST", "/courses/"+courseID+"/plans", planBody))
+	if w.Code != 201 {
+		t.Fatalf("create plan status = %d; body=%s", w.Code, w.Body.String())
+	}
+	if !strings.Contains(w.Body.String(), `"scenes":"2/2"`) || !strings.Contains(w.Body.String(), `"title":"做出你的城市地图"`) {
+		t.Fatalf("plan body = %s", w.Body.String())
+	}
+
+	// 取回计划（公开，可按 example 与 scope 过滤）
+	w = httptest.NewRecorder()
+	mux.ServeHTTP(w, httptest.NewRequest("GET", "/courses/"+courseID+"/plans?example=storefront", nil))
+	if w.Code != 200 || !strings.Contains(w.Body.String(), lessonID) {
+		t.Fatalf("get plans: status=%d body=%s", w.Code, w.Body.String())
 	}
 }

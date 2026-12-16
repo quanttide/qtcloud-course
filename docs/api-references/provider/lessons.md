@@ -1,6 +1,12 @@
 # Lesson 课时
 
-课时实体与其子资源（场景、验收标准）。课时的需求（requirement）与意图（intent）是课时字段，随课时读写，不单设端点。
+课时实体与其子资源（场景、验收标准）。课时带教学层字段（契约见课程域规格 alpha.4）：
+
+- `requirement` — 课时需求：一张卡片 `{title?, content}`，回答这一课要解决什么；
+- `intent` — 课时意图：一张卡片，组装计划时的判断依据，不写进输出；
+- `blueprint` — 课时蓝图：`{scenes[], criteria[], constraints[]}`，场景骨架与验收文案，含「（××随例子）」槽位，不含例子名物。
+
+三者随课时实体读写，不单设端点。
 
 ## 课时实体
 
@@ -18,10 +24,16 @@
 
 ```json
 {
-  "title": "创立故事",
-  "id": "less-1",
-  "courseId": "prod",
-  "content": "prod/lesson1-story/index.html"
+  "title": "复用：换个壳，又是新作品",
+  "id": "less-2",
+  "courseId": "cour-1",
+  "content": "vibe-coding/lesson2-coffee-shop/index.html",
+  "requirement": { "content": "换个壳复用上一个作品的核心，再做一遍。" },
+  "intent": { "content": "只换外壳、不动核心再做一遍，体会软件的核心被复用。" },
+  "blueprint": {
+    "scenes": ["打开 WorkBuddy", "点开新链接，对比着试（动作随例子）"],
+    "criteria": ["新版第一屏只有名字、一句话说明、一个开始按钮，核心与上一版完全一致（核心随例子）"]
+  }
 }
 ```
 

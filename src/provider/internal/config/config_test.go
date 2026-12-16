@@ -16,6 +16,23 @@ func TestLoad_Defaults(t *testing.T) {
 	if cfg.Store != "memory" {
 		t.Fatalf("Store = %q, want %q (默认 memory)", cfg.Store, "memory")
 	}
+	if cfg.LLMBaseURL != "https://api.deepseek.com/v1" || cfg.LLMModel != "deepseek-chat" {
+		t.Fatalf("LLM defaults = %q/%q", cfg.LLMBaseURL, cfg.LLMModel)
+	}
+}
+
+func TestLoad_LLMKeyFallback(t *testing.T) {
+	os.Setenv("DEEPSEEK_API_KEY", "ds-key")
+	defer os.Unsetenv("DEEPSEEK_API_KEY")
+	os.Unsetenv("LLM_API_KEY")
+	if got := Load().LLMAPIKey; got != "ds-key" {
+		t.Fatalf("LLMAPIKey = %q, want fallback DEEPSEEK_API_KEY", got)
+	}
+	os.Setenv("LLM_API_KEY", "llm-key")
+	defer os.Unsetenv("LLM_API_KEY")
+	if got := Load().LLMAPIKey; got != "llm-key" {
+		t.Fatalf("LLMAPIKey = %q, want LLM_API_KEY", got)
+	}
 }
 
 func TestLoad_EnvOverride(t *testing.T) {

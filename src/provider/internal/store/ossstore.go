@@ -25,7 +25,7 @@ const cacheTTL = 60 * time.Second
 type OSSStore[T any] struct {
 	*BaseStore[T]
 	backend  Store
-	table    string // 如 "programs" → 对象 "programs.json"
+	table    string    // 如 "programs" → 对象 "programs.json"
 	loaded   bool      // 是否已从后端加载
 	loadedAt time.Time // 上次成功加载/写入时间（跨实例读缓存 TTL）
 	loadErr  error     // 最近一次加载错误（失败后下次操作重试）
@@ -246,6 +246,21 @@ func NewOSSSceneStore(backend Store) (*OSSStore[domain.Scene], error) {
 // NewOSSCriterionStore 对象存储持久化 Criterion 存储。
 func NewOSSCriterionStore(backend Store) (*OSSStore[domain.Criterion], error) {
 	return NewOSSStore[domain.Criterion](backend, "cri", "criteria")
+}
+
+// NewOSSBlueprintStore 对象存储持久化课程蓝图存储（主键 = courseId）。
+func NewOSSBlueprintStore(backend Store) (*OSSStore[domain.Blueprint], error) {
+	return NewOSSStore[domain.Blueprint](backend, "bpr", "blueprints")
+}
+
+// NewOSSExampleStore 对象存储持久化例子存储（主键 = courseId:version）。
+func NewOSSExampleStore(backend Store) (*OSSStore[domain.Example], error) {
+	return NewOSSStore[domain.Example](backend, "ex", "examples")
+}
+
+// NewOSSPlanStore 对象存储持久化计划存储（主键 = courseId:example:scope）。
+func NewOSSPlanStore(backend Store) (*OSSStore[domain.Plan], error) {
+	return NewOSSStore[domain.Plan](backend, "plan", "plans")
 }
 
 // numericSuffix 提取 ID 的数字后缀（如 "prog-12" → 12）。
