@@ -49,6 +49,7 @@ jobs:
       TF_VAR_image: unused-by-docs
       TF_VAR_oss_access_key_id: ${{ secrets.ALIYUN_ACCESS_KEY_ID }}
       TF_VAR_oss_access_key_secret: ${{ secrets.ALIYUN_ACCESS_KEY_SECRET }}
+      TF_VAR_deepseek_api_key: unused-by-docs
       TF_DOCS_TARGETS: >-
         -target=alicloud_oss_bucket.docs
         -target=alicloud_cdn_domain_new.docs
