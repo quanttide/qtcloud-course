@@ -7,9 +7,12 @@
 """
 
 import os
+import re
 import shutil
 import signal
+import struct
 import subprocess
+import tempfile
 import time
 from pathlib import Path
 
@@ -60,7 +63,10 @@ def xvfb_running(display: str) -> bool:
 
 
 def ensure_xvfb(display: str = ":99", size: str = "1280x800x24") -> subprocess.Popen | None:
-    """如无 Xvfb 则启动一个，返回进程句柄或 None（已有）。"""
+    """如无 Xvfb 则启动一个，返回进程句柄或 None（已有）。
+
+    启动后等待 display socket（/tmp/.X11-unix/X<n>）就绪，避免应用先于 X 连接。
+    """
     if xvfb_running(display):
         return None
     proc = subprocess.Popen(
@@ -68,7 +74,14 @@ def ensure_xvfb(display: str = ":99", size: str = "1280x800x24") -> subprocess.P
          "+extension", "GLX", "-ac"],
         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
     )
-    time.sleep(0.5)
+    sock = Path("/tmp/.X11-unix") / ("X" + display.lstrip(":"))
+    deadline = time.time() + 10
+    while time.time() < deadline:
+        if proc.poll() is not None or sock.exists():
+            break
+        time.sleep(0.1)
+    # socket 出现后再留一点时间让 X server 完成初始化
+    time.sleep(0.3)
     return proc
 
 
@@ -198,7 +211,14 @@ class XvfbApp:
 
     @property
     def env(self) -> dict:
-        return {**os.environ, "DISPLAY": self.display}
+        # Xvfb 只能走 X11；桌面若设了 WAYLAND_DISPLAY，GTK 会默认尝试 Wayland 而不出窗。
+        # 同时强制软件渲染，避免无 GPU 的虚拟显示器走图形加速失败。
+        return {
+            **os.environ,
+            "DISPLAY": self.display,
+            "GDK_BACKEND": "x11",
+            "LIBGL_ALWAYS_SOFTWARE": "1",
+        }
 
     @property
     def window_id(self) -> str | None:
@@ -272,21 +292,57 @@ def screenshot(display: str, output: str | Path) -> Path:
     return output
 
 
+OCR_SCALE = 2.5
+
+
+def _ocr_image(image: str | Path) -> tuple[Path, float]:
+    """OCR 前放大 + 灰度 + 阈值化：1280px 宽的小字号界面文字识别更稳。
+
+    返回预处理后的图片路径与相对原图的缩放比例；缺少 ImageMagick 时回退原图。
+    """
+    convert = shutil.which("convert")
+    if convert is None:
+        return Path(image), 1.0
+    fd, tmp = tempfile.mkstemp(prefix="ocr_", suffix=".png")
+    os.close(fd)
+    try:
+        r = subprocess.run(
+            [convert, str(image), "-colorspace", "Gray", "-resize",
+             f"{int(OCR_SCALE * 100)}%", "-threshold", "75%", tmp],
+            capture_output=True, timeout=15,
+        )
+        if r.returncode == 0 and Path(tmp).stat().st_size > 0:
+            return Path(tmp), OCR_SCALE
+    except Exception:
+        pass
+    return Path(image), 1.0
+
+
 def ocr_text(image: str | Path) -> str:
     """tesseract OCR 返回纯文本。"""
-    r = subprocess.run(
-        ["tesseract", str(image), "stdout", "-l", "chi_sim", "--psm", "6"],
-        capture_output=True, text=True, timeout=15,
-    )
-    return r.stdout.strip()
+    processed, _ = _ocr_image(image)
+    try:
+        r = subprocess.run(
+            ["tesseract", str(processed), "stdout", "-l", "chi_sim", "--psm", "6"],
+            capture_output=True, text=True, timeout=15,
+        )
+        return r.stdout.strip()
+    finally:
+        if processed != Path(image):
+            processed.unlink(missing_ok=True)
 
 
 def ocr_tsv(image: str | Path) -> list[dict]:
-    """tesseract OCR 返回 TSV 解析为 dict 列表（level=5 单词级）。"""
-    r = subprocess.run(
-        ["tesseract", str(image), "stdout", "-l", "chi_sim", "--psm", "6", "tsv"],
-        capture_output=True, text=True, timeout=15,
-    )
+    """tesseract OCR 返回 TSV 解析为 dict 列表（level=5 单词级，坐标已换算回原图）。"""
+    processed, scale = _ocr_image(image)
+    try:
+        r = subprocess.run(
+            ["tesseract", str(processed), "stdout", "-l", "chi_sim", "--psm", "6", "tsv"],
+            capture_output=True, text=True, timeout=15,
+        )
+    finally:
+        if processed != Path(image):
+            processed.unlink(missing_ok=True)
     lines = r.stdout.strip().splitlines()
     if len(lines) < 2:
         return []
@@ -296,8 +352,71 @@ def ocr_tsv(image: str | Path) -> list[dict]:
         vals = line.split("\t")
         row = dict(zip(headers, vals))
         if row.get("level") == "5" and row.get("text", "").strip():
+            if scale != 1.0:
+                for key in ("left", "top", "width", "height"):
+                    row[key] = str(int(round(float(row[key]) / scale)))
             rows.append(row)
     return rows
+
+
+def ocr_locate(image: str | Path, label: str) -> dict | None:
+    """定位 label 在截图中的精确短语 bbox（跨词合并，不取整行）。
+
+    TSV 单词级切分下，同一行的品牌名、按钮、列信息可能共 line_num；
+    这里按行拼接单词后在字符区间上定位 label，只合并覆盖该区间的词。
+    """
+    target = re.sub(r"\s+", "", label)
+    if not target:
+        return None
+    grouped: dict[tuple[str, str, str], list[dict]] = {}
+    for row in ocr_tsv(image):
+        key = (
+            row.get("block_num", ""),
+            row.get("par_num", ""),
+            row.get("line_num", ""),
+        )
+        grouped.setdefault(key, []).append(row)
+    for words in grouped.values():
+        spans: list[tuple[int, int, dict]] = []
+        parts: list[str] = []
+        pos = 0
+        for w in words:
+            ct = re.sub(r"\s+", "", w.get("text", ""))
+            if not ct:
+                continue
+            spans.append((pos, pos + len(ct), w))
+            parts.append(ct)
+            pos += len(ct)
+        full = "".join(parts)
+        idx = full.find(target)
+        if idx < 0:
+            continue
+        end = idx + len(target)
+        selected = [w for s, e, w in spans if e > idx and s < end]
+        if not selected:
+            continue
+        left = min(int(w["left"]) for w in selected)
+        top = min(int(w["top"]) for w in selected)
+        right = max(int(w["left"]) + int(w["width"]) for w in selected)
+        bottom = max(int(w["top"]) + int(w["height"]) for w in selected)
+        return {
+            "text": label,
+            "left": left,
+            "top": top,
+            "width": right - left,
+            "height": bottom - top,
+        }
+    return None
+
+
+def image_size(path: str | Path) -> tuple[int, int]:
+    """读取 PNG 宽高（无需 OpenCV）。"""
+    with open(path, "rb") as f:
+        head = f.read(24)
+    if head[:8] != b"\x89PNG\r\n\x1a\n":
+        raise ValueError(f"不是 PNG 图片: {path}")
+    width, height = struct.unpack(">II", head[16:24])
+    return width, height
 
 
 # ── 智能点击 ──────────────────────────────────────────────────────────
