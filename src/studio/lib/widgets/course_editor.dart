@@ -79,7 +79,13 @@ class _CourseEditorState extends State<CourseEditor> {
   Future<void> _delete() async {
     final onDelete = widget.onDelete;
     if (onDelete == null) return;
-    if (!await confirmDelete(context, '课程')) return;
+    if (!await confirmDelete(
+      context,
+      '课程',
+      impact: '将连同该课程下的全部课时、场景与验收标准一并删除。',
+    )) {
+      return;
+    }
     setState(() => _saving = true);
     try {
       await onDelete();

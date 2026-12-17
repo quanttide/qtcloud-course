@@ -146,6 +146,19 @@ func (s *BaseStore[T]) delete(id string) bool {
 	return true
 }
 
+// Restore 把已删除的记录按原 ID 放回（级联删除失败时回滚用）。
+func (s *BaseStore[T]) Restore(v *T) bool {
+	id := idOf(v)
+	if id == "" {
+		return false
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	clone := *v
+	s.data[id] = &clone
+	return true
+}
+
 // idOf 通过 JSON 提取 ID（domain 类型均含 id 字段）。
 func idOf[T any](v *T) string {
 	raw, _ := json.Marshal(v)

@@ -12,6 +12,7 @@ type CRUDStore[T any] interface {
 	Create(*T) *T
 	Update(*T) (*T, bool)
 	Delete(string) bool
+	Restore(*T) bool
 	ETag() string
 }
 

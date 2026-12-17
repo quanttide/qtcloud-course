@@ -6,8 +6,9 @@
   再截图 OCR 对比，验证界面骨架、关键字、登录页与新建课程表单。
 
 覆盖的界面事实（与 docs/api-references/studio.md 规格书一致）：
-  顶栏「量潮课程云 Studio」+ 刷新 + 管理员登录；左栏 320px 两段式资源树
-  （课程 / 课时，各带新建按钮）；右区空白待选「从左侧选择课程，或新建一门课程」；
+  顶栏「量潮课程云 Studio」+ 刷新 + 管理员登录；左栏 320px 资源树
+  （课程 + 搜索 + 新建课程，课时挂在展开的课程下）；右区空白待选
+  「从左侧选择课程，或新建一门课程」；
   登录页 账号 / 密码 / 登录；新建课程表单 课程标题 / 路由短名 / 所属段 /
   课程介绍 / 保存课程 / 取消新建。
 
@@ -48,7 +49,6 @@ MAIN_KEYWORDS: list[str] = [
     "课程",
     "课时",
     "新建课程",
-    "新建课时",
     "管理员登录",
 ]
 
@@ -302,14 +302,14 @@ class TestStudioLayout:
     def test_sidebar_sections_in_left_column(
         self, studio: XvfbApp, has_tesseract_cn: bool
     ) -> None:
-        """「新建课程」与「新建课时」应在左栏（320px 一侧）。"""
+        """「新建课程」应在左栏（320px 一侧）；新建课时要先选课程才出现。"""
         require_tesseract(has_tesseract_cn)
         import cv2
 
         shot: Path = _cached_screenshot(studio.display)
         width: int = cv2.imread(str(shot)).shape[1]
         rows: list[dict] = ocr_tsv(shot)
-        for label in ("新建课程", "新建课时"):
+        for label in ("新建课程",):
             row: Optional[dict] = _find_row(rows, label)
             if row is None:
                 pytest.skip(f"OCR 未定位到「{label}」")

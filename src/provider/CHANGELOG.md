@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## [Unreleased]
+
+### Changed
+
+- 删除级联与回滚：`DELETE /courses/{id}` 连带删除其下课时的场景与验收标准，`DELETE /lessons/{id}` 连带删除其下场景与验收标准；跨表删除任一步失败按原 ID 回填，整体回滚。
+- `PUT /criteria/{id}` 支持移动归属：显式给出 `sceneId`（空串表示移到课时级）就按新归属保存，目标场景不属于本课时返回 400 `scene not in this lesson`；未给 `sceneId` 沿用原归属，已有引用不动。
+
 ## [0.2.3-alpha.1] - 2026-12-16
 
 ### Added

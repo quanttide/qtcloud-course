@@ -133,3 +133,25 @@ func sortOrderOf[T any](v *T) int {
 	}
 	return int(^uint(0) >> 1)
 }
+
+// cascadeStep 是级联删除中的一步：删一条 + 失败回滚时放回同一条。
+type cascadeStep struct {
+	del     func() bool
+	restore func()
+}
+
+// runCascade 按顺序执行级联删除；任一步失败时把已删记录按原 ID 放回并返回 false，
+// 保证删除只有一个结果：整棵子树删掉，或者一条都没删（整体回滚）。
+func runCascade(steps []cascadeStep) bool {
+	done := make([]int, 0, len(steps))
+	for i, step := range steps {
+		if !step.del() {
+			for j := len(done) - 1; j >= 0; j-- {
+				steps[done[j]].restore()
+			}
+			return false
+		}
+		done = append(done, i)
+	}
+	return true
+}

@@ -18,7 +18,7 @@
 | POST | `/lessons` | 创建（courseId 由请求体指定） |
 | GET | `/lessons/{id}` | 详情 |
 | PUT | `/lessons/{id}` | 更新 |
-| DELETE | `/lessons/{id}` | 删除 |
+| DELETE | `/lessons/{id}` | 删除（连带该课时的场景与验收标准，失败整体回滚） |
 | GET | `/courses/{courseId}/lessons` | 列出指定课程的课时 |
 | POST | `/courses/{courseId}/lessons` | 在指定课程下创建 |
 
@@ -70,7 +70,7 @@
 |------|------|------|
 | GET | `/criteria` | 全局清单（快照注册管道的数据源） |
 | GET | `/criteria/{id}` | 详情 |
-| PUT | `/criteria/{id}` | 更新 |
+| PUT | `/criteria/{id}` | 更新；显式给 `sceneId` 则移动归属（空串 = 课时级），目标场景不属于本课时回 400 `scene not in this lesson` |
 | DELETE | `/criteria/{id}` | 删除 |
 | GET | `/lessons/{lessonId}/criteria` | 列出指定课时的标准（含其下场景的） |
 | POST | `/lessons/{lessonId}/criteria` | 创建课时级标准 |

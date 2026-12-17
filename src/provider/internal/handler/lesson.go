@@ -9,12 +9,14 @@ import (
 
 // LessonHandler 提供 Lesson 的 CRUD：全局接口 + 课程子资源接口。
 type LessonHandler struct {
-	store       LessonStorer
-	courseStore CourseStorer
+	store          LessonStorer
+	courseStore    CourseStorer
+	sceneStore     SceneStorer
+	criterionStore CriterionStorer
 }
 
-func NewLessonHandler(s LessonStorer, cs CourseStorer) *LessonHandler {
-	return &LessonHandler{store: s, courseStore: cs}
+func NewLessonHandler(s LessonStorer, cs CourseStorer, ss SceneStorer, crs CriterionStorer) *LessonHandler {
+	return &LessonHandler{store: s, courseStore: cs, sceneStore: ss, criterionStore: crs}
 }
 
 // List GET /lessons：全部课时，按 ID 升序（建课时顺序）。
@@ -77,10 +79,39 @@ func (h *LessonHandler) Update(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, updated)
 }
 
-// Delete DELETE /lessons/{id}
+// Delete DELETE /lessons/{id}：课时与其下场景、验收标准一并删除（整体回滚）。
 func (h *LessonHandler) Delete(w http.ResponseWriter, r *http.Request) {
-	if !h.store.Delete(r.PathValue("id")) {
+	id := r.PathValue("id")
+	if _, ok := h.store.Get(id); !ok {
 		http.Error(w, `{"error":"not found"}`, http.StatusNotFound)
+		return
+	}
+	steps := []cascadeStep{}
+	if h.sceneStore != nil {
+		for _, sc := range h.sceneStore.ListWhere("lessonId", id) {
+			scene := sc
+			steps = append(steps, cascadeStep{
+				del:     func() bool { return h.sceneStore.Delete(scene.ID) },
+				restore: func() { h.sceneStore.Restore(scene) },
+			})
+		}
+	}
+	if h.criterionStore != nil {
+		for _, c := range h.criterionStore.ListWhere("lessonId", id) {
+			cri := c
+			steps = append(steps, cascadeStep{
+				del:     func() bool { return h.criterionStore.Delete(cri.ID) },
+				restore: func() { h.criterionStore.Restore(cri) },
+			})
+		}
+	}
+	lesson, _ := h.store.Get(id)
+	steps = append(steps, cascadeStep{
+		del:     func() bool { return h.store.Delete(id) },
+		restore: func() { h.store.Restore(lesson) },
+	})
+	if !runCascade(steps) {
+		http.Error(w, `{"error":"cascade delete failed"}`, http.StatusInternalServerError)
 		return
 	}
 	setETag(w, h.store.ETag())

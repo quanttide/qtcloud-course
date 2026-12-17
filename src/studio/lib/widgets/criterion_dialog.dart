@@ -207,3 +207,89 @@ class _CriterionDialogState extends State<_CriterionDialog> {
     );
   }
 }
+
+/// 移动验收标准归属：在课时级与某个场景之间移动，只改归属（sceneId），不改 ID 与已有引用。
+/// 返回 `''` 表示移到课时级，返回场景 ID 表示移到该场景，`null` 表示取消。
+Future<String?> showCriterionMoveDialog(
+  BuildContext context, {
+  required qc.Criterion criterion,
+  required List<qc.Scene> scenes,
+}) {
+  return showDialog<String>(
+    context: context,
+    builder: (_) => _CriterionMoveDialog(criterion: criterion, scenes: scenes),
+  );
+}
+
+class _CriterionMoveDialog extends StatefulWidget {
+  const _CriterionMoveDialog({required this.criterion, required this.scenes});
+
+  final qc.Criterion criterion;
+  final List<qc.Scene> scenes;
+
+  @override
+  State<_CriterionMoveDialog> createState() => _CriterionMoveDialogState();
+}
+
+class _CriterionMoveDialogState extends State<_CriterionMoveDialog> {
+  late String _target;
+
+  @override
+  void initState() {
+    super.initState();
+    _target = widget.criterion.sceneId ?? '';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('移动验收标准归属'),
+      content: SizedBox(
+        width: 480,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              widget.criterion.title,
+              style: Theme.of(context).textTheme.titleSmall,
+            ),
+            const SizedBox(height: 4),
+            Text(
+              '移动只改归属，不改标准 ID 与已有引用。',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+            const SizedBox(height: 12),
+            DropdownButtonFormField<String>(
+              key: const ValueKey('criterion-move-target'),
+              initialValue: _target,
+              decoration: const InputDecoration(
+                labelText: '新归属',
+                border: OutlineInputBorder(),
+              ),
+              items: [
+                const DropdownMenuItem(value: '', child: Text('课时级（整节课）')),
+                for (final scene in widget.scenes)
+                  DropdownMenuItem(
+                    value: scene.id,
+                    child: Text('场景：${scene.title ?? scene.slug}（${scene.id}）'),
+                  ),
+              ],
+              onChanged: (value) => setState(() => _target = value ?? ''),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('取消'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(context, _target),
+          child: const Text('保存归属'),
+        ),
+      ],
+    );
+  }
+}

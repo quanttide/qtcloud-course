@@ -5,6 +5,7 @@ package handler
 
 import (
 	"encoding/json"
+	"io"
 	"net/http"
 
 	"github.com/quanttide/qtcloud-course-provider/internal/domain"
@@ -137,11 +138,21 @@ func (h *CriterionHandler) Update(w http.ResponseWriter, r *http.Request) {
 	if !requireIfMatch(w, r, h.store.ETag()) {
 		return
 	}
-	var c domain.Criterion
-	if err := json.NewDecoder(r.Body).Decode(&c); err != nil {
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
 		http.Error(w, `{"error":"invalid request body"}`, http.StatusBadRequest)
 		return
 	}
+	var c domain.Criterion
+	if err := json.Unmarshal(body, &c); err != nil {
+		http.Error(w, `{"error":"invalid request body"}`, http.StatusBadRequest)
+		return
+	}
+	// sceneId 是否显式给出决定归属是否移动：给了（含空串表示移到课时级）就按新归属走，
+	// 没给就沿用原归属。移动只改归属（sceneId），不改 ID，也不动已有引用。
+	var raw map[string]json.RawMessage
+	_ = json.Unmarshal(body, &raw)
+	_, sceneProvided := raw["sceneId"]
 	existing, ok := h.store.Get(id)
 	if !ok {
 		http.Error(w, `{"error":"criterion not found"}`, http.StatusNotFound)
@@ -150,7 +161,7 @@ func (h *CriterionHandler) Update(w http.ResponseWriter, r *http.Request) {
 	if c.LessonID == "" {
 		c.LessonID = existing.LessonID
 	}
-	if c.SceneID == "" {
+	if !sceneProvided {
 		c.SceneID = existing.SceneID
 	}
 	if msg := validateCri(&c); msg != "" {
@@ -160,6 +171,13 @@ func (h *CriterionHandler) Update(w http.ResponseWriter, r *http.Request) {
 	if _, ok := h.lessonStore.Get(c.LessonID); !ok {
 		http.Error(w, `{"error":"lesson not found"}`, http.StatusBadRequest)
 		return
+	}
+	if c.SceneID != "" {
+		sc, ok := h.sceneStore.Get(c.SceneID)
+		if !ok || sc.LessonID != c.LessonID {
+			http.Error(w, `{"error":"scene not in this lesson"}`, http.StatusBadRequest)
+			return
+		}
 	}
 	if h.store.NameExists(c.Title, func(x *domain.Criterion) string {
 		if x.ID == id {

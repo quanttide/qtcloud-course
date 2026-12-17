@@ -19,7 +19,7 @@ func setupReadMux() (*http.ServeMux, *store.CourseStore, *store.LessonStore) {
 	ls := store.NewLessonStore()
 
 	cr := NewCourseReadHandler(cs)
-	lh := NewLessonHandler(ls, cs)
+	lh := NewLessonHandler(ls, cs, store.NewSceneStore(), store.NewCriterionStore())
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /courses", cr.List)

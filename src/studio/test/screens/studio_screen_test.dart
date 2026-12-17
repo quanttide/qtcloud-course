@@ -10,6 +10,7 @@ class FakeCourseRepository implements CourseRepository {
   final lessons = <qc.Lesson>[];
   final scenes = <qc.Scene>[];
   final criteria = <qc.Criterion>[];
+  bool failSceneSave = false;
   int _nextCourse = 2;
   int _nextLesson = 2;
   int _nextScene = 2;
@@ -137,6 +138,7 @@ class FakeCourseRepository implements CourseRepository {
 
   @override
   Future<qc.Scene> updateScene(qc.Scene scene) async {
+    if (failSceneSave) throw Exception('保存失败，接口 500');
     final index = scenes.indexWhere((item) => item.id == scene.id);
     scenes[index] = scene;
     return scene;
@@ -291,14 +293,20 @@ void main() {
     await tester.enterText(find.byKey(const ValueKey('scene-body')), '新正文');
     await tester.tap(find.text('保存场景'));
     await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 5)); // 等 SnackBar 让开底部操作栏
+    await tester.pumpAndSettle();
     expect(repository.scenes.length, 2);
     expect(find.text('新场景'), findsOneWidget);
 
     // 编辑场景
+    await tester.ensureVisible(find.text('编辑场景').last);
+    await tester.pumpAndSettle();
     await tester.tap(find.text('编辑场景').last);
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const ValueKey('scene-title')), '改后的场景');
     await tester.tap(find.text('保存场景'));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
     expect(repository.scenes.any((s) => s.title == '改后的场景'), isTrue);
 
@@ -328,5 +336,169 @@ void main() {
     await tester.tap(find.text('确认删除'));
     await tester.pumpAndSettle();
     expect(repository.scenes.length, 1);
+  });
+
+  testWidgets('左栏资源树：课时数、搜索与折叠', (tester) async {
+    final repository = FakeCourseRepository()..seed();
+    await pumpStudio(tester, repository);
+
+    // 课时数标注
+    expect(find.text('1 课时'), findsWidgets);
+
+    // 折叠：收起后课时条目隐藏
+    await tester.tap(find.text('生产实习'));
+    await tester.pumpAndSettle();
+    expect(find.text('第一课'), findsOneWidget);
+    await tester.tap(find.byTooltip('折叠课程').first);
+    await tester.pumpAndSettle();
+    expect(find.text('第一课'), findsNothing);
+
+    // 搜索：无匹配给空态，匹配回显
+    await tester.enterText(
+      find.byKey(const ValueKey('course-search')),
+      '不存在',
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('没有匹配的课程'), findsOneWidget);
+    await tester.enterText(
+      find.byKey(const ValueKey('course-search')),
+      'prod',
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('生产实习'), findsWidgets);
+  });
+
+  testWidgets('场景工作区分五组字段，验收关联用多选', (tester) async {
+    final repository = FakeCourseRepository()..seed();
+    await pumpStudio(tester, repository);
+    await selectCourseAndLesson(tester);
+
+    await tester.tap(find.text('新建场景'));
+    await tester.pumpAndSettle();
+    for (final section in ['基本信息', '学习内容', '学习过程', '学习支持', '验收关联']) {
+      expect(find.text(section), findsOneWidget);
+    }
+    expect(find.text('已关联 0 项'), findsOneWidget);
+
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('scene-criterion-cri-1')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('scene-criterion-cri-1')));
+    await tester.pumpAndSettle();
+    expect(find.text('已关联 1 项'), findsOneWidget);
+  });
+
+  testWidgets('场景有未保存修改时切换/取消先提示', (tester) async {
+    final repository = FakeCourseRepository()..seed();
+    await pumpStudio(tester, repository);
+    await selectCourseAndLesson(tester);
+
+    await tester.tap(find.text('编辑场景'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('scene-title')), '草稿');
+    await tester.tap(find.text('取消'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('有未保存的修改'), findsOneWidget);
+    await tester.tap(find.text('留在此处'));
+    await tester.pumpAndSettle();
+    expect(find.text('编辑场景'), findsWidgets); // 仍在工作区
+
+    await tester.tap(find.text('取消'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('丢弃修改继续'));
+    await tester.pumpAndSettle();
+    expect(find.text('场景 (1)'), findsOneWidget);
+    expect(repository.scenes.first.title, '开场');
+  });
+
+  testWidgets('场景保存失败保留输入并留在工作区', (tester) async {
+    final repository = FakeCourseRepository()..seed();
+    repository.failSceneSave = true;
+    await pumpStudio(tester, repository);
+    await selectCourseAndLesson(tester);
+
+    await tester.tap(find.text('编辑场景'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('scene-title')), '改不动');
+    await tester.tap(find.text('保存场景'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('保存失败'), findsOneWidget);
+    expect(find.text('改不动'), findsOneWidget);
+    expect(find.text('保存场景'), findsOneWidget);
+  });
+
+  testWidgets('验收标准移动归属只改归属', (tester) async {
+    final repository = FakeCourseRepository()..seed();
+    await pumpStudio(tester, repository);
+    await selectCourseAndLesson(tester);
+
+    await tester.ensureVisible(find.text('移动归属'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('移动归属'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('criterion-move-target')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('场景：开场').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('保存归属'));
+    await tester.pumpAndSettle();
+
+    final moved = repository.criteria.first;
+    expect(moved.sceneId, 'scene-1');
+    expect(moved.id, 'cri-1');
+  });
+
+  testWidgets('删除确认写明级联影响', (tester) async {
+    final repository = FakeCourseRepository()..seed();
+    await pumpStudio(tester, repository);
+
+    await tester.tap(find.text('生产实习'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('删除课程'));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('将连同该课程下的全部课时'), findsOneWidget);
+    expect(find.textContaining('删除后不可恢复'), findsOneWidget);
+    await tester.tap(find.text('取消'));
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('窄窗：左栏折叠为抽屉，选课时自动关闭且主区可见当前位置', (tester) async {
+    final repository = FakeCourseRepository()..seed();
+    tester.view.physicalSize = const Size(900, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+    await tester.pumpWidget(
+      MaterialApp(home: StudioScreen(repository: repository)),
+    );
+    await tester.pumpAndSettle();
+
+    // 窄窗不直接显示左栏，左上角是打开资源树的入口
+    expect(find.byTooltip('打开资源树'), findsOneWidget);
+    expect(find.text('新建课程'), findsNothing);
+
+    await tester.tap(find.byTooltip('打开资源树'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('生产实习'));
+    await tester.pumpAndSettle();
+
+    // 选中课程后抽屉自动关闭
+    expect(find.text('新建课程'), findsNothing);
+
+    await tester.tap(find.byTooltip('打开资源树'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('第一课'));
+    await tester.pumpAndSettle();
+
+    // 抽屉关闭，主区标题处能看到当前课程与课时
+    expect(find.text('新建课程'), findsNothing);
+    expect(find.byKey(const ValueKey('main-breadcrumb')), findsOneWidget);
+    expect(find.text('生产实习 / 第一课'), findsOneWidget);
   });
 }

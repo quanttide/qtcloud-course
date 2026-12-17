@@ -1,12 +1,16 @@
 import 'package:flutter/material.dart';
 
-/// 删除前二次确认：删除课程 / 课时 / 场景 / 验收标准均不可撤销。
-Future<bool> confirmDelete(BuildContext context, String label) async {
+/// 删除前二次确认：标题 `删除<对象>`，正文先说这次删除的影响，再说不可恢复。
+Future<bool> confirmDelete(
+  BuildContext context,
+  String label, {
+  required String impact,
+}) async {
   final result = await showDialog<bool>(
     context: context,
     builder: (context) => AlertDialog(
       title: Text('删除$label'),
-      content: Text('确定删除这个$label？删除后不可恢复。'),
+      content: Text('$impact\n\n删除后不可恢复。'),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context, false),

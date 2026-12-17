@@ -65,9 +65,9 @@ func newRouter(cfg *config.Config) (*http.ServeMux, error) {
 		return nil, err
 	}
 
-	ch := handler.NewCourseHandler(st.courses)      // 写操作
-	crh := handler.NewCourseReadHandler(st.courses) // 读入口（内容实体）
-	lh := handler.NewLessonHandler(st.lessons, st.courses)
+	ch := handler.NewCourseHandler(st.courses, st.lessons, st.scenes, st.criteria) // 写操作（删除级联）
+	crh := handler.NewCourseReadHandler(st.courses)                                // 读入口（内容实体）
+	lh := handler.NewLessonHandler(st.lessons, st.courses, st.scenes, st.criteria)
 	sh := handler.NewSceneHandler(st.scenes, st.lessons)
 	crith := handler.NewCriterionHandler(st.criteria, st.lessons, st.scenes)
 	bph := handler.NewBlueprintHandler(st.blueprints, st.courses, st.lessons)

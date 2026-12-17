@@ -214,6 +214,22 @@ func (s *OSSStore[T]) Delete(id string) bool {
 	return deleted
 }
 
+// Restore 把已删除的记录按原 ID 放回并写回对象存储（级联删除失败时回滚用）。
+func (s *OSSStore[T]) Restore(v *T) bool {
+	if err := s.ensureLoaded(); err != nil {
+		log.Printf("oss store %s: restore rejected (load failed): %v", s.table, err)
+		return false
+	}
+	if !s.BaseStore.Restore(v) {
+		return false
+	}
+	if err := s.snapshot(); err != nil {
+		log.Printf("oss store %s: restore snapshot failed: %v", s.table, err)
+		return false
+	}
+	return true
+}
+
 // SetID 改写实体 ID 并写回对象存储（seed 固定 ID 用，如生产实习课程 id=prod）。
 func (s *OSSStore[T]) SetID(v *T, newID string) {
 	if err := s.ensureLoaded(); err != nil {

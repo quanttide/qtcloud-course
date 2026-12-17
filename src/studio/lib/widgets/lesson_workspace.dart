@@ -15,6 +15,7 @@ class LessonWorkspace extends StatefulWidget {
     required this.onDeleteScene,
     required this.onAddCriterion,
     required this.onEditCriterion,
+    required this.onMoveCriterion,
     required this.onDeleteCriterion,
     required this.onBackToCourse,
   });
@@ -29,6 +30,7 @@ class LessonWorkspace extends StatefulWidget {
   final ValueChanged<qc.Scene> onDeleteScene;
   final VoidCallback onAddCriterion;
   final ValueChanged<qc.Criterion> onEditCriterion;
+  final ValueChanged<qc.Criterion> onMoveCriterion;
   final ValueChanged<qc.Criterion> onDeleteCriterion;
   final VoidCallback onBackToCourse;
 
@@ -311,6 +313,10 @@ class _LessonWorkspaceState extends State<LessonWorkspace> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.end,
                         children: [
+                          TextButton(
+                            onPressed: () => widget.onMoveCriterion(criterion),
+                            child: const Text('移动归属'),
+                          ),
                           TextButton(
                             onPressed: () => widget.onEditCriterion(criterion),
                             child: const Text('编辑验收标准'),

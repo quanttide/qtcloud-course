@@ -13,14 +13,22 @@ import (
 
 // setupMux creates a fresh mux with all routes for testing.
 func setupMux() (*http.ServeMux, *store.CourseStore, *store.LessonStore, *store.SceneStore) {
+	mux, cs, ls, ss, _ := setupMuxWithCriteria()
+	return mux, cs, ls, ss
+}
+
+// setupMuxWithCriteria 同上，额外返回 CriterionStore 供级联删除测试观察。
+func setupMuxWithCriteria() (*http.ServeMux, *store.CourseStore, *store.LessonStore, *store.SceneStore, *store.CriterionStore) {
 	cs := store.NewCourseStore()
 	ls := store.NewLessonStore()
 	ss := store.NewSceneStore()
+	crs := store.NewCriterionStore()
 
-	ch := NewCourseHandler(cs)
+	ch := NewCourseHandler(cs, ls, ss, crs)
 	crh := NewCourseReadHandler(cs)
-	lh := NewLessonHandler(ls, cs)
+	lh := NewLessonHandler(ls, cs, ss, crs)
 	sh := NewSceneHandler(ss, ls)
+	crith := NewCriterionHandler(crs, ls, ss)
 
 	mux := http.NewServeMux()
 	// Course
@@ -43,7 +51,12 @@ func setupMux() (*http.ServeMux, *store.CourseStore, *store.LessonStore, *store.
 	mux.HandleFunc("DELETE /scenes/{id}", sh.Delete)
 	mux.HandleFunc("GET /lessons/{lessonId}/scenes", sh.ListByLesson)
 	mux.HandleFunc("POST /lessons/{lessonId}/scenes", sh.CreateByLesson)
-	return mux, cs, ls, ss
+	// Criterion
+	mux.HandleFunc("GET /lessons/{lessonId}/criteria", crith.ListByLesson)
+	mux.HandleFunc("POST /lessons/{lessonId}/criteria", crith.CreateByLesson)
+	mux.HandleFunc("PUT /criteria/{id}", crith.Update)
+	mux.HandleFunc("DELETE /criteria/{id}", crith.Delete)
+	return mux, cs, ls, ss, crs
 }
 
 func request(t *testing.T, mux *http.ServeMux, method, path, body string) *httptest.ResponseRecorder {
@@ -344,5 +357,130 @@ func TestETag_Guard(t *testing.T) {
 	}
 	if rec.Header().Get("ETag") == cur {
 		t.Fatal("ETag should change after update")
+	}
+}
+
+// ── 级联删除与验收标准移动 ──────────────────────────────────────────
+
+// seedCourseTree 建一棵课程树：1 课程 → 1 课时 → 1 场景 + 1 课时级验收标准。
+func seedCourseTree(t *testing.T, mux *http.ServeMux) (courseID, lessonID, sceneID, criterionID string) {
+	t.Helper()
+	w := request(t, mux, "POST", "/courses", `{"title":"生产实习","name":"prod","level":"职业"}`)
+	if w.Code != http.StatusCreated {
+		t.Fatalf("create course: %d %s", w.Code, w.Body.String())
+	}
+	courseID = decodeID(t, w)
+	w = request(t, mux, "POST", "/courses/"+courseID+"/lessons", `{"title":"第一课","content":"prod/l1/index.html"}`)
+	if w.Code != http.StatusCreated {
+		t.Fatalf("create lesson: %d %s", w.Code, w.Body.String())
+	}
+	lessonID = decodeID(t, w)
+	w = request(t, mux, "POST", "/lessons/"+lessonID+"/scenes", `{"title":"场景一","body":"正文"}`)
+	if w.Code != http.StatusCreated {
+		t.Fatalf("create scene: %d %s", w.Code, w.Body.String())
+	}
+	sceneID = decodeID(t, w)
+	w = request(t, mux, "POST", "/lessons/"+lessonID+"/criteria", `{"title":"标准一","description":"判定"}`)
+	if w.Code != http.StatusCreated {
+		t.Fatalf("create criterion: %d %s", w.Code, w.Body.String())
+	}
+	criterionID = decodeID(t, w)
+	return
+}
+
+func decodeID(t *testing.T, w *httptest.ResponseRecorder) string {
+	t.Helper()
+	var m map[string]any
+	if err := json.Unmarshal(w.Body.Bytes(), &m); err != nil {
+		t.Fatalf("decode id: %v", err)
+	}
+	id, _ := m["id"].(string)
+	return id
+}
+
+func TestCourseDeleteCascade(t *testing.T) {
+	mux, cs, ls, ss, crs := setupMuxWithCriteria()
+	courseID, _, _, _ := seedCourseTree(t, mux)
+
+	w := request(t, mux, "DELETE", "/courses/"+courseID, "")
+	if w.Code != http.StatusNoContent {
+		t.Fatalf("delete course: %d %s", w.Code, w.Body.String())
+	}
+	if len(cs.List()) != 0 || len(ls.List()) != 0 || len(ss.List()) != 0 || len(crs.List()) != 0 {
+		t.Fatalf("级联未清空: courses=%d lessons=%d scenes=%d criteria=%d",
+			len(cs.List()), len(ls.List()), len(ss.List()), len(crs.List()))
+	}
+}
+
+func TestLessonDeleteCascade(t *testing.T) {
+	mux, cs, ls, ss, crs := setupMuxWithCriteria()
+	_, lessonID, _, _ := seedCourseTree(t, mux)
+
+	w := request(t, mux, "DELETE", "/lessons/"+lessonID, "")
+	if w.Code != http.StatusNoContent {
+		t.Fatalf("delete lesson: %d %s", w.Code, w.Body.String())
+	}
+	if len(ls.List()) != 0 || len(ss.List()) != 0 || len(crs.List()) != 0 {
+		t.Fatalf("级联未清空: lessons=%d scenes=%d criteria=%d",
+			len(ls.List()), len(ss.List()), len(crs.List()))
+	}
+	if len(cs.List()) != 1 {
+		t.Fatalf("课程被误删: %d", len(cs.List()))
+	}
+}
+
+func TestCriterionMove(t *testing.T) {
+	mux, _, _, _, crs := setupMuxWithCriteria()
+	_, lessonID, sceneID, criterionID := seedCourseTree(t, mux)
+
+	// 移到本课时下的场景
+	w := request(t, mux, "PUT", "/criteria/"+criterionID,
+		fmt.Sprintf(`{"id":"%s","lessonId":"%s","sceneId":"%s","title":"标准一","description":"判定"}`, criterionID, lessonID, sceneID))
+	if w.Code != http.StatusOK {
+		t.Fatalf("move to scene: %d %s", w.Code, w.Body.String())
+	}
+	c, _ := crs.Get(criterionID)
+	if c.SceneID != sceneID || c.ID != criterionID {
+		t.Fatalf("移动后归属或 ID 不对: %+v", c)
+	}
+
+	// 没给 sceneId：沿用原归属
+	w = request(t, mux, "PUT", "/criteria/"+criterionID,
+		fmt.Sprintf(`{"id":"%s","lessonId":"%s","title":"标准一","description":"判定"}`, criterionID, lessonID))
+	if w.Code != http.StatusOK {
+		t.Fatalf("update without sceneId: %d %s", w.Code, w.Body.String())
+	}
+	c, _ = crs.Get(criterionID)
+	if c.SceneID != sceneID {
+		t.Fatalf("未显式给 sceneId 时归属被改: %+v", c)
+	}
+
+	// 显式给空串：移到课时级
+	w = request(t, mux, "PUT", "/criteria/"+criterionID,
+		fmt.Sprintf(`{"id":"%s","lessonId":"%s","sceneId":"","title":"标准一","description":"判定"}`, criterionID, lessonID))
+	if w.Code != http.StatusOK {
+		t.Fatalf("move to lesson level: %d %s", w.Code, w.Body.String())
+	}
+	c, _ = crs.Get(criterionID)
+	if c.SceneID != "" {
+		t.Fatalf("未移到课时级: %+v", c)
+	}
+
+	// 目标是别的课时的场景：阻止移动并说明原因
+	w = request(t, mux, "POST", "/courses", `{"title":"另一门课","name":"other","level":"通识"}`)
+	otherCourse := decodeID(t, w)
+	w = request(t, mux, "POST", "/courses/"+otherCourse+"/lessons", `{"title":"另一课","content":"other/l1/index.html"}`)
+	otherLesson := decodeID(t, w)
+	w = request(t, mux, "POST", "/lessons/"+otherLesson+"/scenes", `{"title":"别的场景","body":"x"}`)
+	otherScene := decodeID(t, w)
+
+	w = request(t, mux, "PUT", "/criteria/"+criterionID,
+		fmt.Sprintf(`{"id":"%s","lessonId":"%s","sceneId":"%s","title":"标准一","description":"判定"}`, criterionID, lessonID, otherScene))
+	if w.Code != http.StatusBadRequest || !strings.Contains(w.Body.String(), "scene not in this lesson") {
+		t.Fatalf("跨课时移动未阻止: %d %s", w.Code, w.Body.String())
+	}
+	c, _ = crs.Get(criterionID)
+	if c.SceneID != "" {
+		t.Fatalf("被阻止的移动仍改了归属: %+v", c)
 	}
 }
