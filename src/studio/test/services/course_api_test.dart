@@ -38,6 +38,35 @@ void main() {
     expect(courses.single.level, '职业');
   });
 
+  test('listAllLessons 发 GET /lessons 并解析全部课时', () async {
+    late http.Request seen;
+    final client = MockClient((request) async {
+      seen = request;
+      return http.Response(
+        jsonEncode([
+          {
+            'id': 'less-1',
+            'courseId': 'cour-1',
+            'title': '第一课',
+            'content': 'prod/l1/index.html',
+          },
+        ]),
+        200,
+        headers: {'content-type': 'application/json'},
+      );
+    });
+    final api = CourseApi(
+      client: client,
+      baseUrl: 'http://api.test',
+      tokenProvider: () async => null,
+    );
+
+    final lessons = await api.listAllLessons();
+    expect(seen.method, 'GET');
+    expect(seen.url.path, '/lessons');
+    expect(lessons.single.title, '第一课');
+  });
+
   test('createCourse 发 POST 带 Bearer 与 JSON body', () async {
     late http.Request seen;
     final client = MockClient((request) async {

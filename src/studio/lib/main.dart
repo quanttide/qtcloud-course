@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'screens/studio_screen.dart';
 import 'services/auth_api.dart';
 import 'services/course_api.dart';
+import 'theme/studio_theme.dart';
 
 /// 量潮课程云 Studio：内容四资源（Course / Lesson / Scene / Criterion）编辑器。
 void main() {
@@ -21,10 +22,7 @@ class QtCloudCourseApp extends StatelessWidget {
     return MaterialApp(
       title: '量潮课程云 Studio',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.blue),
-        useMaterial3: true,
-      ),
+      theme: buildStudioTheme(),
       home: StudioScreen(repository: repository, auth: auth),
     );
   }

@@ -3,14 +3,17 @@ import 'package:quanttide_course/quanttide_course.dart' as qc;
 
 import '../services/auth_api.dart';
 import '../services/course_api.dart';
+import '../theme/studio_theme.dart';
 import '../widgets/confirm.dart';
+import '../widgets/course_detail.dart';
 import '../widgets/course_editor.dart';
+import '../widgets/course_home.dart';
 import '../widgets/criterion_dialog.dart';
 import '../widgets/lesson_workspace.dart';
 import '../widgets/scene_editor.dart';
 import 'login_screen.dart';
 
-/// 课程云 Studio 主界面：课程 → 课时 → 场景 / 验收标准四资源完整编辑。
+/// 课程云 Studio 主界面：课程首页 + 课程内工作区（课程详情 / 课时工作区 / 场景编辑器）。
 class StudioScreen extends StatefulWidget {
   const StudioScreen({super.key, required this.repository, this.auth});
 
@@ -21,7 +24,7 @@ class StudioScreen extends StatefulWidget {
   State<StudioScreen> createState() => _StudioScreenState();
 }
 
-/// 窄窗断点：视口宽度低于此值时左栏折叠为抽屉。
+/// 窄窗断点：视口宽度低于此值时课程内左侧导航折叠为抽屉。
 const double kStudioNarrowBreakpoint = 1024;
 
 enum _DirtyChoice { save, discard }
@@ -34,13 +37,13 @@ class _StudioScreenState extends State<StudioScreen> {
 
   List<qc.Course> _courses = [];
   final Map<String, List<qc.Lesson>> _lessonsByCourse = {};
-  final Set<String> _expandedCourseIds = {};
   List<qc.Scene> _scenes = [];
   List<qc.Criterion> _criteria = [];
 
   String? _selectedCourseId;
   String? _selectedLessonId;
   bool _creatingCourse = false;
+  bool _editingCourse = false;
   bool _loadingCourses = true;
   bool _loggedIn = false;
 
@@ -93,6 +96,11 @@ class _StudioScreenState extends State<StudioScreen> {
     return null;
   }
 
+  int get _selectedCourseIndex {
+    final index = _courses.indexWhere((c) => c.id == _selectedCourseId);
+    return index >= 0 ? index + 1 : 1;
+  }
+
   List<qc.Lesson> get _lessons =>
       _lessonsByCourse[_selectedCourseId] ?? const <qc.Lesson>[];
 
@@ -103,46 +111,96 @@ class _StudioScreenState extends State<StudioScreen> {
     return null;
   }
 
-  /// 拉全部课程的课时，供左栏计数与展开显示。
-  Future<void> _loadAllLessons(List<qc.Course> courses) async {
-    for (final course in courses) {
-      try {
-        final lessons = await widget.repository.listLessons(course.id);
-        _lessonsByCourse[course.id] = lessons;
-      } catch (_) {
-        // 单个课程的课时取不到不挡整棵资源树，展开时再取。
-      }
-    }
+  int get _selectedLessonIndex {
+    final index = _lessons.indexWhere((l) => l.id == _selectedLessonId);
+    return index >= 0 ? index + 1 : 1;
   }
 
-  Future<void> _loadCourses({String? preferCourseId}) async {
+  Map<String, int> get _lessonCounts => {
+    for (final entry in _lessonsByCourse.entries) entry.key: entry.value.length,
+  };
+
+  Future<void> _loadCourses({
+    String? preferCourseId,
+    bool preserveSelection = false,
+  }) async {
     try {
       final courses = await widget.repository.listCourses();
-      if (!mounted) return;
-      var selected = preferCourseId ?? _selectedCourseId;
-      if (selected != null && !courses.any((course) => course.id == selected)) {
-        selected = null;
+      List<qc.Lesson> allLessons = const [];
+      try {
+        allLessons = await widget.repository.listAllLessons();
+      } catch (_) {
+        // 全局课时接口失败时降级为按课程拉取，不阻塞课程列表。
       }
-      _lessonsByCourse.clear();
-      await _loadAllLessons(courses);
       if (!mounted) return;
+
+      final grouped = <String, List<qc.Lesson>>{
+        for (final course in courses) course.id: <qc.Lesson>[],
+      };
+      if (allLessons.isNotEmpty || courses.isEmpty) {
+        for (final lesson in allLessons) {
+          grouped.putIfAbsent(lesson.courseId, () => []).add(lesson);
+        }
+      } else {
+        for (final course in courses) {
+          try {
+            grouped[course.id] = await widget.repository.listLessons(course.id);
+          } catch (_) {
+            // 单个课程的课时取不到不阻塞整体加载。
+          }
+        }
+      }
+      if (!mounted) return;
+
+      var selectedCourse = preserveSelection
+          ? _selectedCourseId
+          : (preferCourseId ?? _selectedCourseId);
+      if (selectedCourse != null &&
+          !courses.any((course) => course.id == selectedCourse)) {
+        selectedCourse = null;
+      }
+
+      String? selectedLesson;
+      if (preserveSelection && selectedCourse != null) {
+        final courseLessons = grouped[selectedCourse] ?? const <qc.Lesson>[];
+        if (_selectedLessonId != null &&
+            courseLessons.any((lesson) => lesson.id == _selectedLessonId)) {
+          selectedLesson = _selectedLessonId;
+        }
+      }
+
+      _lessonsByCourse
+        ..clear()
+        ..addAll(grouped);
+
       setState(() {
         _courses = courses;
         _loadingCourses = false;
-        _selectedCourseId = selected;
-        _creatingCourse = false;
-        _expandedCourseIds.clear();
-        if (selected != null) _expandedCourseIds.add(selected);
-        if (selected == null) {
+        _selectedCourseId = selectedCourse;
+        if (!preserveSelection) {
+          _creatingCourse = false;
+          _editingCourse = false;
+        }
+        if (selectedCourse == null) {
           _selectedLessonId = null;
           _scenes = [];
           _criteria = [];
-        } else if (preferCourseId != null) {
+        } else if (preserveSelection) {
+          _selectedLessonId = selectedLesson;
+          if (selectedLesson == null) {
+            _scenes = [];
+            _criteria = [];
+          }
+        } else {
           _selectedLessonId = null;
           _scenes = [];
           _criteria = [];
         }
       });
+
+      if (preserveSelection && selectedLesson != null) {
+        await _refreshLessonDetails();
+      }
     } catch (error) {
       if (!mounted) return;
       setState(() => _loadingCourses = false);
@@ -269,22 +327,29 @@ class _StudioScreenState extends State<StudioScreen> {
 
   // ── 选择与切换 ──────────────────────────────────────────────────
 
-  Future<void> _selectCourse(qc.Course course) async {
+  Future<void> _selectCourse(
+    qc.Course course, {
+    bool closeDrawer = false,
+  }) async {
     if (!await _leaveSceneEditorIfDirty()) return;
     if (!mounted) return;
     _closeSceneEditor();
     setState(() {
       _creatingCourse = false;
+      _editingCourse = false;
       _selectedCourseId = course.id;
       _selectedLessonId = null;
-      _expandedCourseIds.add(course.id);
       _scenes = [];
       _criteria = [];
     });
+    if (closeDrawer) _closeDrawer();
     await _loadLessons(course.id);
   }
 
-  Future<void> _selectLesson(qc.Lesson lesson, {bool closeDrawer = false}) async {
+  Future<void> _selectLesson(
+    qc.Lesson lesson, {
+    bool closeDrawer = false,
+  }) async {
     final lessonId = lesson.id;
     if (lessonId == null || lessonId.isEmpty) {
       _snack('这个课时缺少 ID，无法读取场景与验收标准');
@@ -294,6 +359,7 @@ class _StudioScreenState extends State<StudioScreen> {
     if (!mounted) return;
     _closeSceneEditor();
     setState(() {
+      _editingCourse = false;
       _selectedLessonId = lessonId;
       _scenes = [];
       _criteria = [];
@@ -302,11 +368,30 @@ class _StudioScreenState extends State<StudioScreen> {
     await _refreshLessonDetails();
   }
 
-  Future<void> _backToCourse() async {
+  Future<void> _backToCourse({bool closeDrawer = false}) async {
     if (!await _leaveSceneEditorIfDirty()) return;
     if (!mounted) return;
     _closeSceneEditor();
-    setState(() => _selectedLessonId = null);
+    setState(() {
+      _editingCourse = false;
+      _selectedLessonId = null;
+    });
+    if (closeDrawer) _closeDrawer();
+  }
+
+  Future<void> _backToCourseHome({bool closeDrawer = false}) async {
+    if (!await _leaveSceneEditorIfDirty()) return;
+    if (!mounted) return;
+    _closeSceneEditor();
+    setState(() {
+      _creatingCourse = false;
+      _editingCourse = false;
+      _selectedCourseId = null;
+      _selectedLessonId = null;
+      _scenes = [];
+      _criteria = [];
+    });
+    if (closeDrawer) _closeDrawer();
   }
 
   void _closeDrawer() {
@@ -321,11 +406,13 @@ class _StudioScreenState extends State<StudioScreen> {
     _closeSceneEditor();
     setState(() {
       _creatingCourse = true;
+      _editingCourse = false;
       _selectedCourseId = null;
       _selectedLessonId = null;
       _scenes = [];
       _criteria = [];
     });
+    _closeDrawer();
   }
 
   void _cancelNewCourse() {
@@ -363,6 +450,14 @@ class _StudioScreenState extends State<StudioScreen> {
     try {
       await widget.repository.deleteCourse(course.id);
       if (!mounted) return;
+      _closeSceneEditor();
+      setState(() {
+        _editingCourse = false;
+        _selectedCourseId = null;
+        _selectedLessonId = null;
+        _scenes = [];
+        _criteria = [];
+      });
       _showInfo('课程已删除');
       await _loadCourses();
     } catch (error) {
@@ -404,11 +499,7 @@ class _StudioScreenState extends State<StudioScreen> {
   Future<void> _deleteLesson() async {
     final lesson = _selectedLesson;
     if (lesson?.id == null) return;
-    if (!await confirmDelete(
-      context,
-      '课时',
-      impact: '将连同该课时的场景与验收标准一并删除。',
-    )) {
+    if (!await confirmDelete(context, '课时', impact: '将连同该课时的场景与验收标准一并删除。')) {
       return;
     }
     try {
@@ -428,11 +519,7 @@ class _StudioScreenState extends State<StudioScreen> {
   }
 
   Future<void> _deleteScene(qc.Scene scene) async {
-    if (!await confirmDelete(
-      context,
-      '场景',
-      impact: '其他场景指向该场景的分支选项将失效。',
-    )) {
+    if (!await confirmDelete(context, '场景', impact: '其他场景指向该场景的分支选项将失效。')) {
       return;
     }
     try {
@@ -513,11 +600,7 @@ class _StudioScreenState extends State<StudioScreen> {
   }
 
   Future<void> _deleteCriterion(qc.Criterion criterion) async {
-    if (!await confirmDelete(
-      context,
-      '验收标准',
-      impact: '引用该标准的场景关联将失效。',
-    )) {
+    if (!await confirmDelete(context, '验收标准', impact: '引用该标准的场景关联将失效。')) {
       return;
     }
     try {
@@ -549,227 +632,293 @@ class _StudioScreenState extends State<StudioScreen> {
     }
   }
 
+  String? _buildBreadcrumb() {
+    if (_creatingCourse) return '课程管理 / 新建课程';
+    final course = _selectedCourse;
+    if (course == null) return null;
+    final lesson = _selectedLesson;
+    if (lesson == null) return '课程管理 / ${course.title}';
+    return '${course.title} / ${lesson.title}';
+  }
+
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
         final narrow = constraints.maxWidth < kStudioNarrowBreakpoint;
+        final inCourse = _selectedCourse != null && !_creatingCourse;
+
         return Scaffold(
           key: _scaffoldKey,
-          appBar: AppBar(
-            leading: narrow
-                ? IconButton(
-                    tooltip: '打开资源树',
-                    icon: const Icon(Icons.menu),
-                    onPressed: () => _scaffoldKey.currentState?.openDrawer(),
-                  )
-                : null,
-            title: const Text('量潮课程云 Studio'),
-            actions: [
-              IconButton(
-                tooltip: '刷新',
-                onPressed: _loadingCourses
-                    ? null
-                    : () => _loadCourses(preferCourseId: _selectedCourseId),
-                icon: const Icon(Icons.refresh),
-              ),
-              Padding(
-                padding: const EdgeInsets.only(right: 12),
-                child: TextButton.icon(
-                  onPressed: _toggleLogin,
-                  icon: Icon(_loggedIn ? Icons.logout : Icons.login),
-                  label: Text(_loggedIn ? '退出管理员' : '管理员登录'),
-                ),
-              ),
-            ],
+          appBar: StudioTopBar(
+            narrow: narrow,
+            inCourse: inCourse,
+            loading: _loadingCourses,
+            loggedIn: _loggedIn,
+            breadcrumb: _buildBreadcrumb(),
+            onOpenDrawer: () => _scaffoldKey.currentState?.openDrawer(),
+            onRefresh: () => _loadCourses(preserveSelection: true),
+            onToggleLogin: _toggleLogin,
           ),
-          drawer: narrow
-              ? Drawer(child: SafeArea(child: _buildSidebar(closeDrawer: true)))
+          drawer: (narrow && inCourse)
+              ? Drawer(
+                  backgroundColor: StudioColors.surface,
+                  child: SafeArea(
+                    child: _buildCourseSidebar(closeDrawer: true),
+                  ),
+                )
               : null,
-          body: narrow
-              ? _buildMain(narrow: true)
-              : Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    SizedBox(width: 320, child: _buildSidebar()),
-                    const VerticalDivider(width: 1, thickness: 1),
-                    Expanded(child: _buildMain()),
-                  ],
-                ),
+          body: _buildBody(narrow: narrow, inCourse: inCourse),
         );
       },
     );
   }
 
-  Widget _buildSidebar({bool closeDrawer = false}) {
-    final theme = Theme.of(context);
-    final query = _searchController.text.trim().toLowerCase();
-    final courses = _courses.where((course) {
-      if (query.isEmpty) return true;
-      return course.title.toLowerCase().contains(query) ||
-          course.name.toLowerCase().contains(query);
-    }).toList();
-    return Column(
+  Widget _buildBody({required bool narrow, required bool inCourse}) {
+    if (_creatingCourse) {
+      return CourseEditor(
+        key: const ValueKey('new-course'),
+        onSave: _saveCourse,
+        onCancel: _cancelNewCourse,
+      );
+    }
+
+    if (!inCourse) {
+      return CourseHome(
+        courses: _courses,
+        lessonCounts: _lessonCounts,
+        loading: _loadingCourses,
+        searchController: _searchController,
+        onSelectCourse: (course) => _selectCourse(course),
+        onCreateCourse: _startNewCourse,
+      );
+    }
+
+    if (narrow) {
+      return _buildMain(narrow: true);
+    }
+
+    return Row(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 8, 4),
-          child: Row(
-            children: [
-              Text('课程', style: theme.textTheme.titleMedium),
-              const Spacer(),
-              TextButton.icon(
-                onPressed: _startNewCourse,
-                icon: const Icon(Icons.add, size: 18),
-                label: const Text('新建课程'),
-              ),
-            ],
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-          child: TextField(
-            key: const ValueKey('course-search'),
-            controller: _searchController,
-            onChanged: (_) => setState(() {}),
-            decoration: const InputDecoration(
-              hintText: '搜索课程...',
-              prefixIcon: Icon(Icons.search, size: 18),
-              isDense: true,
-              border: OutlineInputBorder(),
-            ),
-          ),
-        ),
-        Expanded(
-          child: _loadingCourses
-              ? const Center(child: CircularProgressIndicator())
-              : _courses.isEmpty
-              ? Center(
-                  child: Text(
-                    '还没有课程',
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: theme.colorScheme.outline,
-                    ),
-                  ),
-                )
-              : courses.isEmpty
-              ? Center(
-                  child: Text(
-                    '没有匹配的课程',
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: theme.colorScheme.outline,
-                    ),
-                  ),
-                )
-              : ListView.builder(
-                  itemCount: courses.length,
-                  itemBuilder: (context, index) {
-                    final course = courses[index];
-                    final expanded = _expandedCourseIds.contains(course.id);
-                    final lessons =
-                        _lessonsByCourse[course.id] ?? const <qc.Lesson>[];
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        ListTile(
-                          selected:
-                              !_creatingCourse &&
-                              course.id == _selectedCourseId,
-                          leading: IconButton(
-                            tooltip: expanded ? '折叠课程' : '展开课程',
-                            icon: Icon(
-                              expanded
-                                  ? Icons.expand_more
-                                  : Icons.chevron_right,
-                              size: 20,
-                            ),
-                            onPressed: () => setState(() {
-                              if (expanded) {
-                                _expandedCourseIds.remove(course.id);
-                              } else {
-                                _expandedCourseIds.add(course.id);
-                              }
-                            }),
-                          ),
-                          title: Text(course.title),
-                          subtitle: Text('${course.name} · ${course.level}'),
-                          trailing: Text(
-                            '${lessons.length} 课时',
-                            style: theme.textTheme.bodySmall,
-                          ),
-                          onTap: () async {
-                            if (closeDrawer) _closeDrawer();
-                            await _selectCourse(course);
-                          },
+        SizedBox(width: 280, child: _buildCourseSidebar()),
+        const VerticalDivider(width: 1, thickness: 1),
+        Expanded(child: _buildMain(narrow: false)),
+      ],
+    );
+  }
+
+  /// 课程内左侧导航（280px）：返回入口 + 当前课程标题 + 课时列表 + 新建课时。
+  Widget _buildCourseSidebar({bool closeDrawer = false}) {
+    final course = _selectedCourse;
+    if (course == null) return const SizedBox.shrink();
+    final lessons = _lessons;
+    final onCourseDetail = _selectedLesson == null;
+
+    return Container(
+      color: StudioColors.surface,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+            child: _selectedLesson == null
+                ? Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton.icon(
+                      onPressed: () =>
+                          _backToCourseHome(closeDrawer: closeDrawer),
+                      style: TextButton.styleFrom(
+                        foregroundColor: StudioColors.muted,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 6,
                         ),
-                        if (expanded)
-                          if (lessons.isEmpty)
-                            Padding(
-                              padding: const EdgeInsets.fromLTRB(56, 4, 16, 8),
-                              child: Text(
-                                '这个课程还没有课时',
-                                style: theme.textTheme.bodyMedium?.copyWith(
-                                  color: theme.colorScheme.outline,
-                                ),
+                      ),
+                      icon: const Icon(Icons.arrow_back, size: 16),
+                      label: const Text('课程工作室'),
+                    ),
+                  )
+                : Row(
+                    children: [
+                      Expanded(
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: TextButton.icon(
+                            onPressed: () =>
+                                _backToCourse(closeDrawer: closeDrawer),
+                            style: TextButton.styleFrom(
+                              foregroundColor: StudioColors.muted,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 6,
                               ),
-                            )
-                          else
-                            for (final lesson in lessons)
-                              ListTile(
-                                dense: true,
-                                contentPadding: const EdgeInsets.only(
-                                  left: 56,
-                                  right: 16,
-                                ),
-                                selected: lesson.id == _selectedLessonId,
-                                title: Text(lesson.title),
-                                subtitle: Text(
-                                  lesson.content.isEmpty
-                                      ? (lesson.id ?? '')
-                                      : lesson.content,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                                onTap: () async {
-                                  await _selectLesson(
-                                    lesson,
-                                    closeDrawer: closeDrawer,
-                                  );
-                                },
-                              ),
-                      ],
-                    );
-                  },
+                            ),
+                            icon: const Icon(Icons.arrow_back, size: 16),
+                            label: const Text('返回课程详情'),
+                          ),
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: () =>
+                            _backToCourseHome(closeDrawer: closeDrawer),
+                        style: TextButton.styleFrom(
+                          foregroundColor: StudioColors.muted,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 6,
+                          ),
+                        ),
+                        child: const Text('课程工作室'),
+                      ),
+                    ],
+                  ),
+          ),
+          const Divider(),
+          // 当前课程标题（点击回到课程详情）
+          InkWell(
+            onTap: onCourseDetail
+                ? null
+                : () => _backToCourse(closeDrawer: closeDrawer),
+            child: Container(
+              decoration: BoxDecoration(
+                color: onCourseDetail
+                    ? StudioColors.softBlue
+                    : StudioColors.surface,
+                border: Border(
+                  left: BorderSide(
+                    width: 3,
+                    color: onCourseDetail
+                        ? StudioColors.cobalt
+                        : Colors.transparent,
+                  ),
                 ),
-        ),
-        if (_selectedCourseId != null && !_creatingCourse) ...[
-          const Divider(height: 1),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 8, 4),
-            child: Row(
-              children: [
-                Text('课时', style: theme.textTheme.titleMedium),
-                const Spacer(),
-                TextButton.icon(
-                  onPressed: _addLesson,
-                  icon: const Icon(Icons.add, size: 18),
-                  label: const Text('新建课时'),
-                ),
-              ],
+              ),
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  StudioEyebrow(course.name.toUpperCase()),
+                  const SizedBox(height: 4),
+                  Text(
+                    course.title,
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      color: StudioColors.ink,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
+          const Divider(),
+          // 课时列表
+          Expanded(
+            child: lessons.isEmpty
+                ? const Padding(
+                    padding: EdgeInsets.fromLTRB(20, 20, 16, 16),
+                    child: Text(
+                      '这个课程还没有课时',
+                      style: TextStyle(fontSize: 13, color: StudioColors.muted),
+                    ),
+                  )
+                : ListView.separated(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    itemCount: lessons.length,
+                    separatorBuilder: (_, _) => const SizedBox(height: 2),
+                    itemBuilder: (context, index) {
+                      final lesson = lessons[index];
+                      final selected = lesson.id == _selectedLessonId;
+                      final subtitle = lesson.content.isEmpty
+                          ? (lesson.id ?? '')
+                          : lesson.content;
+                      return InkWell(
+                        onTap: () =>
+                            _selectLesson(lesson, closeDrawer: closeDrawer),
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: selected
+                                ? StudioColors.softBlue
+                                : Colors.transparent,
+                            border: Border(
+                              left: BorderSide(
+                                width: 3,
+                                color: selected
+                                    ? StudioColors.cobalt
+                                    : Colors.transparent,
+                              ),
+                            ),
+                          ),
+                          padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              SizedBox(
+                                width: 24,
+                                child: Text(
+                                  '${index + 1}.',
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                    color: selected
+                                        ? StudioColors.cobalt
+                                        : StudioColors.muted,
+                                  ),
+                                ),
+                              ),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      lesson.title,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 14,
+                                        fontWeight: selected
+                                            ? FontWeight.w700
+                                            : FontWeight.w500,
+                                        color: StudioColors.ink,
+                                      ),
+                                    ),
+                                    if (subtitle.isNotEmpty) ...[
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        subtitle,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          fontSize: 12,
+                                          color: StudioColors.muted,
+                                        ),
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+          ),
+          const Divider(),
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-            child: Text(
-              _lessons.isEmpty
-                  ? '这个课程还没有课时'
-                  : '${_lessons.length} 课时 · 在上方树中展开课时',
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.outline,
-              ),
+            padding: const EdgeInsets.all(12),
+            child: OutlinedButton.icon(
+              onPressed: () {
+                if (closeDrawer) _closeDrawer();
+                _addLesson();
+              },
+              icon: const Icon(Icons.add, size: 18),
+              label: const Text('新建课时'),
             ),
           ),
         ],
-      ],
+      ),
     );
   }
 
@@ -786,14 +935,19 @@ class _StudioScreenState extends State<StudioScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Container(
-          padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
+          color: StudioColors.surface,
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
           child: Text(
             path,
             key: const ValueKey('main-breadcrumb'),
-            style: Theme.of(context).textTheme.titleSmall,
+            style: const TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+              color: StudioColors.ink,
+            ),
           ),
         ),
-        const Divider(height: 1),
+        const Divider(),
         Expanded(child: content),
       ],
     );
@@ -802,7 +956,7 @@ class _StudioScreenState extends State<StudioScreen> {
   Widget _buildMainContent() {
     final lesson = _selectedLesson;
     if (_creatingScene || _editingScene != null) {
-      if (lesson == null) return _buildBlankState();
+      if (lesson == null) return const SizedBox.shrink();
       return SceneEditor(
         key: _sceneEditorKey,
         lessonId: lesson.id ?? '',
@@ -813,17 +967,11 @@ class _StudioScreenState extends State<StudioScreen> {
         onDirtyChanged: (dirty) => _sceneDirty = dirty,
       );
     }
-    if (_creatingCourse) {
-      return CourseEditor(
-        key: const ValueKey('new-course'),
-        onSave: _saveCourse,
-        onCancel: _cancelNewCourse,
-      );
-    }
     if (lesson != null) {
       return LessonWorkspace(
         key: ValueKey('lesson-${lesson.id}'),
         lesson: lesson,
+        lessonIndex: _selectedLessonIndex,
         scenes: _scenes,
         criteria: _criteria,
         onSaveLesson: _saveLesson,
@@ -835,28 +983,31 @@ class _StudioScreenState extends State<StudioScreen> {
         onEditCriterion: _editCriterion,
         onMoveCriterion: _moveCriterion,
         onDeleteCriterion: _deleteCriterion,
-        onBackToCourse: _backToCourse,
       );
     }
     final course = _selectedCourse;
     if (course != null) {
-      return CourseEditor(
-        key: ValueKey('course-${course.id}'),
+      if (_editingCourse) {
+        return CourseEditor(
+          key: ValueKey('course-${course.id}'),
+          course: course,
+          courseIndex: _selectedCourseIndex,
+          onSave: _saveCourse,
+          onCancel: () => setState(() => _editingCourse = false),
+        );
+      }
+      return CourseDetail(
+        key: ValueKey('course-detail-${course.id}'),
         course: course,
-        onSave: _saveCourse,
-        onDelete: _deleteCourse,
+        courseIndex: _selectedCourseIndex,
+        lessons: _lessons,
+        onEditCourse: () => setState(() => _editingCourse = true),
+        onDeleteCourse: _deleteCourse,
+        onAddLesson: _addLesson,
+        onSelectLesson: (item) => _selectLesson(item),
       );
     }
-    return _buildBlankState();
-  }
-
-  Widget _buildBlankState() {
-    return Center(
-      child: Text(
-        '从左侧选择课程，或新建一门课程',
-        style: Theme.of(context).textTheme.bodyLarge,
-      ),
-    );
+    return const SizedBox.shrink();
   }
 }
 
@@ -902,33 +1053,22 @@ class _LessonDialogState extends State<_LessonDialog> {
         width: 480,
         child: Column(
           mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             TextField(
               key: const ValueKey('new-lesson-title'),
               controller: _title,
-              decoration: const InputDecoration(
-                labelText: '课时标题',
-                border: OutlineInputBorder(),
-              ),
+              decoration: const InputDecoration(labelText: '课时标题'),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 14),
             TextField(
               key: const ValueKey('new-lesson-content'),
               controller: _content,
-              decoration: const InputDecoration(
-                labelText: '课件路径',
-                border: OutlineInputBorder(),
-              ),
+              decoration: const InputDecoration(labelText: '课件路径'),
             ),
             if (_error != null) ...[
-              const SizedBox(height: 8),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  _error!,
-                  style: TextStyle(color: Theme.of(context).colorScheme.error),
-                ),
-              ),
+              const SizedBox(height: 10),
+              StudioErrorText(_error!),
             ],
           ],
         ),

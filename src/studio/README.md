@@ -1,15 +1,15 @@
 # qtcloud-course-studio
 
-量潮课程云 Studio：**课程云四资源编辑台**。通过课程云 Provider API 完整管理课程、课时、场景与验收标准。
+量潮课程云 Studio：**专业课程创作工作室**。通过课程云 Provider API 完整管理课程、课时、场景与验收标准。
 
 ## 能力
 
-- **课程 `Course`**：列表、新建、编辑、删除；字段 `title` / `name` / `level` / `description`
-- **课时 `Lesson`**：按课程列出、新建、编辑、删除；字段 `title` / `courseId` / `content`
-- **场景 `Scene`**：按课时列出、新建、编辑、删除；字段覆盖 `title` / `slug` / `body` / `videoUrl` / `verifyTip` / `sortOrder` / `steps` / `choices` / `fallback` / `criteria`
-- **验收标准 `Criterion`**：按课时列出（含场景级）、新建（课时级或挂到场景）、编辑、删除
+- **课程 `Course`**：课程首页编辑式列表、新建课程、课程详情（标题区 + 课时目录）、编辑课程信息、删除；字段 `title` / `name` / `level` / `description`
+- **课时 `Lesson`**：按课程列出、新建、三段式课时工作区（课时信息 / 学习场景 / 验收标准）、编辑、删除；字段 `title` / `courseId` / `content`
+- **场景 `Scene`**：按课时列出、右区场景编辑器（五组字段 + 底部固定操作栏 + 未保存修改拦截）、删除；字段覆盖 `title` / `slug` / `body` / `videoUrl` / `verifyTip` / `sortOrder` / `steps` / `choices` / `fallback` / `criteria`
+- **验收标准 `Criterion`**：按课时列出（含场景级）、新建（课时级或挂到场景）、编辑、移动归属（只改 `sceneId`）、删除
 
-界面单页三栏式：左侧课程与课时树，右侧课程表单或课时工作区（课时字段 + 场景列表 + 验收标准列表）；删除操作有二次确认。
+界面采用「编辑工作室 + 专业创作工作台」视觉语言：课程首页为三层信息组织（顶栏 / 工作区标题区 / 编辑式课程列表区），进入课程后为左侧 280px 课程与课时导航 + 右侧内容工作区（窄窗 < 1024px 折叠为抽屉）；删除操作有分对象级联影响二次确认。
 
 ## 登录与接口
 
@@ -44,14 +44,18 @@ flutter build web     # 构建 Web 版
 
 | 文件 | 职责 |
 |------|------|
-| `lib/services/course_api.dart` | `CourseRepository` 契约与 `CourseApi` 客户端（四资源 CRUD、错误口径、token 注入） |
+| `lib/theme/studio_theme.dart` | 8 色设计令牌、全局主题、顶栏与通用编辑式组件 |
+| `lib/services/course_api.dart` | `CourseRepository` 契约与 `CourseApi` 客户端（四资源 CRUD、全局课时列表、错误口径、token 注入） |
 | `lib/services/auth_api.dart` | qtcloud-auth 登录与 token 本地存储 |
-| `lib/screens/studio_screen.dart` | 主界面：侧栏课程/课时树 + 右侧编辑区与 CRUD 编排 |
-| `lib/widgets/course_editor.dart` | 课程表单 |
-| `lib/widgets/lesson_workspace.dart` | 课时字段 + 场景列表 + 验收标准列表 |
-| `lib/widgets/scene_dialog.dart` | 场景新建/编辑对话框（全部字段） |
-| `lib/widgets/criterion_dialog.dart` | 验收标准新建/编辑对话框 |
-| `lib/widgets/confirm.dart` | 删除二次确认 |
+| `lib/screens/studio_screen.dart` | 主界面：课程首页与课程内工作区编排、窄窗抽屉、未保存拦截与 CRUD 调度 |
+| `lib/screens/login_screen.dart` | 管理员登录页（暖纸白底色 + 纯白居中卡片） |
+| `lib/widgets/course_home.dart` | 课程首页（工作区标题区 + 轻量搜索 + 编辑式课程列表） |
+| `lib/widgets/course_detail.dart` | 课程详情（标题区 + 基本信息 + 课时目录） |
+| `lib/widgets/course_editor.dart` | 新建课程 / 编辑课程信息表单 |
+| `lib/widgets/lesson_workspace.dart` | 三段式课时工作区（课时信息 / 学习场景 / 验收标准） |
+| `lib/widgets/scene_editor.dart` | 场景编辑器（五组字段 + 底部固定操作栏 + 脏状态跟踪） |
+| `lib/widgets/criterion_dialog.dart` | 验收标准新建/编辑与移动归属对话框 |
+| `lib/widgets/confirm.dart` | 删除二次确认（分对象写明级联影响） |
 
 ## 许可
 

@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:quanttide_course/quanttide_course.dart' as qc;
 
-/// 场景编辑工作区：右区整幅承载一个场景的编辑，分五组字段，操作栏固定在底部。
+import '../theme/studio_theme.dart';
+
+/// 场景编辑器：独立设计语言，保留五组字段与保存语义，操作栏固定在底部。
 ///
 /// 同时只编辑一个场景；`onSave` 返回 false 时保留输入并留在工作区。
 class SceneEditor extends StatefulWidget {
@@ -100,7 +102,6 @@ class SceneEditorState extends State<SceneEditor> {
     widget.onDirtyChanged?.call(true);
   }
 
-  /// 任何字段改动都经此处：标脏并刷新计数。
   void _edit(VoidCallback change) {
     setState(() {
       change();
@@ -209,240 +210,339 @@ class SceneEditorState extends State<SceneEditor> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final headerTitle = _editing
+        ? '编辑场景 / ${widget.scene?.title ?? widget.scene?.slug ?? ''}'
+        : '新建场景';
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Expanded(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  _editing ? '编辑场景' : '新建场景',
-                  style: theme.textTheme.headlineSmall,
-                ),
-                const SizedBox(height: 16),
-                _sectionTitle(theme, '基本信息'),
-                TextField(
-                  key: const ValueKey('scene-title'),
-                  controller: _title,
-                  onChanged: (_) => _markDirty(),
-                  decoration: const InputDecoration(
-                    labelText: '场景标题',
-                    border: OutlineInputBorder(),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: _slug,
-                  onChanged: (_) => _markDirty(),
-                  decoration: InputDecoration(
-                    labelText: '场景 slug',
-                    hintText: _editing ? null : '留空时由服务端按标题生成',
-                    border: const OutlineInputBorder(),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  key: const ValueKey('scene-sort-order'),
-                  controller: _sortOrder,
-                  keyboardType: TextInputType.number,
-                  onChanged: (_) => _markDirty(),
-                  decoration: const InputDecoration(
-                    labelText: '排序号',
-                    border: OutlineInputBorder(),
-                  ),
-                ),
-                const SizedBox(height: 20),
-                _sectionTitle(theme, '学习内容'),
-                TextField(
-                  key: const ValueKey('scene-body'),
-                  controller: _body,
-                  maxLines: 5,
-                  onChanged: (_) => _markDirty(),
-                  decoration: const InputDecoration(
-                    labelText: '场景正文（Markdown）',
-                    border: OutlineInputBorder(),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: _videoUrl,
-                  onChanged: (_) => _markDirty(),
-                  decoration: const InputDecoration(
-                    labelText: '视频地址（图文场景留空）',
-                    border: OutlineInputBorder(),
-                  ),
-                ),
-                const SizedBox(height: 20),
-                _sectionTitle(theme, '学习过程'),
-                for (var i = 0; i < _steps.length; i++) ...[
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      SizedBox(
-                        width: 72,
-                        child: TextField(
-                          controller: _steps[i].order,
-                          keyboardType: TextInputType.number,
-                          onChanged: (_) => _markDirty(),
-                          decoration: const InputDecoration(
-                            labelText: '序号',
-                            border: OutlineInputBorder(),
+            padding: const EdgeInsets.fromLTRB(32, 28, 32, 32),
+            child: Align(
+              alignment: Alignment.topCenter,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 920),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    StudioEyebrow(_editing ? 'SCENE / EDIT' : 'SCENE / NEW'),
+                    const SizedBox(height: 8),
+                    Text(
+                      headerTitle,
+                      style: const TextStyle(
+                        fontSize: 24,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: -0.4,
+                        color: StudioColors.ink,
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+
+                    // 一、基本信息（紧凑元信息）
+                    _EditorSection(
+                      title: '基本信息',
+                      child: LayoutBuilder(
+                        builder: (context, constraints) {
+                          final compact = constraints.maxWidth < 560;
+                          final titleField = TextField(
+                            key: const ValueKey('scene-title'),
+                            controller: _title,
+                            onChanged: (_) => _markDirty(),
+                            decoration: const InputDecoration(
+                              labelText: '场景标题',
+                            ),
+                          );
+                          final slugField = TextField(
+                            controller: _slug,
+                            onChanged: (_) => _markDirty(),
+                            decoration: InputDecoration(
+                              labelText: '场景 slug',
+                              hintText: _editing ? null : '留空时由服务端按标题生成',
+                            ),
+                          );
+                          final orderField = TextField(
+                            key: const ValueKey('scene-sort-order'),
+                            controller: _sortOrder,
+                            keyboardType: TextInputType.number,
+                            onChanged: (_) => _markDirty(),
+                            decoration: const InputDecoration(labelText: '排序号'),
+                          );
+
+                          if (compact) {
+                            return Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                titleField,
+                                const SizedBox(height: 12),
+                                slugField,
+                                const SizedBox(height: 12),
+                                orderField,
+                              ],
+                            );
+                          }
+                          return Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(flex: 3, child: titleField),
+                              const SizedBox(width: 12),
+                              Expanded(flex: 2, child: slugField),
+                              const SizedBox(width: 12),
+                              SizedBox(width: 96, child: orderField),
+                            ],
+                          );
+                        },
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+
+                    // 二、学习内容（大面积 Markdown 编辑区）
+                    _EditorSection(
+                      title: '学习内容',
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          TextField(
+                            key: const ValueKey('scene-body'),
+                            controller: _body,
+                            minLines: 8,
+                            maxLines: 14,
+                            onChanged: (_) => _markDirty(),
+                            style: const TextStyle(fontSize: 14, height: 1.6),
+                            decoration: const InputDecoration(
+                              labelText: '场景正文（Markdown）',
+                              alignLabelWithHint: true,
+                            ),
                           ),
+                          const SizedBox(height: 14),
+                          TextField(
+                            controller: _videoUrl,
+                            onChanged: (_) => _markDirty(),
+                            decoration: const InputDecoration(
+                              labelText: '视频地址（图文场景留空）',
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+
+                    // 三、学习过程（编号步骤 + 流程分支）
+                    _EditorSection(
+                      title: '学习过程',
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          const Text(
+                            '学习步骤',
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              color: StudioColors.muted,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          for (var i = 0; i < _steps.length; i++) ...[
+                            _buildStepRow(i),
+                            const SizedBox(height: 8),
+                          ],
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: TextButton.icon(
+                              onPressed: _addStep,
+                              icon: const Icon(Icons.add, size: 18),
+                              label: const Text('添加步骤'),
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          const Divider(),
+                          const SizedBox(height: 14),
+                          const Text(
+                            '分支流程',
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              color: StudioColors.muted,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          for (var i = 0; i < _choices.length; i++) ...[
+                            _buildChoiceRow(i),
+                            const SizedBox(height: 8),
+                          ],
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: TextButton.icon(
+                              onPressed: _addChoice,
+                              icon: const Icon(Icons.add, size: 18),
+                              label: const Text('添加分支'),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+
+                    // 四、学习支持（验证与救援并列）
+                    _EditorSection(
+                      title: '学习支持',
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          TextField(
+                            controller: _verifyTip,
+                            onChanged: (_) => _markDirty(),
+                            decoration: const InputDecoration(
+                              labelText: '验证方式',
+                              helperText: '学员端显示为「做完怎么确认」',
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          CheckboxListTile(
+                            contentPadding: EdgeInsets.zero,
+                            value: _hasFallback,
+                            onChanged: (value) =>
+                                _edit(() => _hasFallback = value ?? false),
+                            title: const Text(
+                              '启用救援方案',
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w500,
+                                color: StudioColors.ink,
+                              ),
+                            ),
+                            controlAffinity: ListTileControlAffinity.leading,
+                          ),
+                          if (_hasFallback)
+                            LayoutBuilder(
+                              builder: (context, constraints) {
+                                final fallbackTitle = TextField(
+                                  controller: _fallbackTitle,
+                                  onChanged: (_) => _markDirty(),
+                                  decoration: const InputDecoration(
+                                    labelText: '卡住的情形',
+                                  ),
+                                );
+                                final fallbackDesc = TextField(
+                                  controller: _fallbackDescription,
+                                  maxLines: 2,
+                                  onChanged: (_) => _markDirty(),
+                                  decoration: const InputDecoration(
+                                    labelText: '处置办法',
+                                  ),
+                                );
+                                if (constraints.maxWidth < 560) {
+                                  return Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                      fallbackTitle,
+                                      const SizedBox(height: 12),
+                                      fallbackDesc,
+                                    ],
+                                  );
+                                }
+                                return Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Expanded(child: fallbackTitle),
+                                    const SizedBox(width: 12),
+                                    Expanded(child: fallbackDesc),
+                                  ],
+                                );
+                              },
+                            ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+
+                    // 五、验收关联（标准选择器）
+                    _EditorSection(
+                      title: '验收关联',
+                      trailing: Text(
+                        '已关联 ${_linked.length} 项',
+                        style: const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: StudioColors.cobalt,
                         ),
                       ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: TextField(
-                          controller: _steps[i].content,
-                          onChanged: (_) => _markDirty(),
-                          decoration: const InputDecoration(
-                            labelText: '步骤内容',
-                            border: OutlineInputBorder(),
-                          ),
-                        ),
-                      ),
-                      IconButton(
-                        tooltip: '删除步骤',
-                        onPressed: () => _removeStep(i),
-                        icon: const Icon(Icons.remove_circle_outline),
-                      ),
+                      child: widget.criteria.isEmpty
+                          ? const Padding(
+                              padding: EdgeInsets.symmetric(vertical: 8),
+                              child: Text(
+                                '这个课时还没有验收标准',
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  color: StudioColors.muted,
+                                ),
+                              ),
+                            )
+                          : Column(
+                              children: [
+                                for (
+                                  var i = 0;
+                                  i < widget.criteria.length;
+                                  i++
+                                ) ...[
+                                  if (i > 0) const Divider(),
+                                  CheckboxListTile(
+                                    key: ValueKey(
+                                      'scene-criterion-${widget.criteria[i].id}',
+                                    ),
+                                    contentPadding: EdgeInsets.zero,
+                                    value: _linked.contains(
+                                      widget.criteria[i].id,
+                                    ),
+                                    onChanged: (checked) => _edit(() {
+                                      if (checked == true) {
+                                        _linked.add(widget.criteria[i].id);
+                                      } else {
+                                        _linked.remove(widget.criteria[i].id);
+                                      }
+                                    }),
+                                    title: Text(
+                                      widget.criteria[i].title,
+                                      style: const TextStyle(
+                                        fontSize: 14.5,
+                                        fontWeight: FontWeight.w600,
+                                        color: StudioColors.ink,
+                                      ),
+                                    ),
+                                    subtitle: Text(
+                                      widget.criteria[i].description,
+                                      style: const TextStyle(
+                                        fontSize: 13,
+                                        color: StudioColors.muted,
+                                      ),
+                                    ),
+                                    controlAffinity:
+                                        ListTileControlAffinity.leading,
+                                  ),
+                                ],
+                              ],
+                            ),
+                    ),
+
+                    if (_error != null) ...[
+                      const SizedBox(height: 16),
+                      StudioErrorText(_error!),
                     ],
-                  ),
-                ],
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: TextButton.icon(
-                    onPressed: _addStep,
-                    icon: const Icon(Icons.add),
-                    label: const Text('添加步骤'),
-                  ),
+                  ],
                 ),
-                for (var i = 0; i < _choices.length; i++) ...[
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: TextField(
-                          controller: _choices[i].label,
-                          onChanged: (_) => _markDirty(),
-                          decoration: const InputDecoration(
-                            labelText: '分支标签',
-                            border: OutlineInputBorder(),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: TextField(
-                          controller: _choices[i].target,
-                          onChanged: (_) => _markDirty(),
-                          decoration: const InputDecoration(
-                            labelText: '跳转场景 ID',
-                            border: OutlineInputBorder(),
-                          ),
-                        ),
-                      ),
-                      IconButton(
-                        tooltip: '删除分支',
-                        onPressed: () => _removeChoice(i),
-                        icon: const Icon(Icons.remove_circle_outline),
-                      ),
-                    ],
-                  ),
-                ],
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: TextButton.icon(
-                    onPressed: _addChoice,
-                    icon: const Icon(Icons.add),
-                    label: const Text('添加分支'),
-                  ),
-                ),
-                const SizedBox(height: 20),
-                _sectionTitle(theme, '学习支持'),
-                TextField(
-                  controller: _verifyTip,
-                  onChanged: (_) => _markDirty(),
-                  decoration: const InputDecoration(
-                    labelText: '验证方式',
-                    border: OutlineInputBorder(),
-                  ),
-                ),
-                CheckboxListTile(
-                  contentPadding: EdgeInsets.zero,
-                  value: _hasFallback,
-                  onChanged: (value) =>
-                      _edit(() => _hasFallback = value ?? false),
-                  title: const Text('启用救援方案'),
-                  controlAffinity: ListTileControlAffinity.leading,
-                ),
-                if (_hasFallback) ...[
-                  TextField(
-                    controller: _fallbackTitle,
-                    onChanged: (_) => _markDirty(),
-                    decoration: const InputDecoration(
-                      labelText: '卡住的情形',
-                      border: OutlineInputBorder(),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: _fallbackDescription,
-                    maxLines: 2,
-                    onChanged: (_) => _markDirty(),
-                    decoration: const InputDecoration(
-                      labelText: '处置办法',
-                      border: OutlineInputBorder(),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                ],
-                const SizedBox(height: 12),
-                _sectionTitle(theme, '验收关联'),
-                Text(
-                  '已关联 ${_linked.length} 项',
-                  style: theme.textTheme.bodySmall,
-                ),
-                if (widget.criteria.isEmpty)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    child: Text(
-                      '这个课时还没有验收标准',
-                      style: theme.textTheme.bodyMedium,
-                    ),
-                  )
-                else
-                  for (final criterion in widget.criteria)
-                    CheckboxListTile(
-                      key: ValueKey('scene-criterion-${criterion.id}'),
-                      contentPadding: EdgeInsets.zero,
-                      value: _linked.contains(criterion.id),
-                      onChanged: (checked) => _edit(() {
-                        if (checked == true) {
-                          _linked.add(criterion.id);
-                        } else {
-                          _linked.remove(criterion.id);
-                        }
-                      }),
-                      title: Text(criterion.title),
-                      subtitle: Text(criterion.description),
-                      controlAffinity: ListTileControlAffinity.leading,
-                    ),
-                if (_error != null) ...[
-                  const SizedBox(height: 8),
-                  Text(_error!, style: TextStyle(color: theme.colorScheme.error)),
-                ],
-              ],
+              ),
             ),
           ),
         ),
-        const Divider(height: 1),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+        // 底部固定操作栏
+        Container(
+          decoration: const BoxDecoration(
+            color: StudioColors.surface,
+            border: Border(top: BorderSide(color: StudioColors.divider)),
+          ),
+          padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 12),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.end,
             children: [
@@ -462,10 +562,133 @@ class SceneEditorState extends State<SceneEditor> {
     );
   }
 
-  Widget _sectionTitle(ThemeData theme, String text) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Text(text, style: theme.textTheme.titleSmall),
+  Widget _buildStepRow(int index) {
+    return Row(
+      children: [
+        SizedBox(
+          width: 76,
+          child: TextField(
+            controller: _steps[index].order,
+            keyboardType: TextInputType.number,
+            onChanged: (_) => _markDirty(),
+            decoration: const InputDecoration(labelText: '序号'),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: TextField(
+            controller: _steps[index].content,
+            onChanged: (_) => _markDirty(),
+            decoration: const InputDecoration(labelText: '步骤内容'),
+          ),
+        ),
+        IconButton(
+          tooltip: '删除步骤',
+          onPressed: () => _removeStep(index),
+          icon: const Icon(Icons.remove_circle_outline, size: 20),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildChoiceRow(int index) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final labelField = TextField(
+          controller: _choices[index].label,
+          onChanged: (_) => _markDirty(),
+          decoration: const InputDecoration(labelText: '分支标签'),
+        );
+        final targetField = TextField(
+          controller: _choices[index].target,
+          onChanged: (_) => _markDirty(),
+          decoration: const InputDecoration(labelText: '跳转场景 ID'),
+        );
+        final deleteButton = IconButton(
+          tooltip: '删除分支',
+          onPressed: () => _removeChoice(index),
+          icon: const Icon(Icons.remove_circle_outline, size: 20),
+        );
+
+        if (constraints.maxWidth < 480) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              labelField,
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Expanded(child: targetField),
+                  deleteButton,
+                ],
+              ),
+            ],
+          );
+        }
+
+        return Row(
+          children: [
+            Expanded(child: labelField),
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 10),
+              child: Icon(
+                Icons.arrow_forward,
+                size: 16,
+                color: StudioColors.cobalt,
+              ),
+            ),
+            Expanded(child: targetField),
+            deleteButton,
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _EditorSection extends StatelessWidget {
+  const _EditorSection({
+    required this.title,
+    required this.child,
+    this.trailing,
+  });
+
+  final String title;
+  final Widget child;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: StudioColors.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: const BorderRadius.all(Radius.circular(4)),
+        side: const BorderSide(color: StudioColors.divider),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Text(
+                  title,
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: StudioColors.ink,
+                  ),
+                ),
+                const Spacer(),
+                ?trailing,
+              ],
+            ),
+            const SizedBox(height: 14),
+            child,
+          ],
+        ),
+      ),
     );
   }
 }

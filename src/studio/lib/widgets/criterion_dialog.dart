@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:quanttide_course/quanttide_course.dart' as qc;
 
+import '../theme/studio_theme.dart';
+
 /// 新建 / 编辑验收标准对话框。
 ///
 /// 新建时可选课时级或挂在某个场景下；编辑时沿用原归属（provider 更新接口保留原归属）。
@@ -88,46 +90,33 @@ class _CriterionDialogState extends State<_CriterionDialog> {
           width: 480,
           child: Column(
             mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               TextField(
                 key: const ValueKey('criterion-title'),
                 controller: _title,
-                decoration: const InputDecoration(
-                  labelText: '标准名称',
-                  border: OutlineInputBorder(),
-                ),
+                decoration: const InputDecoration(labelText: '标准名称'),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 14),
               TextField(
                 key: const ValueKey('criterion-description'),
                 controller: _description,
                 maxLines: 3,
-                decoration: const InputDecoration(
-                  labelText: '判定规则',
-                  border: OutlineInputBorder(),
-                ),
+                decoration: const InputDecoration(labelText: '判定规则'),
               ),
               const SizedBox(height: 12),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  widget.criterion!.sceneId == null
-                      ? '归属：课时级'
-                      : '归属：场景 ${widget.criterion!.sceneId}',
-                  style: Theme.of(context).textTheme.bodySmall,
+              Text(
+                widget.criterion!.sceneId == null
+                    ? '归属：课时级'
+                    : '归属：场景 ${widget.criterion!.sceneId}',
+                style: const TextStyle(
+                  fontSize: 12.5,
+                  color: StudioColors.muted,
                 ),
               ),
               if (_error != null) ...[
-                const SizedBox(height: 8),
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    _error!,
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.error,
-                    ),
-                  ),
-                ),
+                const SizedBox(height: 10),
+                StudioErrorText(_error!),
               ],
             ],
           ),
@@ -148,32 +137,24 @@ class _CriterionDialogState extends State<_CriterionDialog> {
         width: 480,
         child: Column(
           mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             TextField(
               key: const ValueKey('criterion-title'),
               controller: _title,
-              decoration: const InputDecoration(
-                labelText: '标准名称',
-                border: OutlineInputBorder(),
-              ),
+              decoration: const InputDecoration(labelText: '标准名称'),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 14),
             TextField(
               key: const ValueKey('criterion-description'),
               controller: _description,
               maxLines: 3,
-              decoration: const InputDecoration(
-                labelText: '判定规则',
-                border: OutlineInputBorder(),
-              ),
+              decoration: const InputDecoration(labelText: '判定规则'),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 14),
             DropdownButtonFormField<String>(
               initialValue: _scope,
-              decoration: const InputDecoration(
-                labelText: '验收范围',
-                border: OutlineInputBorder(),
-              ),
+              decoration: const InputDecoration(labelText: '验收范围'),
               items: [
                 const DropdownMenuItem(value: '', child: Text('课时级（整节课）')),
                 for (final scene in widget.scenes)
@@ -185,14 +166,8 @@ class _CriterionDialogState extends State<_CriterionDialog> {
               onChanged: (value) => setState(() => _scope = value ?? ''),
             ),
             if (_error != null) ...[
-              const SizedBox(height: 8),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  _error!,
-                  style: TextStyle(color: Theme.of(context).colorScheme.error),
-                ),
-              ),
+              const SizedBox(height: 10),
+              StudioErrorText(_error!),
             ],
           ],
         ),
@@ -248,25 +223,26 @@ class _CriterionMoveDialogState extends State<_CriterionMoveDialog> {
         width: 480,
         child: Column(
           mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
               widget.criterion.title,
-              style: Theme.of(context).textTheme.titleSmall,
+              style: const TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+                color: StudioColors.ink,
+              ),
             ),
             const SizedBox(height: 4),
-            Text(
+            const Text(
               '移动只改归属，不改标准 ID 与已有引用。',
-              style: Theme.of(context).textTheme.bodySmall,
+              style: TextStyle(fontSize: 13, color: StudioColors.muted),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 14),
             DropdownButtonFormField<String>(
               key: const ValueKey('criterion-move-target'),
               initialValue: _target,
-              decoration: const InputDecoration(
-                labelText: '新归属',
-                border: OutlineInputBorder(),
-              ),
+              decoration: const InputDecoration(labelText: '新归属'),
               items: [
                 const DropdownMenuItem(value: '', child: Text('课时级（整节课）')),
                 for (final scene in widget.scenes)

@@ -14,6 +14,7 @@ abstract class CourseRepository {
   Future<qc.Course> updateCourse(qc.Course course);
   Future<void> deleteCourse(String id);
 
+  Future<List<qc.Lesson>> listAllLessons();
   Future<List<qc.Lesson>> listLessons(String courseId);
   Future<qc.Lesson> createLesson(qc.Lesson lesson);
   Future<qc.Lesson> updateLesson(qc.Lesson lesson);
@@ -203,6 +204,12 @@ class CourseApi implements CourseRepository {
   }
 
   // ── Lesson ──
+
+  @override
+  Future<List<qc.Lesson>> listAllLessons() async {
+    final resp = await _request('GET', '/lessons');
+    return _parseList(resp, qc.Lesson.fromJson);
+  }
 
   @override
   Future<List<qc.Lesson>> listLessons(String courseId) async {

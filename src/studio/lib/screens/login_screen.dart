@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../services/auth_api.dart';
+import '../theme/studio_theme.dart';
 
-/// 管理员登录：token 写入本地，后续写入请求自动带 Bearer。
+/// 管理员登录：暖纸白底色 + 纯白居中卡片（最大宽 420，内边距 24）。
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key, this.api});
 
@@ -60,61 +61,75 @@ class _LoginScreenState extends State<LoginScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('管理员登录')),
       body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 420),
-          child: ListView(
-            shrinkWrap: true,
-            padding: const EdgeInsets.all(24),
-            children: [
-              Text(
-                '量潮课程云 Studio',
-                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 420),
+            child: Container(
+              padding: const EdgeInsets.all(24),
+              decoration: BoxDecoration(
+                color: StudioColors.surface,
+                border: Border.all(color: StudioColors.divider),
+                borderRadius: const BorderRadius.all(Radius.circular(4)),
               ),
-              const SizedBox(height: 8),
-              Text(
-                '修改课程内容需要管理员账号；只读浏览不需要登录。',
-                style: Theme.of(context).textTheme.bodyMedium,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const StudioEyebrow('QUANTTIDE COURSE STUDIO'),
+                  const SizedBox(height: 8),
+                  const Text(
+                    '量潮课程云 Studio',
+                    style: TextStyle(
+                      fontSize: 24,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.4,
+                      color: StudioColors.ink,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    '修改课程内容需要管理员账号；只读浏览不需要登录。',
+                    style: TextStyle(
+                      fontSize: 14,
+                      height: 1.55,
+                      color: StudioColors.muted,
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                  TextField(
+                    controller: _username,
+                    textInputAction: TextInputAction.next,
+                    decoration: const InputDecoration(labelText: '账号'),
+                  ),
+                  const SizedBox(height: 14),
+                  TextField(
+                    controller: _password,
+                    obscureText: true,
+                    onSubmitted: (_) => _loading ? null : _submit(),
+                    decoration: const InputDecoration(labelText: '密码'),
+                  ),
+                  if (_error != null) ...[
+                    const SizedBox(height: 12),
+                    StudioErrorText(_error!),
+                  ],
+                  const SizedBox(height: 24),
+                  FilledButton(
+                    onPressed: _loading ? null : _submit,
+                    child: _loading
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: StudioColors.surface,
+                            ),
+                          )
+                        : const Text('登录'),
+                  ),
+                ],
               ),
-              const SizedBox(height: 20),
-              TextField(
-                controller: _username,
-                textInputAction: TextInputAction.next,
-                decoration: const InputDecoration(
-                  labelText: '账号',
-                  border: OutlineInputBorder(),
-                ),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: _password,
-                obscureText: true,
-                onSubmitted: (_) => _loading ? null : _submit(),
-                decoration: const InputDecoration(
-                  labelText: '密码',
-                  border: OutlineInputBorder(),
-                ),
-              ),
-              if (_error != null) ...[
-                const SizedBox(height: 12),
-                Text(
-                  _error!,
-                  style: TextStyle(color: Theme.of(context).colorScheme.error),
-                ),
-              ],
-              const SizedBox(height: 20),
-              FilledButton(
-                onPressed: _loading ? null : _submit,
-                child: _loading
-                    ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Text('登录'),
-              ),
-            ],
+            ),
           ),
         ),
       ),

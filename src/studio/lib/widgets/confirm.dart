@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../theme/studio_theme.dart';
+
 /// 删除前二次确认：标题 `删除<对象>`，正文先说这次删除的影响，再说不可恢复。
 Future<bool> confirmDelete(
   BuildContext context,
@@ -16,9 +18,9 @@ Future<bool> confirmDelete(
           onPressed: () => Navigator.pop(context, false),
           child: const Text('取消'),
         ),
-        FilledButton(
+        StudioDangerFilledButton(
+          label: '确认删除',
           onPressed: () => Navigator.pop(context, true),
-          child: const Text('确认删除'),
         ),
       ],
     ),

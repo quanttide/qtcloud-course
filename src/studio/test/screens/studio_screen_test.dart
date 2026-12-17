@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:quanttide_course/quanttide_course.dart' as qc;
 import 'package:qtcloud_course_studio/screens/studio_screen.dart';
 import 'package:qtcloud_course_studio/services/course_api.dart';
+import 'package:qtcloud_course_studio/theme/studio_theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class FakeCourseRepository implements CourseRepository {
@@ -82,6 +83,9 @@ class FakeCourseRepository implements CourseRepository {
   Future<void> deleteCourse(String id) async {
     courses.removeWhere((item) => item.id == id);
   }
+
+  @override
+  Future<List<qc.Lesson>> listAllLessons() async => List.of(lessons);
 
   @override
   Future<List<qc.Lesson>> listLessons(String courseId) async =>
@@ -181,16 +185,20 @@ class FakeCourseRepository implements CourseRepository {
 
 Future<void> pumpStudio(
   WidgetTester tester,
-  FakeCourseRepository repository,
-) async {
-  tester.view.physicalSize = const Size(1440, 1000);
+  FakeCourseRepository repository, {
+  Size size = const Size(1440, 1000),
+}) async {
+  tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1.0;
   addTearDown(() {
     tester.view.resetPhysicalSize();
     tester.view.resetDevicePixelRatio();
   });
   await tester.pumpWidget(
-    MaterialApp(home: StudioScreen(repository: repository)),
+    MaterialApp(
+      theme: buildStudioTheme(),
+      home: StudioScreen(repository: repository),
+    ),
   );
   await tester.pumpAndSettle();
 }
@@ -198,7 +206,7 @@ Future<void> pumpStudio(
 Future<void> selectCourseAndLesson(WidgetTester tester) async {
   await tester.tap(find.text('生产实习'));
   await tester.pumpAndSettle();
-  await tester.tap(find.text('第一课'));
+  await tester.tap(find.text('第一课').first);
   await tester.pumpAndSettle();
 }
 
@@ -207,24 +215,49 @@ void main() {
     SharedPreferences.setMockInitialValues({});
   });
 
-  testWidgets('展示课程、课时、场景与验收标准四类资源', (tester) async {
+  testWidgets('课程首页展示编辑式课程列表，进入课程详情与课时工作区', (tester) async {
     final repository = FakeCourseRepository()..seed();
     await pumpStudio(tester, repository);
 
+    expect(find.text('WORKSPACE / COURSES'), findsOneWidget);
+    expect(find.text('COURSE / 01'), findsOneWidget);
     expect(find.text('生产实习'), findsOneWidget);
-    await selectCourseAndLesson(tester);
+    expect(find.text('1 课时 →'), findsOneWidget);
 
-    expect(find.text('场景 (1)'), findsOneWidget);
+    // 进入课程详情：先呈现标题区与课时目录，而非直接展示输入框
+    await tester.tap(find.text('生产实习'));
+    await tester.pumpAndSettle();
+    expect(find.text('课时目录'), findsOneWidget);
+    expect(find.text('编辑课程信息'), findsOneWidget);
+    expect(find.byKey(const ValueKey('course-title')), findsNothing);
+
+    // 进入课时工作区：从右侧课时目录点击进入，三段式展示
+    await tester.tap(find.text('第一课').last);
+    await tester.pumpAndSettle();
+    expect(find.text('学习场景 (1)'), findsOneWidget);
     expect(find.text('验收标准 (1)'), findsOneWidget);
     expect(find.text('开场'), findsOneWidget);
     expect(find.text('完成第一课'), findsOneWidget);
   });
 
-  testWidgets('新建课程并写回服务端', (tester) async {
+  testWidgets('课程首页搜索过滤与空态', (tester) async {
     final repository = FakeCourseRepository()..seed();
     await pumpStudio(tester, repository);
 
-    await tester.tap(find.text('新建课程'));
+    await tester.enterText(find.byKey(const ValueKey('course-search')), '不存在');
+    await tester.pumpAndSettle();
+    expect(find.text('没有匹配的课程'), findsOneWidget);
+
+    await tester.enterText(find.byKey(const ValueKey('course-search')), 'prod');
+    await tester.pumpAndSettle();
+    expect(find.text('生产实习'), findsOneWidget);
+  });
+
+  testWidgets('新建课程并写回服务端，进入新课程详情', (tester) async {
+    final repository = FakeCourseRepository()..seed();
+    await pumpStudio(tester, repository);
+
+    await tester.tap(find.text('创建课程'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const ValueKey('course-title')), '数据分析');
     await tester.enterText(
@@ -239,14 +272,17 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(repository.courses.any((c) => c.title == '数据分析'), isTrue);
+    expect(find.text('课时目录'), findsOneWidget);
     expect(find.text('数据分析'), findsWidgets);
   });
 
-  testWidgets('编辑课程字段并保存', (tester) async {
+  testWidgets('课程详情点击编辑课程信息后修改并保存，回到展示态', (tester) async {
     final repository = FakeCourseRepository()..seed();
     await pumpStudio(tester, repository);
 
     await tester.tap(find.text('生产实习'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('编辑课程信息'));
     await tester.pumpAndSettle();
     await tester.enterText(
       find.byKey(const ValueKey('course-title')),
@@ -256,15 +292,16 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(repository.courses.first.title, '生产实习（改）');
+    expect(find.text('课时目录'), findsOneWidget);
   });
 
-  testWidgets('新建课时并自动选中', (tester) async {
+  testWidgets('新建课时并自动进入课时工作区', (tester) async {
     final repository = FakeCourseRepository()..seed();
     await pumpStudio(tester, repository);
 
     await tester.tap(find.text('生产实习'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('新建课时'));
+    await tester.tap(find.text('新建课时').last);
     await tester.pumpAndSettle();
     await tester.enterText(
       find.byKey(const ValueKey('new-lesson-title')),
@@ -278,7 +315,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(repository.lessons.length, 2);
-    expect(find.text('编辑课时'), findsOneWidget);
+    expect(find.text('第二课'), findsWidgets);
+    expect(find.text('学习场景 (0)'), findsOneWidget);
   });
 
   testWidgets('新建、编辑与删除场景与验收标准', (tester) async {
@@ -293,15 +331,15 @@ void main() {
     await tester.enterText(find.byKey(const ValueKey('scene-body')), '新正文');
     await tester.tap(find.text('保存场景'));
     await tester.pumpAndSettle();
-    await tester.pump(const Duration(seconds: 5)); // 等 SnackBar 让开底部操作栏
+    await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
     expect(repository.scenes.length, 2);
     expect(find.text('新场景'), findsOneWidget);
 
     // 编辑场景
-    await tester.ensureVisible(find.text('编辑场景').last);
+    await tester.ensureVisible(find.text('编辑').first);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('编辑场景').last);
+    await tester.tap(find.text('编辑').first);
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const ValueKey('scene-title')), '改后的场景');
     await tester.tap(find.text('保存场景'));
@@ -329,46 +367,16 @@ void main() {
     expect(find.text('新标准'), findsOneWidget);
 
     // 删除场景（带确认）
-    await tester.ensureVisible(find.text('删除场景').first);
+    await tester.ensureVisible(find.text('删除').first);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('删除场景').first);
+    await tester.tap(find.text('删除').first);
     await tester.pumpAndSettle();
     await tester.tap(find.text('确认删除'));
     await tester.pumpAndSettle();
     expect(repository.scenes.length, 1);
   });
 
-  testWidgets('左栏资源树：课时数、搜索与折叠', (tester) async {
-    final repository = FakeCourseRepository()..seed();
-    await pumpStudio(tester, repository);
-
-    // 课时数标注
-    expect(find.text('1 课时'), findsWidgets);
-
-    // 折叠：收起后课时条目隐藏
-    await tester.tap(find.text('生产实习'));
-    await tester.pumpAndSettle();
-    expect(find.text('第一课'), findsOneWidget);
-    await tester.tap(find.byTooltip('折叠课程').first);
-    await tester.pumpAndSettle();
-    expect(find.text('第一课'), findsNothing);
-
-    // 搜索：无匹配给空态，匹配回显
-    await tester.enterText(
-      find.byKey(const ValueKey('course-search')),
-      '不存在',
-    );
-    await tester.pumpAndSettle();
-    expect(find.text('没有匹配的课程'), findsOneWidget);
-    await tester.enterText(
-      find.byKey(const ValueKey('course-search')),
-      'prod',
-    );
-    await tester.pumpAndSettle();
-    expect(find.text('生产实习'), findsWidgets);
-  });
-
-  testWidgets('场景工作区分五组字段，验收关联用多选', (tester) async {
+  testWidgets('场景编辑器分五组字段，验收关联用多选', (tester) async {
     final repository = FakeCourseRepository()..seed();
     await pumpStudio(tester, repository);
     await selectCourseAndLesson(tester);
@@ -394,7 +402,7 @@ void main() {
     await pumpStudio(tester, repository);
     await selectCourseAndLesson(tester);
 
-    await tester.tap(find.text('编辑场景'));
+    await tester.tap(find.text('编辑').first);
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const ValueKey('scene-title')), '草稿');
     await tester.tap(find.text('取消'));
@@ -403,13 +411,13 @@ void main() {
     expect(find.text('有未保存的修改'), findsOneWidget);
     await tester.tap(find.text('留在此处'));
     await tester.pumpAndSettle();
-    expect(find.text('编辑场景'), findsWidgets); // 仍在工作区
+    expect(find.text('编辑场景 / 开场'), findsOneWidget);
 
     await tester.tap(find.text('取消'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('丢弃修改继续'));
     await tester.pumpAndSettle();
-    expect(find.text('场景 (1)'), findsOneWidget);
+    expect(find.text('学习场景 (1)'), findsOneWidget);
     expect(repository.scenes.first.title, '开场');
   });
 
@@ -419,7 +427,7 @@ void main() {
     await pumpStudio(tester, repository);
     await selectCourseAndLesson(tester);
 
-    await tester.tap(find.text('编辑场景'));
+    await tester.tap(find.text('编辑').first);
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const ValueKey('scene-title')), '改不动');
     await tester.tap(find.text('保存场景'));
@@ -451,7 +459,7 @@ void main() {
     expect(moved.id, 'cri-1');
   });
 
-  testWidgets('删除确认写明级联影响', (tester) async {
+  testWidgets('删除课程确认写明级联影响，确认后返回课程首页', (tester) async {
     final repository = FakeCourseRepository()..seed();
     await pumpStudio(tester, repository);
 
@@ -462,43 +470,123 @@ void main() {
 
     expect(find.textContaining('将连同该课程下的全部课时'), findsOneWidget);
     expect(find.textContaining('删除后不可恢复'), findsOneWidget);
-    await tester.tap(find.text('取消'));
+    await tester.tap(find.text('确认删除'));
     await tester.pumpAndSettle();
+
+    expect(repository.courses, isEmpty);
+    expect(find.text('还没有课程'), findsOneWidget);
   });
 
-  testWidgets('窄窗：左栏折叠为抽屉，选课时自动关闭且主区可见当前位置', (tester) async {
+  testWidgets('顶栏刷新保留当前课程与课时位置', (tester) async {
     final repository = FakeCourseRepository()..seed();
-    tester.view.physicalSize = const Size(900, 900);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(() {
-      tester.view.resetPhysicalSize();
-      tester.view.resetDevicePixelRatio();
-    });
-    await tester.pumpWidget(
-      MaterialApp(home: StudioScreen(repository: repository)),
-    );
+    await pumpStudio(tester, repository);
+    await selectCourseAndLesson(tester);
+
+    expect(find.text('学习场景 (1)'), findsOneWidget);
+    await tester.tap(find.byTooltip('刷新'));
     await tester.pumpAndSettle();
 
-    // 窄窗不直接显示左栏，左上角是打开资源树的入口
-    expect(find.byTooltip('打开资源树'), findsOneWidget);
-    expect(find.text('新建课程'), findsNothing);
+    expect(find.text('学习场景 (1)'), findsOneWidget);
+    expect(find.text('开场'), findsOneWidget);
+  });
 
-    await tester.tap(find.byTooltip('打开资源树'));
-    await tester.pumpAndSettle();
+  testWidgets('窄窗：课程内左栏折叠为抽屉，选课时自动关闭且主区可见当前位置', (tester) async {
+    final repository = FakeCourseRepository()..seed();
+    await pumpStudio(tester, repository, size: const Size(900, 900));
+
+    // 课程首页不显示抽屉入口，直接展示课程列表
+    expect(find.byTooltip('打开导航'), findsNothing);
+    expect(find.text('创建课程'), findsOneWidget);
+
     await tester.tap(find.text('生产实习'));
     await tester.pumpAndSettle();
 
-    // 选中课程后抽屉自动关闭
-    expect(find.text('新建课程'), findsNothing);
+    // 进入课程后左栏折叠为抽屉，顶栏出现打开导航入口（主区课时目录保留 1 个新建课时）
+    expect(find.byTooltip('打开导航'), findsOneWidget);
+    expect(find.text('新建课时'), findsOneWidget);
 
-    await tester.tap(find.byTooltip('打开资源树'));
+    await tester.tap(find.byTooltip('打开导航'));
     await tester.pumpAndSettle();
+    expect(find.text('新建课时'), findsNWidgets(2));
+    await tester.tap(find.text('第一课').last);
+    await tester.pumpAndSettle();
+
+    // 抽屉关闭，主区进入课时工作区且标题处能看到当前课程与课时
+    expect(find.text('新建课时'), findsNothing);
+    expect(find.text('学习场景 (1)'), findsOneWidget);
+    expect(
+      tester.widget<Text>(find.byKey(const ValueKey('main-breadcrumb'))).data,
+      '生产实习 / 第一课',
+    );
+  });
+
+  testWidgets('窄窗 600px：课程首页、课程详情、课时工作区与场景编辑器均无溢出', (tester) async {
+    final repository = FakeCourseRepository()..seed();
+    await pumpStudio(tester, repository, size: const Size(600, 900));
+
+    expect(find.text('课程工作室'), findsOneWidget);
+    await tester.tap(find.text('生产实习'));
+    await tester.pumpAndSettle();
+    expect(find.text('课时目录'), findsOneWidget);
+
     await tester.tap(find.text('第一课'));
     await tester.pumpAndSettle();
+    expect(find.text('学习场景 (1)'), findsOneWidget);
 
-    // 抽屉关闭，主区标题处能看到当前课程与课时
-    expect(find.text('新建课程'), findsNothing);
-    expect(find.byKey(const ValueKey('main-breadcrumb')), findsOneWidget);
-    expect(find.text('生产实习 / 第一课'), findsOneWidget);
+    await tester.tap(find.text('新建场景'));
+    await tester.pumpAndSettle();
+    expect(find.text('基本信息'), findsOneWidget);
+  });
+
+  testWidgets('场景编辑器校验：标题为空、分支半填、救援方案未填完整均就地报错', (tester) async {
+    final repository = FakeCourseRepository()..seed();
+    await pumpStudio(tester, repository);
+    await selectCourseAndLesson(tester);
+
+    await tester.tap(find.text('新建场景'));
+    await tester.pumpAndSettle();
+
+    // 标题为空
+    await tester.tap(find.text('保存场景'));
+    await tester.pumpAndSettle();
+    expect(find.text('场景标题不能为空'), findsOneWidget);
+
+    // 分支只填一半
+    await tester.enterText(find.byKey(const ValueKey('scene-title')), '测试场景');
+    await tester.ensureVisible(find.text('添加分支'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('添加分支'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextField, '分支标签'), '继续');
+    await tester.tap(find.text('保存场景'));
+    await tester.pumpAndSettle();
+    expect(find.text('分支选项的标签与跳转场景 ID 都要填写'), findsOneWidget);
+
+    // 启用救援方案但未填完整
+    await tester.enterText(
+      find.widgetWithText(TextField, '跳转场景 ID'),
+      'scene-1',
+    );
+    await tester.ensureVisible(find.text('启用救援方案'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('启用救援方案'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('保存场景'));
+    await tester.pumpAndSettle();
+    expect(find.text('启用救援方案时，卡住的情形与处置办法都要填写'), findsOneWidget);
+  });
+
+  testWidgets('登录页展示居中卡片与空字段校验', (tester) async {
+    final repository = FakeCourseRepository()..seed();
+    await pumpStudio(tester, repository);
+
+    await tester.tap(find.text('管理员登录'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('量潮课程云 Studio'), findsOneWidget);
+    expect(find.text('修改课程内容需要管理员账号；只读浏览不需要登录。'), findsOneWidget);
+    await tester.tap(find.text('登录'));
+    await tester.pumpAndSettle();
+    expect(find.text('请输入账号与密码'), findsOneWidget);
   });
 }

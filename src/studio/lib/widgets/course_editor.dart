@@ -1,21 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:quanttide_course/quanttide_course.dart' as qc;
 
-import 'confirm.dart';
+import '../theme/studio_theme.dart';
 
-/// 课程表单：新建 / 编辑课程。
+/// 课程表单：新建课程 / 编辑课程信息。
 class CourseEditor extends StatefulWidget {
   const CourseEditor({
     super.key,
     this.course,
+    this.courseIndex,
     required this.onSave,
-    this.onDelete,
     this.onCancel,
   });
 
   final qc.Course? course;
+  final int? courseIndex;
   final Future<void> Function(qc.Course) onSave;
-  final Future<void> Function()? onDelete;
   final VoidCallback? onCancel;
 
   @override
@@ -76,109 +76,96 @@ class _CourseEditorState extends State<CourseEditor> {
     }
   }
 
-  Future<void> _delete() async {
-    final onDelete = widget.onDelete;
-    if (onDelete == null) return;
-    if (!await confirmDelete(
-      context,
-      '课程',
-      impact: '将连同该课程下的全部课时、场景与验收标准一并删除。',
-    )) {
-      return;
-    }
-    setState(() => _saving = true);
-    try {
-      await onDelete();
-    } finally {
-      if (mounted) setState(() => _saving = false);
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
+    final eyebrow = _editing
+        ? 'COURSE / ${formatIndex(widget.courseIndex ?? 1)} · EDIT'
+        : 'WORKSPACE / NEW COURSE';
+
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            _editing ? '编辑课程' : '新建课程',
-            style: Theme.of(context).textTheme.headlineSmall,
-          ),
-          const SizedBox(height: 16),
-          TextField(
-            key: const ValueKey('course-title'),
-            controller: _title,
-            decoration: const InputDecoration(
-              labelText: '课程标题',
-              border: OutlineInputBorder(),
+      padding: const EdgeInsets.all(32),
+      child: Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 720),
+          child: Container(
+            padding: const EdgeInsets.all(28),
+            decoration: BoxDecoration(
+              color: StudioColors.surface,
+              border: Border.all(color: StudioColors.divider),
+              borderRadius: const BorderRadius.all(Radius.circular(4)),
             ),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            key: const ValueKey('course-name'),
-            controller: _name,
-            decoration: const InputDecoration(
-              labelText: '路由短名',
-              helperText: '站内地址 /courses/<name>，与显示名分开',
-              border: OutlineInputBorder(),
-            ),
-          ),
-          const SizedBox(height: 12),
-          DropdownButtonFormField<String>(
-            initialValue: _level,
-            decoration: const InputDecoration(
-              labelText: '所属段',
-              border: OutlineInputBorder(),
-            ),
-            items: [
-              for (final level in qc.levels)
-                DropdownMenuItem(value: level, child: Text(level)),
-            ],
-            onChanged: (value) =>
-                setState(() => _level = value ?? qc.levels.first),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            key: const ValueKey('course-description'),
-            controller: _description,
-            maxLines: 4,
-            decoration: const InputDecoration(
-              labelText: '课程介绍',
-              border: OutlineInputBorder(),
-            ),
-          ),
-          if (_error != null) ...[
-            const SizedBox(height: 8),
-            Text(
-              _error!,
-              style: TextStyle(color: Theme.of(context).colorScheme.error),
-            ),
-          ],
-          const SizedBox(height: 16),
-          Wrap(
-            spacing: 12,
-            runSpacing: 8,
-            children: [
-              FilledButton.icon(
-                onPressed: _saving ? null : _save,
-                icon: const Icon(Icons.save_outlined),
-                label: const Text('保存课程'),
-              ),
-              if (_editing)
-                OutlinedButton.icon(
-                  onPressed: _saving ? null : _delete,
-                  icon: const Icon(Icons.delete_outline),
-                  label: const Text('删除课程'),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                StudioEyebrow(eyebrow),
+                const SizedBox(height: 8),
+                Text(
+                  _editing ? '编辑课程信息' : '新建课程',
+                  style: const TextStyle(
+                    fontSize: 24,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -0.4,
+                    color: StudioColors.ink,
+                  ),
                 ),
-              if (!_editing && widget.onCancel != null)
-                TextButton(
-                  onPressed: _saving ? null : widget.onCancel,
-                  child: const Text('取消新建'),
+                const SizedBox(height: 24),
+                TextField(
+                  key: const ValueKey('course-title'),
+                  controller: _title,
+                  decoration: const InputDecoration(labelText: '课程标题'),
                 ),
-            ],
+                const SizedBox(height: 16),
+                TextField(
+                  key: const ValueKey('course-name'),
+                  controller: _name,
+                  decoration: const InputDecoration(
+                    labelText: '路由短名',
+                    helperText: '学员站地址 /courses/<name>，建议与标题分开',
+                  ),
+                ),
+                const SizedBox(height: 16),
+                DropdownButtonFormField<String>(
+                  initialValue: _level,
+                  decoration: const InputDecoration(labelText: '所属段'),
+                  items: [
+                    for (final level in qc.levels)
+                      DropdownMenuItem(value: level, child: Text(level)),
+                  ],
+                  onChanged: (value) =>
+                      setState(() => _level = value ?? qc.levels.first),
+                ),
+                const SizedBox(height: 16),
+                TextField(
+                  key: const ValueKey('course-description'),
+                  controller: _description,
+                  maxLines: 4,
+                  decoration: const InputDecoration(labelText: '课程介绍'),
+                ),
+                if (_error != null) ...[
+                  const SizedBox(height: 12),
+                  StudioErrorText(_error!),
+                ],
+                const SizedBox(height: 24),
+                Wrap(
+                  spacing: 12,
+                  runSpacing: 8,
+                  children: [
+                    FilledButton(
+                      onPressed: _saving ? null : _save,
+                      child: const Text('保存课程'),
+                    ),
+                    if (widget.onCancel != null)
+                      TextButton(
+                        onPressed: _saving ? null : widget.onCancel,
+                        child: Text(_editing ? '取消' : '取消新建'),
+                      ),
+                  ],
+                ),
+              ],
+            ),
           ),
-        ],
+        ),
       ),
     );
   }
