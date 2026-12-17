@@ -60,7 +60,7 @@ class AuthApi {
         )
         .timeout(const Duration(seconds: 15));
     if (resp.statusCode < 200 || resp.statusCode >= 300) {
-      throw AuthApiException(_errorMessage(resp));
+      throw AuthApiException(_errorMessage(resp), resp.statusCode);
     }
     final body =
         jsonDecode(utf8.decode(resp.bodyBytes)) as Map<String, dynamic>;
@@ -72,6 +72,10 @@ class AuthApi {
   }
 
   String _errorMessage(http.Response resp) {
+    // 网关 5xx 多半是共享 RDS Serverless 冷启动，按唤醒处理而不是登录失败。
+    if (resp.statusCode >= 502 && resp.statusCode <= 504) {
+      return '认证服务正在唤醒（首次访问约 1 分钟），请稍后重试';
+    }
     try {
       final body =
           jsonDecode(utf8.decode(resp.bodyBytes)) as Map<String, dynamic>;
@@ -85,9 +89,13 @@ class AuthApi {
 }
 
 class AuthApiException implements Exception {
-  const AuthApiException(this.message);
+  const AuthApiException(this.message, [this.statusCode = 0]);
 
   final String message;
+  final int statusCode;
+
+  /// 网关 502/503/504：认证服务冷启动唤醒中，可重试。
+  bool get waking => statusCode >= 502 && statusCode <= 504;
 
   @override
   String toString() => message;

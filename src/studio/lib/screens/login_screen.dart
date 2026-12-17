@@ -33,6 +33,10 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
+  /// 唤醒重试：网关 502/503/504 多半是认证服务冷启动，隔 3 秒再试，总计最多 3 次。
+  static const _maxAttempts = 3;
+  static const _retryDelay = Duration(seconds: 3);
+
   Future<void> _submit() async {
     final username = _username.text.trim();
     final password = _password.text;
@@ -45,7 +49,7 @@ class _LoginScreenState extends State<LoginScreen> {
       _error = null;
     });
     try {
-      await _api.login(username: username, password: password);
+      await _loginWithWakeRetry(username, password);
       if (mounted) Navigator.pop(context, true);
     } on AuthApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
@@ -53,6 +57,23 @@ class _LoginScreenState extends State<LoginScreen> {
       if (mounted) setState(() => _error = '登录失败，请检查网络后重试');
     } finally {
       if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _loginWithWakeRetry(String username, String password) async {
+    var attemptsLeft = _maxAttempts;
+    while (true) {
+      try {
+        await _api.login(username: username, password: password);
+        return;
+      } on AuthApiException catch (e) {
+        attemptsLeft--;
+        if (!e.waking || attemptsLeft == 0) rethrow;
+        if (mounted) {
+          setState(() => _error = '认证服务正在唤醒（首次访问约 1 分钟），正在重试…');
+        }
+        await Future<void>.delayed(_retryDelay);
+      }
     }
   }
 
