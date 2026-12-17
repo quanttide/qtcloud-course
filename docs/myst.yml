@@ -24,6 +24,9 @@ project:
       children:
         - file: user-guide/lite.md
         - file: user-guide/studio.md
+    - title: 开发指南
+      children:
+        - file: dev-guide/studio.md
 site:
   template: book-theme
   options:
