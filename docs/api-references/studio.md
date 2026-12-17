@@ -303,3 +303,76 @@ flutter run
 |--------|------------|------------|----------|
 | 课程服务基址 | `http://localhost:8080` | `https://api.quanttide.com/qtcloud-course` | `--dart-define=QTCLOUD_COURSE_API_BASE_URL=...` |
 | 认证服务基址 | `http://localhost:8080` | `https://api.quanttide.com/qtcloud-auth` | `--dart-define=QTCLOUD_AUTH_API_BASE_URL=...` |
+
+## 规格书
+
+Studio 的四类内容实体、接口契约、权限与页面状态。
+
+### 实体规格
+
+| 实体 | 归属 | 字段 | 必填 |
+|------|------|------|------|
+| 课程 Course | — | `id`、`title`、`name`（路由短名）、`level`（通识 / 学科 / 领域 / 职业）、`description` | `title`、`name` |
+| 课时 Lesson | `courseId` → Course | `id`、`courseId`、`title`、`content`（课件路径） | `title`、`content` |
+| 场景 Scene | `lessonId` → Lesson | `id`、`lessonId`、`title`、`slug`、`body`（Markdown）、`videoUrl`、`verifyTip`、`sortOrder`、`steps[{order, content}]`、`choices[{label, targetSceneId}]`、`fallback{title, description}`、`criteria[]` | `title` |
+| 验收标准 Criterion | `lessonId` → Lesson，可再挂 `sceneId` → Scene | `id`、`lessonId`、`sceneId`、`title`、`description` | `title`、`description` |
+
+约束：`slug` 留空由服务端按标题生成；分支 `label` 与 `targetSceneId` 成对填写；`fallback` 启用时 `title` 与 `description` 都必填；内容为空的步骤提交时忽略。
+
+### ASCII 结构图（实体与页面）
+
+```text
++--------------------------------------------------------------------------+
+| 课程 Course {id, title, name, level, description}                        |
++------------------------------------+-------------------------------------+
+                                     | 1 : n
++------------------------------------v-------------------------------------+
+| 课时 Lesson {id, courseId, title, content}                               |
++------------------+---------------------------------+---------------------+
+                   | 1 : n                           | 1 : n
++------------------v----------------+   +------------v---------------------+
+| 场景 Scene {title, slug, body,    |   | 验收标准 Criterion {id, lessonId,|
+|  videoUrl, verifyTip, sortOrder,  |   |  sceneId, title, description}    |
+|  steps, choices, fallback}        |   |  sceneId 为空 = 课时级           |
++-----------------------------------+   +----------------------------------+
+
+页面 → 实体：
+主界面（资源树）→ 课程列表 + 当前课程的课时列表
+课程表单         → Course
+课时工作区       → Lesson + Scene 列表 + Criterion 列表
+场景对话框       → Scene（含 steps / choices / fallback / criteria 引用）
+验收标准对话框   → Criterion（新建时可选归属：课时级 / 某场景）
+登录页           → qtcloud-auth `/oauth/token`
+```
+
+### 接口契约
+
+| 操作 | 方法与路径 | 鉴权 |
+|------|------------|------|
+| 列课程 | `GET /courses` | 否 |
+| 建课程 | `POST /courses` | 是 |
+| 改课程 | `PUT /courses/{id}` | 是 |
+| 删课程 | `DELETE /courses/{id}` | 是 |
+| 列课时 | `GET /courses/{courseId}/lessons` | 否 |
+| 建课时 | `POST /courses/{courseId}/lessons` | 是 |
+| 改课时 | `PUT /lessons/{id}` | 是 |
+| 删课时 | `DELETE /lessons/{id}` | 是 |
+| 列场景 | `GET /lessons/{lessonId}/scenes` | 否 |
+| 建场景 | `POST /lessons/{lessonId}/scenes` | 是 |
+| 改场景 | `PUT /scenes/{id}` | 是 |
+| 删场景 | `DELETE /scenes/{id}` | 是 |
+| 列验收标准 | `GET /lessons/{lessonId}/criteria`（含场景级） | 否 |
+| 建验收标准 | `POST /lessons/{lessonId}/criteria` 或 `POST /scenes/{sceneId}/criteria` | 是 |
+| 改验收标准 | `PUT /criteria/{id}` | 是 |
+| 删验收标准 | `DELETE /criteria/{id}` | 是 |
+
+写请求单次超时 15 秒，带 `Authorization: Bearer <token>`；无本地令牌时不发请求，直接提示 `需要管理员登录后才能修改课程内容`。
+
+### 权限与状态规格
+
+| 状态 | 可浏览 | 可写 |
+|------|--------|------|
+| 未登录 | 是 | 否 |
+| 管理员已登录 | 是 | 是 |
+
+令牌存本地，退出即清除；页面主区三态：空白待选（`从左侧选择课程，或新建一门课程`）、课程表单、课时工作区。
