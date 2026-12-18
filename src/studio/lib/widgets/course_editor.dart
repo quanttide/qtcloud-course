@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:quanttide_course/quanttide_course.dart' as qc;
 
+import '../models/studio_models.dart';
 import '../theme/studio_theme.dart';
+import 'card_list_editor.dart';
 
-/// 课程表单：新建课程 / 编辑课程信息。
+/// 课程表单：新建课程 / 编辑课程信息（含课程需求与课程意图卡片）。
 class CourseEditor extends StatefulWidget {
   const CourseEditor({
     super.key,
@@ -13,9 +15,9 @@ class CourseEditor extends StatefulWidget {
     this.onCancel,
   });
 
-  final qc.Course? course;
+  final StudioCourse? course;
   final int? courseIndex;
-  final Future<void> Function(qc.Course) onSave;
+  final Future<void> Function(StudioCourse) onSave;
   final VoidCallback? onCancel;
 
   @override
@@ -27,6 +29,8 @@ class _CourseEditorState extends State<CourseEditor> {
   late final TextEditingController _name;
   late final TextEditingController _description;
   late String _level;
+  final List<CardDraft> _requirement = [];
+  final List<CardDraft> _intent = [];
   bool _saving = false;
   String? _error;
 
@@ -40,6 +44,12 @@ class _CourseEditorState extends State<CourseEditor> {
     _name = TextEditingController(text: course?.name ?? '');
     _description = TextEditingController(text: course?.description ?? '');
     _level = course?.level ?? qc.levels.first;
+    for (final card in course?.requirement ?? const <TeachingCard>[]) {
+      _requirement.add(CardDraft(title: card.title, content: card.content));
+    }
+    for (final card in course?.intent ?? const <TeachingCard>[]) {
+      _intent.add(CardDraft(title: card.title, content: card.content));
+    }
   }
 
   @override
@@ -47,8 +57,29 @@ class _CourseEditorState extends State<CourseEditor> {
     _title.dispose();
     _name.dispose();
     _description.dispose();
+    for (final draft in _requirement) {
+      draft.dispose();
+    }
+    for (final draft in _intent) {
+      draft.dispose();
+    }
     super.dispose();
   }
+
+  void _addDraft(List<CardDraft> drafts) {
+    setState(() => drafts.add(CardDraft()));
+  }
+
+  void _removeDraft(List<CardDraft> drafts, int index) {
+    setState(() {
+      drafts.removeAt(index).dispose();
+    });
+  }
+
+  List<TeachingCard> _collect(List<CardDraft> drafts) => drafts
+      .map((draft) => draft.toCard())
+      .where((card) => !card.isEmpty)
+      .toList();
 
   Future<void> _save() async {
     final title = _title.text.trim();
@@ -63,12 +94,14 @@ class _CourseEditorState extends State<CourseEditor> {
     });
     try {
       await widget.onSave(
-        qc.Course(
+        StudioCourse(
           id: widget.course?.id ?? '',
           title: title,
           name: name,
           level: _level,
           description: _description.text.trim(),
+          requirement: _collect(_requirement),
+          intent: _collect(_intent),
         ),
       );
     } finally {
@@ -141,6 +174,50 @@ class _CourseEditorState extends State<CourseEditor> {
                   controller: _description,
                   maxLines: 4,
                   decoration: const InputDecoration(labelText: '课程介绍'),
+                ),
+                const SizedBox(height: 24),
+                const Text(
+                  '课程需求',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                    color: StudioColors.ink,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                const Text(
+                  '课程要解决的真实问题，按卡片组织。',
+                  style: TextStyle(fontSize: 13, color: StudioColors.muted),
+                ),
+                const SizedBox(height: 12),
+                CardListEditor(
+                  prefix: 'requirement',
+                  drafts: _requirement,
+                  emptyHint: '还没有需求卡片',
+                  onAdd: () => _addDraft(_requirement),
+                  onRemove: (index) => _removeDraft(_requirement, index),
+                ),
+                const SizedBox(height: 20),
+                const Text(
+                  '课程意图',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                    color: StudioColors.ink,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                const Text(
+                  '课程希望带来的转变，作为计划组装的判断依据。',
+                  style: TextStyle(fontSize: 13, color: StudioColors.muted),
+                ),
+                const SizedBox(height: 12),
+                CardListEditor(
+                  prefix: 'intent',
+                  drafts: _intent,
+                  emptyHint: '还没有意图卡片',
+                  onAdd: () => _addDraft(_intent),
+                  onRemove: (index) => _removeDraft(_intent, index),
                 ),
                 if (_error != null) ...[
                   const SizedBox(height: 12),

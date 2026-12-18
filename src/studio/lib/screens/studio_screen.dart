@@ -1,16 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:quanttide_course/quanttide_course.dart' as qc;
 
+import '../models/studio_models.dart';
 import '../services/auth_api.dart';
 import '../services/course_api.dart';
 import '../theme/studio_theme.dart';
+import '../widgets/blueprint_dialog.dart';
 import '../widgets/confirm.dart';
 import '../widgets/course_detail.dart';
 import '../widgets/course_editor.dart';
 import '../widgets/course_home.dart';
 import '../widgets/criterion_dialog.dart';
+import '../widgets/example_dialog.dart';
 import '../widgets/lesson_workspace.dart';
+import '../widgets/prompt_preview_dialog.dart';
 import '../widgets/scene_editor.dart';
+import '../widgets/scene_view.dart';
 import 'login_screen.dart';
 
 /// 课程云 Studio 主界面：课程首页 + 课程内工作区（课程详情 / 课时工作区 / 场景编辑器）。
@@ -35,10 +40,13 @@ class _StudioScreenState extends State<StudioScreen> {
   final _searchController = TextEditingController();
   final _sceneEditorKey = GlobalKey<SceneEditorState>();
 
-  List<qc.Course> _courses = [];
-  final Map<String, List<qc.Lesson>> _lessonsByCourse = {};
+  List<StudioCourse> _courses = [];
+  final Map<String, List<StudioLesson>> _lessonsByCourse = {};
   List<qc.Scene> _scenes = [];
   List<qc.Criterion> _criteria = [];
+  CourseBlueprint? _blueprint;
+  List<CourseExample> _examples = [];
+  List<Plan> _plans = [];
 
   String? _selectedCourseId;
   String? _selectedLessonId;
@@ -47,7 +55,8 @@ class _StudioScreenState extends State<StudioScreen> {
   bool _loadingCourses = true;
   bool _loggedIn = false;
 
-  // 场景编辑工作区：同一时间只编辑一个场景。
+  // 场景浏览 / 编辑工作区：同一时间只展示或编辑一个场景。
+  qc.Scene? _viewingScene;
   qc.Scene? _editingScene;
   bool _creatingScene = false;
   bool _sceneDirty = false;
@@ -89,7 +98,7 @@ class _StudioScreenState extends State<StudioScreen> {
     ).showSnackBar(SnackBar(content: Text(message)));
   }
 
-  qc.Course? get _selectedCourse {
+  StudioCourse? get _selectedCourse {
     for (final course in _courses) {
       if (course.id == _selectedCourseId) return course;
     }
@@ -101,10 +110,10 @@ class _StudioScreenState extends State<StudioScreen> {
     return index >= 0 ? index + 1 : 1;
   }
 
-  List<qc.Lesson> get _lessons =>
-      _lessonsByCourse[_selectedCourseId] ?? const <qc.Lesson>[];
+  List<StudioLesson> get _lessons =>
+      _lessonsByCourse[_selectedCourseId] ?? const <StudioLesson>[];
 
-  qc.Lesson? get _selectedLesson {
+  StudioLesson? get _selectedLesson {
     for (final lesson in _lessons) {
       if (lesson.id == _selectedLessonId) return lesson;
     }
@@ -116,9 +125,45 @@ class _StudioScreenState extends State<StudioScreen> {
     return index >= 0 ? index + 1 : 1;
   }
 
+  qc.Scene? get _currentViewingScene {
+    final viewing = _viewingScene;
+    if (viewing == null) return null;
+    for (final scene in _scenes) {
+      if (scene.id == viewing.id) return scene;
+    }
+    return viewing;
+  }
+
+  int _sceneIndexOf(qc.Scene scene) {
+    final index = _scenes.indexWhere((item) => item.id == scene.id);
+    return index >= 0 ? index + 1 : 1;
+  }
+
   Map<String, int> get _lessonCounts => {
     for (final entry in _lessonsByCourse.entries) entry.key: entry.value.length,
   };
+
+  void _resetScheme() {
+    _blueprint = null;
+    _examples = [];
+    _plans = [];
+  }
+
+  Future<void> _loadScheme(String courseId) async {
+    try {
+      final blueprint = await widget.repository.getCourseBlueprint(courseId);
+      final examples = await widget.repository.listExamples(courseId);
+      final plans = await widget.repository.listPlans(courseId);
+      if (!mounted || _selectedCourseId != courseId) return;
+      setState(() {
+        _blueprint = blueprint;
+        _examples = examples;
+        _plans = plans;
+      });
+    } catch (error) {
+      if (mounted && _selectedCourseId == courseId) _snack(error);
+    }
+  }
 
   Future<void> _loadCourses({
     String? preferCourseId,
@@ -126,7 +171,7 @@ class _StudioScreenState extends State<StudioScreen> {
   }) async {
     try {
       final courses = await widget.repository.listCourses();
-      List<qc.Lesson> allLessons = const [];
+      List<StudioLesson> allLessons = const [];
       try {
         allLessons = await widget.repository.listAllLessons();
       } catch (_) {
@@ -134,8 +179,8 @@ class _StudioScreenState extends State<StudioScreen> {
       }
       if (!mounted) return;
 
-      final grouped = <String, List<qc.Lesson>>{
-        for (final course in courses) course.id: <qc.Lesson>[],
+      final grouped = <String, List<StudioLesson>>{
+        for (final course in courses) course.id: <StudioLesson>[],
       };
       if (allLessons.isNotEmpty || courses.isEmpty) {
         for (final lesson in allLessons) {
@@ -162,7 +207,7 @@ class _StudioScreenState extends State<StudioScreen> {
 
       String? selectedLesson;
       if (preserveSelection && selectedCourse != null) {
-        final courseLessons = grouped[selectedCourse] ?? const <qc.Lesson>[];
+        final courseLessons = grouped[selectedCourse] ?? const <StudioLesson>[];
         if (_selectedLessonId != null &&
             courseLessons.any((lesson) => lesson.id == _selectedLessonId)) {
           selectedLesson = _selectedLessonId;
@@ -185,21 +230,29 @@ class _StudioScreenState extends State<StudioScreen> {
           _selectedLessonId = null;
           _scenes = [];
           _criteria = [];
+          _viewingScene = null;
+          _resetScheme();
         } else if (preserveSelection) {
           _selectedLessonId = selectedLesson;
           if (selectedLesson == null) {
             _scenes = [];
             _criteria = [];
+            _viewingScene = null;
           }
         } else {
           _selectedLessonId = null;
           _scenes = [];
           _criteria = [];
+          _viewingScene = null;
+          _resetScheme();
         }
       });
 
       if (preserveSelection && selectedLesson != null) {
         await _refreshLessonDetails();
+      }
+      if (selectedCourse != null) {
+        await _loadScheme(selectedCourse);
       }
     } catch (error) {
       if (!mounted) return;
@@ -219,6 +272,7 @@ class _StudioScreenState extends State<StudioScreen> {
           _selectedLessonId = null;
           _scenes = [];
           _criteria = [];
+          _viewingScene = null;
         }
       });
     } catch (error) {
@@ -236,6 +290,15 @@ class _StudioScreenState extends State<StudioScreen> {
       setState(() {
         _scenes = scenes;
         _criteria = criteria;
+        final viewing = _viewingScene;
+        if (viewing != null) {
+          for (final scene in scenes) {
+            if (scene.id == viewing.id) {
+              _viewingScene = scene;
+              break;
+            }
+          }
+        }
       });
     } catch (error) {
       if (mounted) _snack(error);
@@ -279,12 +342,28 @@ class _StudioScreenState extends State<StudioScreen> {
     return false;
   }
 
+  Future<void> _openSceneView(qc.Scene scene) async {
+    if (!await _leaveSceneEditorIfDirty()) return;
+    if (!mounted) return;
+    setState(() {
+      _viewingScene = scene;
+      _creatingScene = false;
+      _editingScene = null;
+      _sceneDirty = false;
+    });
+  }
+
+  void _backToLessonWorkspace() {
+    setState(() => _viewingScene = null);
+  }
+
   Future<void> _openSceneEditor({qc.Scene? scene}) async {
     if (!await _leaveSceneEditorIfDirty()) return;
     if (!mounted) return;
     setState(() {
       _creatingScene = scene == null;
       _editingScene = scene;
+      if (scene == null) _viewingScene = null;
       _sceneDirty = false;
     });
   }
@@ -303,15 +382,16 @@ class _StudioScreenState extends State<StudioScreen> {
     _closeSceneEditor();
   }
 
-  /// 保存场景：失败保留输入并留在工作区（返回 false）；成功关闭工作区并刷新列表。
+  /// 保存场景：失败保留输入并留在工作区（返回 false）；成功关闭工作区并进入场景展示页。
   Future<bool> _persistScene(qc.Scene draft) async {
+    late qc.Scene saved;
     try {
       if (draft.id.isEmpty) {
-        await widget.repository.createScene(draft);
+        saved = await widget.repository.createScene(draft);
         if (!mounted) return true;
         _showInfo('已创建场景');
       } else {
-        await widget.repository.updateScene(draft);
+        saved = await widget.repository.updateScene(draft);
         if (!mounted) return true;
         _showInfo('场景已保存');
       }
@@ -320,7 +400,12 @@ class _StudioScreenState extends State<StudioScreen> {
       return false;
     }
     if (!mounted) return true;
-    _closeSceneEditor();
+    setState(() {
+      _creatingScene = false;
+      _editingScene = null;
+      _sceneDirty = false;
+      _viewingScene = saved;
+    });
     await _refreshLessonDetails();
     return true;
   }
@@ -328,7 +413,7 @@ class _StudioScreenState extends State<StudioScreen> {
   // ── 选择与切换 ──────────────────────────────────────────────────
 
   Future<void> _selectCourse(
-    qc.Course course, {
+    StudioCourse course, {
     bool closeDrawer = false,
   }) async {
     if (!await _leaveSceneEditorIfDirty()) return;
@@ -341,13 +426,16 @@ class _StudioScreenState extends State<StudioScreen> {
       _selectedLessonId = null;
       _scenes = [];
       _criteria = [];
+      _viewingScene = null;
+      _resetScheme();
     });
     if (closeDrawer) _closeDrawer();
     await _loadLessons(course.id);
+    await _loadScheme(course.id);
   }
 
   Future<void> _selectLesson(
-    qc.Lesson lesson, {
+    StudioLesson lesson, {
     bool closeDrawer = false,
   }) async {
     final lessonId = lesson.id;
@@ -363,6 +451,7 @@ class _StudioScreenState extends State<StudioScreen> {
       _selectedLessonId = lessonId;
       _scenes = [];
       _criteria = [];
+      _viewingScene = null;
     });
     if (closeDrawer) _closeDrawer();
     await _refreshLessonDetails();
@@ -375,6 +464,7 @@ class _StudioScreenState extends State<StudioScreen> {
     setState(() {
       _editingCourse = false;
       _selectedLessonId = null;
+      _viewingScene = null;
     });
     if (closeDrawer) _closeDrawer();
   }
@@ -390,6 +480,8 @@ class _StudioScreenState extends State<StudioScreen> {
       _selectedLessonId = null;
       _scenes = [];
       _criteria = [];
+      _viewingScene = null;
+      _resetScheme();
     });
     if (closeDrawer) _closeDrawer();
   }
@@ -411,6 +503,8 @@ class _StudioScreenState extends State<StudioScreen> {
       _selectedLessonId = null;
       _scenes = [];
       _criteria = [];
+      _viewingScene = null;
+      _resetScheme();
     });
     _closeDrawer();
   }
@@ -419,7 +513,7 @@ class _StudioScreenState extends State<StudioScreen> {
     setState(() => _creatingCourse = false);
   }
 
-  Future<void> _saveCourse(qc.Course draft) async {
+  Future<void> _saveCourse(StudioCourse draft) async {
     try {
       if (draft.id.isEmpty) {
         final created = await widget.repository.createCourse(draft);
@@ -457,6 +551,8 @@ class _StudioScreenState extends State<StudioScreen> {
         _selectedLessonId = null;
         _scenes = [];
         _criteria = [];
+        _viewingScene = null;
+        _resetScheme();
       });
       _showInfo('课程已删除');
       await _loadCourses();
@@ -468,7 +564,7 @@ class _StudioScreenState extends State<StudioScreen> {
   Future<void> _addLesson() async {
     final courseId = _selectedCourseId;
     if (courseId == null) return;
-    final draft = await showDialog<qc.Lesson>(
+    final draft = await showDialog<StudioLesson>(
       context: context,
       builder: (_) => _LessonDialog(courseId: courseId),
     );
@@ -484,15 +580,17 @@ class _StudioScreenState extends State<StudioScreen> {
     }
   }
 
-  Future<void> _saveLesson(qc.Lesson draft) async {
+  Future<bool> _saveLesson(StudioLesson draft) async {
     try {
       final saved = await widget.repository.updateLesson(draft);
       final lessons = await widget.repository.listLessons(saved.courseId);
-      if (!mounted) return;
+      if (!mounted) return true;
       setState(() => _lessonsByCourse[saved.courseId] = lessons);
       _showInfo('课时已保存');
+      return true;
     } catch (error) {
       if (mounted) _snack(error);
+      return false;
     }
   }
 
@@ -510,6 +608,7 @@ class _StudioScreenState extends State<StudioScreen> {
         _selectedLessonId = null;
         _scenes = [];
         _criteria = [];
+        _viewingScene = null;
       });
       _showInfo('课时已删除');
       if (_selectedCourseId != null) await _loadLessons(_selectedCourseId!);
@@ -527,6 +626,9 @@ class _StudioScreenState extends State<StudioScreen> {
       if (!mounted) return;
       _showInfo('场景已删除');
       if (_editingScene?.id == scene.id) _closeSceneEditor();
+      if (_viewingScene?.id == scene.id) {
+        setState(() => _viewingScene = null);
+      }
       await _refreshLessonDetails();
     } catch (error) {
       if (mounted) _snack(error);
@@ -608,6 +710,107 @@ class _StudioScreenState extends State<StudioScreen> {
       if (!mounted) return;
       _showInfo('验收标准已删除');
       await _refreshLessonDetails();
+    } catch (error) {
+      if (mounted) _snack(error);
+    }
+  }
+
+  // ── 教学方案（Provider v0.2.3） ──────────────────────────────
+
+  Future<void> _editBlueprint() async {
+    final courseId = _selectedCourseId;
+    if (courseId == null) return;
+    final draft = await showBlueprintDialog(
+      context,
+      lessons: _lessons,
+      blueprint: _blueprint,
+    );
+    if (draft == null) return;
+    try {
+      final saved = await widget.repository.saveCourseBlueprint(
+        courseId,
+        draft,
+      );
+      if (!mounted) return;
+      setState(() => _blueprint = saved);
+      _showInfo('课程蓝图已保存');
+    } catch (error) {
+      if (mounted) _snack(error);
+    }
+  }
+
+  Future<void> _addExample() async {
+    final courseId = _selectedCourseId;
+    if (courseId == null) return;
+    final draft = await showExampleDialog(context, lessons: _lessons);
+    if (draft == null) return;
+    await _persistExample(courseId, draft.version, draft);
+  }
+
+  Future<void> _editExample(CourseExample example) async {
+    final courseId = _selectedCourseId;
+    if (courseId == null) return;
+    final draft = await showExampleDialog(
+      context,
+      lessons: _lessons,
+      example: example,
+    );
+    if (draft == null) return;
+    await _persistExample(courseId, example.version, draft);
+  }
+
+  Future<void> _persistExample(
+    String courseId,
+    String version,
+    CourseExample example,
+  ) async {
+    try {
+      await widget.repository.saveExample(courseId, version, example);
+      if (!mounted) return;
+      _showInfo('例子版本已保存');
+      final examples = await widget.repository.listExamples(courseId);
+      if (!mounted) return;
+      setState(() => _examples = examples);
+    } catch (error) {
+      if (mounted) _snack(error);
+    }
+  }
+
+  Future<void> _createPlan(String example, String scope) async {
+    final courseId = _selectedCourseId;
+    if (courseId == null) return;
+    try {
+      final plan = await widget.repository.createPlan(
+        courseId,
+        example: example,
+        scope: scope,
+      );
+      if (!mounted) return;
+      _showInfo('计划已生成');
+      final plans = await widget.repository.listPlans(courseId);
+      if (!mounted) return;
+      setState(() {
+        _plans = plans.any((item) => item.id == plan.id)
+            ? plans
+            : [...plans, plan];
+      });
+    } catch (error) {
+      if (mounted) _snack(error);
+    }
+  }
+
+  Future<void> _previewPrompt(String exampleVersion) async {
+    final courseId = _selectedCourseId;
+    final lessonId = _selectedLessonId;
+    if (courseId == null || lessonId == null) return;
+    try {
+      final preview = await widget.repository.getPromptPreview(
+        courseId,
+        exampleVersion,
+        lessonId,
+      );
+      if (!mounted) return;
+      await showPromptPreviewDialog(context, preview);
     } catch (error) {
       if (mounted) _snack(error);
     }
@@ -968,6 +1171,19 @@ class _StudioScreenState extends State<StudioScreen> {
       );
     }
     if (lesson != null) {
+      final viewing = _currentViewingScene;
+      if (viewing != null) {
+        return SceneView(
+          key: ValueKey('scene-view-${viewing.id}'),
+          scene: viewing,
+          sceneIndex: _sceneIndexOf(viewing),
+          scenes: _scenes,
+          criteria: _criteria,
+          onEdit: () => _openSceneEditor(scene: viewing),
+          onDelete: () => _deleteScene(viewing),
+          onBack: _backToLessonWorkspace,
+        );
+      }
       return LessonWorkspace(
         key: ValueKey('lesson-${lesson.id}'),
         lesson: lesson,
@@ -977,12 +1193,14 @@ class _StudioScreenState extends State<StudioScreen> {
         onSaveLesson: _saveLesson,
         onDeleteLesson: _deleteLesson,
         onAddScene: () => _openSceneEditor(),
-        onEditScene: (scene) => _openSceneEditor(scene: scene),
+        onViewScene: _openSceneView,
         onDeleteScene: _deleteScene,
         onAddCriterion: _addCriterion,
         onEditCriterion: _editCriterion,
         onMoveCriterion: _moveCriterion,
         onDeleteCriterion: _deleteCriterion,
+        examples: _examples,
+        onPreviewPrompt: _previewPrompt,
       );
     }
     final course = _selectedCourse;
@@ -1005,6 +1223,13 @@ class _StudioScreenState extends State<StudioScreen> {
         onDeleteCourse: _deleteCourse,
         onAddLesson: _addLesson,
         onSelectLesson: (item) => _selectLesson(item),
+        blueprint: _blueprint,
+        examples: _examples,
+        plans: _plans,
+        onEditBlueprint: _editBlueprint,
+        onAddExample: _addExample,
+        onEditExample: _editExample,
+        onCreatePlan: _createPlan,
       );
     }
     return const SizedBox.shrink();
@@ -1041,7 +1266,7 @@ class _LessonDialogState extends State<_LessonDialog> {
     }
     Navigator.pop(
       context,
-      qc.Lesson(title: title, courseId: widget.courseId, content: content),
+      StudioLesson(title: title, courseId: widget.courseId, content: content),
     );
   }
 

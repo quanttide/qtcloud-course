@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:quanttide_course/quanttide_course.dart' as qc;
+import '../models/studio_models.dart';
 
 import '../theme/studio_theme.dart';
 
@@ -15,11 +15,11 @@ class CourseHome extends StatefulWidget {
     required this.onCreateCourse,
   });
 
-  final List<qc.Course> courses;
+  final List<StudioCourse> courses;
   final Map<String, int> lessonCounts;
   final bool loading;
   final TextEditingController searchController;
-  final ValueChanged<qc.Course> onSelectCourse;
+  final ValueChanged<StudioCourse> onSelectCourse;
   final VoidCallback onCreateCourse;
 
   @override
@@ -55,7 +55,7 @@ class _CourseHomeState extends State<CourseHome> {
   @override
   Widget build(BuildContext context) {
     final query = widget.searchController.text.trim().toLowerCase();
-    final indexedCourses = <(int, qc.Course)>[];
+    final indexedCourses = <(int, StudioCourse)>[];
     for (var i = 0; i < widget.courses.length; i++) {
       final course = widget.courses[i];
       if (query.isEmpty ||
@@ -191,7 +191,7 @@ class _CourseHomeState extends State<CourseHome> {
     );
   }
 
-  Widget _buildCourseList(List<(int, qc.Course)> indexedCourses) {
+  Widget _buildCourseList(List<(int, StudioCourse)> indexedCourses) {
     if (widget.loading) {
       return const Padding(
         padding: EdgeInsets.symmetric(vertical: 64),
@@ -256,7 +256,7 @@ class _CourseListRow extends StatefulWidget {
   });
 
   final int index;
-  final qc.Course course;
+  final StudioCourse course;
   final int lessonCount;
   final VoidCallback onTap;
 

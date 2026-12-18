@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:quanttide_course/quanttide_course.dart' as qc;
-
+import '../models/studio_models.dart';
 import '../theme/studio_theme.dart';
+import 'course_scheme_panel.dart';
 
 /// 课程详情：先呈现课程标题区与基本信息，再呈现课时目录，而非直接展示输入框。
 class CourseDetail extends StatelessWidget {
@@ -14,15 +14,29 @@ class CourseDetail extends StatelessWidget {
     required this.onDeleteCourse,
     required this.onAddLesson,
     required this.onSelectLesson,
+    required this.blueprint,
+    required this.examples,
+    required this.plans,
+    required this.onEditBlueprint,
+    required this.onAddExample,
+    required this.onEditExample,
+    required this.onCreatePlan,
   });
 
-  final qc.Course course;
+  final StudioCourse course;
   final int courseIndex;
-  final List<qc.Lesson> lessons;
+  final List<StudioLesson> lessons;
   final VoidCallback onEditCourse;
   final VoidCallback onDeleteCourse;
   final VoidCallback onAddLesson;
-  final ValueChanged<qc.Lesson> onSelectLesson;
+  final ValueChanged<StudioLesson> onSelectLesson;
+  final CourseBlueprint? blueprint;
+  final List<CourseExample> examples;
+  final List<Plan> plans;
+  final VoidCallback onEditBlueprint;
+  final VoidCallback onAddExample;
+  final ValueChanged<CourseExample> onEditExample;
+  final Future<void> Function(String example, String scope) onCreatePlan;
 
   @override
   Widget build(BuildContext context) {
@@ -169,6 +183,18 @@ class CourseDetail extends StatelessWidget {
                   ],
                 ),
               ),
+              const SizedBox(height: 24),
+              CourseSchemePanel(
+                course: course,
+                lessons: lessons,
+                blueprint: blueprint,
+                examples: examples,
+                plans: plans,
+                onEditBlueprint: onEditBlueprint,
+                onAddExample: onAddExample,
+                onEditExample: onEditExample,
+                onCreatePlan: onCreatePlan,
+              ),
             ],
           ),
         ),
@@ -214,7 +240,7 @@ class _LessonCatalogRow extends StatefulWidget {
   });
 
   final int index;
-  final qc.Lesson lesson;
+  final StudioLesson lesson;
   final VoidCallback onTap;
 
   @override

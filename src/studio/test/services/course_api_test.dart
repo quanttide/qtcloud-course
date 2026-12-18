@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:quanttide_course/quanttide_course.dart' as qc;
+import 'package:qtcloud_course_studio/models/studio_models.dart';
 import 'package:qtcloud_course_studio/services/course_api.dart';
 
 void main() {
@@ -90,7 +91,7 @@ void main() {
     );
 
     final created = await api.createCourse(
-      qc.Course(
+      StudioCourse(
         id: '',
         title: '生产实习',
         name: 'prod',
@@ -166,7 +167,7 @@ void main() {
     );
 
     await api.updateLesson(
-      const qc.Lesson(
+      const StudioLesson(
         id: 'a/b',
         title: '课时',
         courseId: 'cour-1',
@@ -214,5 +215,279 @@ void main() {
         ),
       ),
     );
+  });
+
+  test('课程教学层字段解析并在更新时原样带回', () async {
+    late http.Request seen;
+    final client = MockClient((request) async {
+      if (request.method == 'PUT') {
+        seen = request;
+        return http.Response(
+          request.body,
+          200,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        );
+      }
+      return http.Response(
+        jsonEncode([
+          {
+            'id': 'cour-1',
+            'title': '生产实习',
+            'name': 'prod',
+            'level': '职业',
+            'description': '真实课题',
+            'requirement': {
+              'cards': [
+                {'title': '现场问题', 'content': '业务方说不清需求'},
+              ],
+            },
+            'intent': {
+              'cards': [
+                {'content': '从模糊中寻找方向'},
+              ],
+            },
+          },
+        ]),
+        200,
+        headers: {'content-type': 'application/json; charset=utf-8'},
+      );
+    });
+    final api = CourseApi(
+      client: client,
+      baseUrl: 'http://api.test',
+      tokenProvider: () async => 'admin-token',
+    );
+
+    final courses = await api.listCourses();
+    final course = courses.single;
+    expect(course.requirement.single.title, '现场问题');
+    expect(course.intent.single.content, '从模糊中寻找方向');
+
+    await api.updateCourse(course);
+    final body = jsonDecode(seen.body) as Map<String, dynamic>;
+    expect(body['requirement']['cards'][0]['title'], '现场问题');
+    expect(body['intent']['cards'][0]['content'], '从模糊中寻找方向');
+  });
+
+  test('课时教学层字段解析并在更新时原样带回', () async {
+    late http.Request seen;
+    final client = MockClient((request) async {
+      if (request.method == 'PUT') {
+        seen = request;
+        return http.Response(
+          request.body,
+          200,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        );
+      }
+      return http.Response(
+        jsonEncode([
+          {
+            'id': 'less-2',
+            'courseId': 'cour-1',
+            'title': '复用',
+            'content': 'vibe-coding/lesson2/index.html',
+            'requirement': {'content': '换个壳再做一遍'},
+            'intent': {'content': '体会软件核心被复用'},
+            'blueprint': {
+              'scenes': ['打开 WorkBuddy'],
+              'criteria': ['新版第一屏一致'],
+              'constraints': ['不引入新依赖'],
+            },
+          },
+        ]),
+        200,
+        headers: {'content-type': 'application/json; charset=utf-8'},
+      );
+    });
+    final api = CourseApi(
+      client: client,
+      baseUrl: 'http://api.test',
+      tokenProvider: () async => 'admin-token',
+    );
+
+    final lessons = await api.listLessons('cour-1');
+    final lesson = lessons.single;
+    expect(lesson.requirement?.content, '换个壳再做一遍');
+    expect(lesson.intent?.content, '体会软件核心被复用');
+    expect(lesson.blueprint?.constraints.single, '不引入新依赖');
+
+    await api.updateLesson(lesson);
+    final body = jsonDecode(seen.body) as Map<String, dynamic>;
+    expect(body['blueprint']['scenes'], ['打开 WorkBuddy']);
+    expect(body['intent']['content'], '体会软件核心被复用');
+  });
+
+  test('课程蓝图：404 视为未设置，保存走 PUT /courses/{id}/blueprint', () async {
+    final paths = <String>[];
+    final client = MockClient((request) async {
+      paths.add('${request.method} ${request.url.path}');
+      if (request.method == 'GET') {
+        return http.Response(jsonEncode({'error': 'blueprint not found'}), 404);
+      }
+      final body = jsonDecode(request.body) as Map<String, dynamic>;
+      return http.Response(
+        jsonEncode({'id': 'cour-1', 'chapters': body['chapters']}),
+        201,
+        headers: {'content-type': 'application/json; charset=utf-8'},
+      );
+    });
+    final api = CourseApi(
+      client: client,
+      baseUrl: 'http://api.test',
+      tokenProvider: () async => 'admin-token',
+    );
+
+    expect(await api.getCourseBlueprint('cour-1'), isNull);
+    final saved = await api.saveCourseBlueprint(
+      'cour-1',
+      const CourseBlueprint(
+        chapters: [
+          BlueprintChapter(name: '第一章', lessons: ['less-1']),
+        ],
+      ),
+    );
+    expect(saved.chapters.single.lessons, ['less-1']);
+    expect(paths, [
+      'GET /courses/cour-1/blueprint',
+      'PUT /courses/cour-1/blueprint',
+    ]);
+  });
+
+  test('例子版本：清单、单个取回与写入路径', () async {
+    final seen = <String>[];
+    final client = MockClient((request) async {
+      seen.add('${request.method} ${request.url.path}');
+      final example = {
+        'id': 'cour-1:storefront',
+        'courseId': 'cour-1',
+        'version': 'storefront',
+        'label': '门店中心版',
+        'workForm': '门店主页',
+        'lessons': {
+          'less-1': {
+            'title': '做出城市地图',
+            'fills': ['壳＝城市地图'],
+          },
+        },
+      };
+      if (request.method == 'GET' && request.url.path.endsWith('/examples')) {
+        return http.Response(
+          jsonEncode([example]),
+          200,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        );
+      }
+      if (request.method == 'GET') {
+        return http.Response(
+          jsonEncode(example),
+          200,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        );
+      }
+      return http.Response(
+        jsonEncode(example),
+        201,
+        headers: {'content-type': 'application/json; charset=utf-8'},
+      );
+    });
+    final api = CourseApi(
+      client: client,
+      baseUrl: 'http://api.test',
+      tokenProvider: () async => 'admin-token',
+    );
+
+    final list = await api.listExamples('cour-1');
+    expect(list.single.version, 'storefront');
+    final one = await api.getExample('cour-1', 'storefront');
+    expect(one?.lessons['less-1']?.fills.single, '壳＝城市地图');
+    await api.saveExample(
+      'cour-1',
+      'storefront',
+      const CourseExample(
+        label: '门店中心版',
+        workForm: '门店主页',
+        lessons: {
+          'less-1': ExampleLesson(title: '做出城市地图', fills: ['壳＝城市地图']),
+        },
+      ),
+    );
+    expect(seen, [
+      'GET /courses/cour-1/examples',
+      'GET /courses/cour-1/examples/storefront',
+      'PUT /courses/cour-1/examples/storefront',
+    ]);
+  });
+
+  test('提示词预览与计划：POST 带 example/scope，GET 带过滤查询', () async {
+    late http.Request planCreate;
+    late http.Request planList;
+    late http.Request prompt;
+    final client = MockClient((request) async {
+      if (request.url.path.contains('/prompt/')) {
+        prompt = request;
+        return http.Response(
+          jsonEncode({'system': 'sys', 'user': 'usr'}),
+          200,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        );
+      }
+      if (request.method == 'POST') {
+        planCreate = request;
+        return http.Response(
+          jsonEncode({
+            'id': 'cour-1:storefront:all',
+            'courseId': 'cour-1',
+            'example': 'storefront',
+            'scope': 'all',
+            'lessons': [
+              {
+                'lessonId': 'less-1',
+                'title': '做出城市地图',
+                'scenes': ['打开 WorkBuddy'],
+                'criteria': ['第一屏一致'],
+                'checks': {'scenes': '1/1', 'criteria': '1/1'},
+              },
+            ],
+          }),
+          201,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        );
+      }
+      planList = request;
+      return http.Response(jsonEncode([]), 200);
+    });
+    final api = CourseApi(
+      client: client,
+      baseUrl: 'http://api.test',
+      tokenProvider: () async => 'admin-token',
+    );
+
+    final preview = await api.getPromptPreview(
+      'cour-1',
+      'storefront',
+      'less-1',
+    );
+    expect(preview.user, 'usr');
+    expect(prompt.url.path, '/courses/cour-1/prompt/storefront/less-1');
+
+    final plan = await api.createPlan(
+      'cour-1',
+      example: 'storefront',
+      scope: 'all',
+    );
+    expect(plan.lessons.single.checks.scenes, '1/1');
+    expect(jsonDecode(planCreate.body), {
+      'example': 'storefront',
+      'scope': 'all',
+    });
+    expect(planCreate.headers['Authorization'], 'Bearer admin-token');
+
+    await api.listPlans('cour-1', example: 'storefront', scope: '第一章 为自己');
+    expect(planList.url.path, '/courses/cour-1/plans');
+    expect(planList.url.queryParameters, {
+      'example': 'storefront',
+      'scope': '第一章 为自己',
+    });
   });
 }
