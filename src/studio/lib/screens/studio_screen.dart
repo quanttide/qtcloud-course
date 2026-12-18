@@ -723,7 +723,7 @@ class _StudioScreenState extends State<StudioScreen> {
     }
   }
 
-  // ── 教学方案（Provider v0.2.3） ──────────────────────────────
+  // ── 教学层与计划组装（Provider v0.2.3） ─────────────────────
 
   Future<void> _editBlueprint() async {
     final courseId = _selectedCourseId;
@@ -844,11 +844,11 @@ class _StudioScreenState extends State<StudioScreen> {
   }
 
   String? _buildBreadcrumb() {
-    if (_creatingCourse) return '课程管理 / 新建课程';
+    if (_creatingCourse) return '课程 / 新建课程';
     final course = _selectedCourse;
     if (course == null) return null;
     final lesson = _selectedLesson;
-    if (lesson == null) return '课程管理 / ${course.title}';
+    if (lesson == null) return '课程 / ${course.title}';
     return '${course.title} / ${lesson.title}';
   }
 
@@ -947,7 +947,7 @@ class _StudioScreenState extends State<StudioScreen> {
                         ),
                       ),
                       icon: const Icon(Icons.arrow_back, size: 16),
-                      label: const Text('课程工作室'),
+                      label: const Text('课程'),
                     ),
                   )
                 : Row(
@@ -980,7 +980,7 @@ class _StudioScreenState extends State<StudioScreen> {
                             vertical: 6,
                           ),
                         ),
-                        child: const Text('课程工作室'),
+                        child: const Text('课程'),
                       ),
                     ],
                   ),

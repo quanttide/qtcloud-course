@@ -4,7 +4,7 @@ import 'package:quanttide_course/quanttide_course.dart' as qc;
 import '../models/studio_models.dart';
 import '../theme/studio_theme.dart';
 
-/// 课时工作区：学习场景为主内容，课时信息与教学层为辅助信息（只读）。
+/// 课时工作区：场景为主内容，课时信息与教学层为辅助信息（只读）。
 ///
 /// 默认展示态；点击「编辑课时信息」进入编辑态，统一随「保存课时」提交。
 class LessonWorkspace extends StatefulWidget {
@@ -283,7 +283,7 @@ class _LessonWorkspaceState extends State<LessonWorkspace> {
           spacing: 12,
           runSpacing: 6,
           children: [
-            StudioEyebrow('LESSON / ${formatIndex(widget.lessonIndex)}'),
+            StudioEyebrow('课时 / ${formatIndex(widget.lessonIndex)}'),
             if (lessonId.isNotEmpty)
               Text(
                 lessonId,
@@ -423,7 +423,7 @@ class _LessonWorkspaceState extends State<LessonWorkspace> {
             runSpacing: 8,
             children: [
               Text(
-                '学习场景 (${widget.scenes.length})',
+                '场景 (${widget.scenes.length})',
                 style: const TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.w700,
@@ -551,7 +551,7 @@ class _LessonWorkspaceState extends State<LessonWorkspace> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const StudioEyebrow('LESSON / EDIT'),
+        const StudioEyebrow('课时 / 编辑'),
         const SizedBox(height: 8),
         const Text(
           '编辑课时信息',
@@ -590,7 +590,7 @@ class _LessonWorkspaceState extends State<LessonWorkspace> {
               const SizedBox(height: 24),
               const _SectionTitle('教学层'),
               const SizedBox(height: 4),
-              const _MutedText('课时需求、课时意图与课时蓝图随课时保存，供方案组装使用。'),
+              const _MutedText('课时需求、课时意图与课时蓝图随课时保存，供计划组装使用。'),
               const SizedBox(height: 14),
               TextField(
                 key: const ValueKey('lesson-requirement-title'),
@@ -865,7 +865,7 @@ class _SceneChapterRowState extends State<_SceneChapterRow> {
     final summaryParts = <String>[
       '步骤 ${scene.steps.length}',
       '分支 ${scene.choices.length}',
-      if (scene.criteria.isNotEmpty) '验收引用 ${scene.criteria.join(', ')}',
+      if (scene.criteria.isNotEmpty) '验收标准 ${scene.criteria.join(', ')}',
       if (scene.videoUrl != null && scene.videoUrl!.isNotEmpty) '含视频',
       if (scene.fallback != null) '含救援方案',
     ];

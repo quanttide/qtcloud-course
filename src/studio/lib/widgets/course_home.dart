@@ -3,7 +3,7 @@ import '../models/studio_models.dart';
 
 import '../theme/studio_theme.dart';
 
-/// 课程首页（课程工作室）：三层信息组织中的工作区标题区与编辑式课程列表区。
+/// 课程首页：三层信息组织中的工作区标题区与课程列表区。
 class CourseHome extends StatefulWidget {
   const CourseHome({
     super.key,
@@ -106,25 +106,14 @@ class _CourseHomeState extends State<CourseHome> {
     final titleBlock = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: const [
-        StudioEyebrow('WORKSPACE / COURSES'),
-        SizedBox(height: 8),
         Text(
-          '课程工作室',
+          '课程',
           style: TextStyle(
             fontSize: 30,
             fontWeight: FontWeight.w700,
             letterSpacing: -0.6,
             height: 1.2,
             color: StudioColors.ink,
-          ),
-        ),
-        SizedBox(height: 6),
-        Text(
-          '组织课程，设计学习体验。',
-          style: TextStyle(
-            fontSize: 14,
-            height: 1.5,
-            color: StudioColors.muted,
           ),
         ),
       ],
@@ -286,7 +275,7 @@ class _CourseListRowState extends State<_CourseListRow> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              StudioEyebrow('COURSE / ${formatIndex(widget.index)}'),
+              StudioEyebrow('课程 / ${formatIndex(widget.index)}'),
               const SizedBox(height: 8),
               Text(
                 course.title,

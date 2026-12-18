@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../models/studio_models.dart';
 import '../theme/studio_theme.dart';
 
-/// 课程教学方案区：课程需求/意图展示、课程蓝图、例子版本与计划组装。
+/// 课程需求、课程意图、课程蓝图、例子版本与计划组装。
 class CourseSchemePanel extends StatefulWidget {
   const CourseSchemePanel({
     super.key,
@@ -113,8 +113,6 @@ class _CourseSchemePanelState extends State<CourseSchemePanel> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const _SectionTitle('课程需求与意图'),
-              const SizedBox(height: 16),
               _CardGroup(
                 label: '课程需求',
                 cards: course.requirement,
@@ -596,7 +594,7 @@ class _PlanCard extends StatelessWidget {
               ),
               const SizedBox(height: 4),
               Text(
-                '场景核对 ${lesson.checks.scenes} · 验收核对 ${lesson.checks.criteria}',
+                '场景 ${lesson.checks.scenes} · 验收标准 ${lesson.checks.criteria}',
                 style: const TextStyle(
                   fontSize: 12.5,
                   color: StudioColors.muted,

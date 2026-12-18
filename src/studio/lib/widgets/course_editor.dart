@@ -112,8 +112,8 @@ class _CourseEditorState extends State<CourseEditor> {
   @override
   Widget build(BuildContext context) {
     final eyebrow = _editing
-        ? 'COURSE / ${formatIndex(widget.courseIndex ?? 1)} · EDIT'
-        : 'WORKSPACE / NEW COURSE';
+        ? '课程 / ${formatIndex(widget.courseIndex ?? 1)} · 编辑'
+        : '新建课程';
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(32),

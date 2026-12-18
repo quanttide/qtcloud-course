@@ -381,7 +381,7 @@ class StudioTopBar extends StatelessWidget implements PreferredSizeWidget {
   }
 }
 
-/// 编辑式眉标（如 `WORKSPACE / COURSES`、`COURSE / 01`）。
+/// 眉标组件（如 `课程 / 01`、`场景 / 01`）。
 class StudioEyebrow extends StatelessWidget {
   const StudioEyebrow(this.text, {super.key, this.color = StudioColors.muted});
 

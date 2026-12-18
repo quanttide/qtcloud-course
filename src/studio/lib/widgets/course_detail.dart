@@ -51,8 +51,6 @@ class CourseDetail extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const _RegionHeader(label: '课程概览', description: '课程基本信息与课时目录'),
-              const SizedBox(height: 12),
               // 课程标题区
               Container(
                 padding: const EdgeInsets.all(28),
@@ -64,7 +62,7 @@ class CourseDetail extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    StudioEyebrow('COURSE / ${formatIndex(courseIndex)}'),
+                    StudioEyebrow('课程 / ${formatIndex(courseIndex)}'),
                     const SizedBox(height: 10),
                     Text(
                       course.title,
@@ -185,12 +183,7 @@ class CourseDetail extends StatelessWidget {
                   ],
                 ),
               ),
-              const SizedBox(height: 32),
-              const _RegionHeader(
-                label: '教学方案',
-                description: '课程教学设计：需求与意图、课程蓝图、例子版本与计划组装',
-              ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 24),
               CourseSchemePanel(
                 course: course,
                 lessons: lessons,
@@ -206,36 +199,6 @@ class CourseDetail extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-class _RegionHeader extends StatelessWidget {
-  const _RegionHeader({required this.label, required this.description});
-
-  final String label;
-  final String description;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: const TextStyle(
-            fontSize: 20,
-            fontWeight: FontWeight.w700,
-            letterSpacing: -0.3,
-            color: StudioColors.ink,
-          ),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          description,
-          style: const TextStyle(fontSize: 13, color: StudioColors.muted),
-        ),
-      ],
     );
   }
 }

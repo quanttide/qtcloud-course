@@ -3,7 +3,7 @@ import 'package:quanttide_course/quanttide_course.dart' as qc;
 
 import '../theme/studio_theme.dart';
 
-/// 场景展示页：默认完整呈现单个学习场景，提供进入场景编辑器的入口。
+/// 场景展示页：默认完整呈现单个场景，提供进入场景编辑器的入口。
 ///
 /// 只读展示，不承载保存事务；编辑统一进入 [SceneEditor]。
 class SceneView extends StatelessWidget {
@@ -87,7 +87,7 @@ class SceneView extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 20),
-              StudioEyebrow('SCENE / ${formatIndex(sceneIndex)}'),
+              StudioEyebrow('场景 / ${formatIndex(sceneIndex)}'),
               const SizedBox(height: 8),
               Text(
                 title,

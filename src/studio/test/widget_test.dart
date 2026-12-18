@@ -20,9 +20,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('QUANTTIDE COURSE STUDIO'), findsOneWidget);
-    expect(find.text('课程工作室'), findsOneWidget);
-    expect(find.text('WORKSPACE / COURSES'), findsOneWidget);
-    expect(find.text('COURSE / 01'), findsOneWidget);
+    expect(find.text('课程'), findsOneWidget);
+    expect(find.text('课程 / 01'), findsOneWidget);
     expect(find.text('生产实习'), findsOneWidget);
     expect(find.text('1 课时 →'), findsOneWidget);
     expect(find.text('创建课程'), findsOneWidget);

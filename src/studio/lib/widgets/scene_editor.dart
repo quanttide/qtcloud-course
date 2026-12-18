@@ -258,9 +258,7 @@ class SceneEditorState extends State<SceneEditor> {
                       children: [
                         Row(
                           children: [
-                            StudioEyebrow(
-                              _editing ? 'SCENE / EDIT' : 'SCENE / NEW',
-                            ),
+                            StudioEyebrow(_editing ? '场景 / 编辑' : '新建场景'),
                             const SizedBox(width: 10),
                             StudioTag(
                               _statusLabel,
