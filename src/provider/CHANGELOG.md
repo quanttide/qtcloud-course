@@ -1,5 +1,20 @@
 # CHANGELOG
 
+## [0.2.4] - 2026-12-18
+
+### Added
+
+- 课程新增 `online` 上架开关（bool，缺省 false）：课堂只下发 `online: true` 的课程
+- 课时新增 `status` 上架状态（`draft` / `published`，新建默认 `draft`）：课堂只下发 `published` 课时；PUT 省略 `status` 保留原状态，非法值回 400
+- 方案组装接口（课程域规格 alpha.4）：课程与课时增加教学层字段——课程需求/意图（卡片列表）、课时需求/意图（卡片）、课时蓝图（场景骨架、验收文案、约束）；新增课程蓝图 `GET/PUT /courses/{courseId}/blueprint`、例子 `GET/PUT /courses/{courseId}/examples[/{version}]`、提示词预览 `GET /courses/{courseId}/prompt/{example}/{lessonId}`、计划 `POST/GET /courses/{courseId}/plans`（章名/课时 ID/all 范围，条数核对 `checks` 随响应返回）
+- 大模型组装：`internal/llm` OpenAI 兼容客户端（`LLM_API_KEY` / `LLM_BASE_URL` / `LLM_MODEL`，缺省回退 `DEEPSEEK_API_KEY`），`internal/compose` 提示词组装、条数核对、槽位不残留与提示词哈希内存缓存；未配密钥或上游失败回 502
+- 存储新增蓝图/例子/计划三张表（内存与 OSS/local 共用同一套表结构），`storeSet` 统一装配七类 store
+
+### Changed
+
+- 删除级联与回滚：`DELETE /courses/{id}` 连带删除其下课时的场景与验收标准，`DELETE /lessons/{id}` 连带删除其下场景与验收标准；跨表删除任一步失败按原 ID 回填，整体回滚。
+- `PUT /criteria/{id}` 支持移动归属：显式给出 `sceneId`（空串表示移到课时级）就按新归属保存，目标场景不属于本课时返回 400 `scene not in this lesson`；未给 `sceneId` 沿用原归属，已有引用不动。
+
 ## [0.2.4-alpha.1] - 2026-12-18
 
 ### Added
