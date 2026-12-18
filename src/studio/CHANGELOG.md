@@ -218,7 +218,7 @@
 
 - `flutter analyze` 零告警；`flutter test` 19 个全通过（解析器、预览、正本读写、工作台交互）；`flutter build web` 通过
 
-## [0.1.0] - 2026-08-01
+## [0.1.0-legacy] - 2026-08-01
 
 **Removed**
 - 移除全部 LMS 能力（迁移至 `qtcloud-learn`，见其 ROADMAP v0.5）：
