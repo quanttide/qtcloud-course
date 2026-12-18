@@ -16,6 +16,40 @@ func TestCourse_JSON(t *testing.T) {
 	}
 }
 
+func TestCourse_DisplayFieldsJSON(t *testing.T) {
+	c := Course{
+		ID: "vibe-coding", Title: "AI编程", Name: "vibe-coding", Level: "通识", Online: true,
+		Icon: "🎧", Badge: "入门", BadgeClass: "beginner", Difficulty: "入门",
+		Audience: "不会写代码的人", Modules: []string{"照着做", "换个壳"},
+		Stages: []CourseStage{{ID: "s1", Name: "第一章", LessonIDs: []string{"less-1"}}},
+	}
+	b, _ := json.Marshal(c)
+	var got Course
+	if err := json.Unmarshal(b, &got); err != nil {
+		t.Fatal(err)
+	}
+	if got.Icon != "🎧" || got.Difficulty != "入门" || len(got.Modules) != 2 || len(got.Stages) != 1 || got.Stages[0].LessonIDs[0] != "less-1" {
+		t.Fatalf("roundtrip = %+v", got)
+	}
+}
+
+func TestLesson_DisplayFieldsJSON(t *testing.T) {
+	l := Lesson{
+		Title: "第一课", ID: "less-1", CourseID: "cour-1", Status: LessonStatusPublished,
+		LiteID: "hello-world", Description: "描述", Kicker: "第 1 课", Phase: "第一章",
+		Lede: "导语", Steps: json.RawMessage(`[{"num":1}]`), Tip: "提示", Foot: "收尾",
+		Type: "阅读", Duration: "5 min",
+	}
+	b, _ := json.Marshal(l)
+	var got Lesson
+	if err := json.Unmarshal(b, &got); err != nil {
+		t.Fatal(err)
+	}
+	if got.LiteID != "hello-world" || got.Phase != "第一章" || string(got.Steps) != `[{"num":1}]` || got.Type != "阅读" || got.Duration != "5 min" {
+		t.Fatalf("roundtrip = %+v", got)
+	}
+}
+
 func TestLesson_JSON(t *testing.T) {
 	l := Lesson{Title: "课时1", ID: "less-1", CourseID: "cour-1", Content: "data-engineering/lesson1/index.html"}
 	b, _ := json.Marshal(l)

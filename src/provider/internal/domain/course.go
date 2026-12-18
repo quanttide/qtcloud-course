@@ -6,7 +6,11 @@
 // 需求（Requirement）、意图（Intent）与蓝图（Blueprint）——见课程域规格 alpha.4。
 package domain
 
-import course "github.com/quanttide/quanttide-course-toolkit/packages/go/pkg"
+import (
+	"encoding/json"
+
+	course "github.com/quanttide/quanttide-course-toolkit/packages/go/pkg"
+)
 
 // Course 是课程，教学单元。学员端目录直接展示课程。
 // 需求与意图是课程字段，随课程实体读写（不单设端点）。
@@ -17,9 +21,25 @@ type Course struct {
 	Level       string `json:"level"`
 	Description string `json:"description"`
 	// Online 是课堂货架上架开关：true 才下发到课堂。
-	Online      bool         `json:"online"`
-	Requirement *Requirement `json:"requirement,omitempty"`
-	Intent      *Intent      `json:"intent,omitempty"`
+	Online bool `json:"online"`
+	// 展示与编排元数据（原 qtclass 侧车 course-meta，现归课程实体）：
+	// 图标/徽章、难度、学员画像、Lite 模块文案与 Studio 阶段编排。
+	Icon        string        `json:"icon,omitempty"`
+	Badge       string        `json:"badge,omitempty"`
+	BadgeClass  string        `json:"badgeClass,omitempty"`
+	Difficulty  string        `json:"difficulty,omitempty"`
+	Audience    string        `json:"audience,omitempty"`
+	Modules     []string      `json:"modules,omitempty"`
+	Stages      []CourseStage `json:"stages,omitempty"`
+	Requirement *Requirement  `json:"requirement,omitempty"`
+	Intent      *Intent       `json:"intent,omitempty"`
+}
+
+// CourseStage 是课程在 Studio / Lite 中的阶段编排：阶段标识、名称与按序课时 ID。
+type CourseStage struct {
+	ID        string   `json:"id"`
+	Name      string   `json:"name"`
+	LessonIDs []string `json:"lessonIds"`
 }
 
 // Lesson 是课时，教学内容的最小组织单元。归属课程。
@@ -30,7 +50,19 @@ type Lesson struct {
 	CourseID string `json:"courseId"`
 	Content  string `json:"content"`
 	// Status 是课时上架开关：draft（默认，未上架）/ published（上架）。
-	Status      string           `json:"status,omitempty"`
+	Status string `json:"status,omitempty"`
+	// 展示投影（原 qtclass 侧车 lesson-display，现归课时实体）：
+	// liteId 兼容旧 Lite 深链，steps 为课堂侧分步块结构。
+	LiteID      string           `json:"liteId,omitempty"`
+	Description string           `json:"description,omitempty"`
+	Kicker      string           `json:"kicker,omitempty"`
+	Phase       string           `json:"phase,omitempty"`
+	Lede        string           `json:"lede,omitempty"`
+	Steps       json.RawMessage  `json:"steps,omitempty"`
+	Tip         string           `json:"tip,omitempty"`
+	Foot        string           `json:"foot,omitempty"`
+	Type        string           `json:"type,omitempty"`
+	Duration    string           `json:"duration,omitempty"`
 	Requirement *Card            `json:"requirement,omitempty"`
 	Intent      *Card            `json:"intent,omitempty"`
 	Blueprint   *LessonBlueprint `json:"blueprint,omitempty"`

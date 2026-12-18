@@ -13,10 +13,31 @@
 | DELETE | `/courses/{id}` | 删除 |
 
 ```json
-{ "title": "生产实习", "name": "production-internship", "level": "职业", "description": "走进真实业务", "online": true }
+{
+  "title": "生产实习",
+  "name": "production-internship",
+  "level": "职业",
+  "description": "走进真实业务",
+  "online": true,
+  "icon": "🏭",
+  "badge": "生产实习 · 微型创业",
+  "badgeClass": "capstone",
+  "difficulty": "实训",
+  "audience": "拿企业真实课题当毕业论文的大四学员",
+  "modules": ["测评与记录", "提案", "贡献", "外部反馈"],
+  "stages": [{ "id": "weeks", "name": "四周任务", "lessonIds": ["production-internship-first-tasks"] }]
+}
 ```
 
 `online` 是课堂货架上架开关：只有 `online: true` 的课程才下发到课堂（qtclass `/content`）；`false` 为未上架，仍在课程云与 Studio 目录可见。缺省 `false`。
+
+展示与编排字段（qtclass 直接读取，不再维护侧车）：
+
+- `level`：课程所属段（通识 / 学科 / 领域 / 职业），qtclass 输出为 `track`；
+- `difficulty`：课堂难度文案（如「入门」「实训」）；
+- `icon` / `badge` / `badgeClass`：课堂与 Studio 课程卡的展示徽章；
+- `audience` / `modules`：学员端画像与模块文案；
+- `stages`：Studio 阶段编排 `{id, name, lessonIds}`，`lessonIds` 是课时挂载锚点。
 
 课时不嵌在课程上：课时带 `courseId`，按课程取用 `GET /courses/{id}/lessons`。
 

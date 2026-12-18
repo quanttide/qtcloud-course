@@ -1,5 +1,17 @@
 # CHANGELOG
 
+## [0.2.5-alpha.1] - 2026-12-18
+
+### Added
+
+- 课程实体新增展示与编排字段：`icon` / `badge` / `badgeClass` / `difficulty` / `audience` / `modules` / `stages`（原 qtclass 侧车 course-meta 归位课程云）
+- 课时实体新增展示投影字段：`liteId` / `description` / `kicker` / `phase` / `lede` / `steps` / `tip` / `foot` / `type` / `duration`（原 qtclass 侧车 lesson-display 归位课程云）
+- 课程与课时 Update 同步保存上述字段（内存 store 与 OSS 快照）
+
+### Changed
+
+- 课程展示与课时展示不再由 qtclass 侧车提供，课程云成为课程内容与展示投影的唯一事实源
+
 ## [0.2.4] - 2026-12-18
 
 ### Added

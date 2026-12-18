@@ -9,6 +9,13 @@
 
 以上字段随课时实体读写，不单设端点。
 
+展示投影字段（原 qtclass 侧车 lesson-display，现随课时实体读写）：
+
+- `liteId` — 旧 Lite 深链使用的课时别名（空则用 `id`）；
+- `description` / `kicker` / `phase` / `lede` / `tip` / `foot` — 课时页展示文案；
+- `steps` — 课堂侧分步块结构（Lite 分步正文与复制块）；
+- `type` / `duration` — 课时类型（阅读 / 视频）与时长文案，可缺省。
+
 ## 课时实体
 
 课程的子资源；列表按 ID 升序（自增 ID 按数值，建课时顺序即顺序）。
@@ -30,6 +37,16 @@
   "courseId": "cour-1",
   "content": "vibe-coding/lesson2-coffee-shop/index.html",
   "status": "published",
+  "liteId": "lesson-2-coffee-shop",
+  "description": "课时展示描述",
+  "kicker": "AI编程 · 第 2 课",
+  "phase": "第一章",
+  "lede": "课时导语",
+  "steps": [{ "num": 1, "title": "第一步", "do": "示例动作", "blocks": [] }],
+  "tip": "提示",
+  "foot": "收尾",
+  "type": "阅读",
+  "duration": "5 min",
   "requirement": { "content": "换个壳复用上一个作品的核心，再做一遍。" },
   "intent": { "content": "只换外壳、不动核心再做一遍，体会软件的核心被复用。" },
   "blueprint": {
