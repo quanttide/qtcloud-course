@@ -19,7 +19,16 @@ project:
         - file: api-references/cli.md
         - file: api-references/site.md
         - file: api-references/lite.md
-        - file: api-references/studio.md
+        - file: api-references/studio/index.md
+          children:
+            - file: api-references/studio/course-home.md
+            - file: api-references/studio/course-detail.md
+            - file: api-references/studio/lesson.md
+            - file: api-references/studio/scene-view.md
+            - file: api-references/studio/scene-editor.md
+            - file: api-references/studio/criterion.md
+            - file: api-references/studio/teaching-plan.md
+            - file: api-references/studio/login.md
     - title: 使用指南
       children:
         - file: user-guide/lite.md

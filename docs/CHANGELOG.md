@@ -26,6 +26,7 @@
 - Studio 页面参考与规格书按新视觉重构方案（`dev-guide/studio.md`）重写：改为课程首页三层信息组织、课程详情标题区与课时目录、课时工作区三段式、场景编辑器独立设计语言与 8 色设计令牌；未落地界面规则标为 `待改`，保留的业务与接口语义标为 `现行`。
 - Studio 页面参考与规格书同步 beta.3 界面：场景编辑改右区工作区（五组字段、保存语义、验收关联多选）、验收标准移动归属、左栏资源树搜索/折叠/课时数、删除确认分对象影响、窄窗 1024 视口抽屉；规格书首批 `待改` 规则转为 `现行`。
 - Provider API 参考按资源拆分为 `provider/index`（总览与通用约定）、`provider/courses`（课程实体、蓝图与计划组装）、`provider/lessons`（课时、场景与验收标准）三篇；`myst.yml` 目录与文档站首页链接同步。
+- Studio 页面参考按页面拆分为 `studio/index`（总览、整体布局与删除确认）、`studio/course-home`（课程首页）、`studio/course-detail`（课程详情）、`studio/lesson`（课时操作）、`studio/scene-view`（场景展示页）、`studio/scene-editor`（场景编辑器）、`studio/criterion`（验收标准操作）、`studio/teaching-plan`（教学层与计划组装）与 `studio/login`（登录）九篇；`myst.yml` 目录、文档站首页与测试文档引用同步。
 
 ## [0.1.3] - 2026-12-16
 

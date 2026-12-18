@@ -19,7 +19,7 @@ qtcloud-course 的文档源文件，用 MyST Markdown 写，发布到 [docs.cour
 - [Studio 视觉设计规范](dev-guide/studio.md) — Studio 编辑工作室与创作工作台方向的视觉语言、设计令牌、排版与组件视觉规范、骨架尺寸与页面连续性。
 - [Site 页面参考](api-references/site.md) — 宣传站的页面结构、唯一入口与结构图。
 - [Lite 页面参考](api-references/lite.md) — 学员站三页路由与结构化课时（分步场景与验收）的操作。
-- [Studio 页面参考](api-references/studio.md) — 课程内容管理界面的课程、课时、场景、验收标准编辑与登录，以及交互行为与开发契约。
+- [Studio 页面参考](api-references/studio/index.md) — 课程内容管理界面的课程、课时、场景、验收标准编辑与登录，以及交互行为与开发契约。
 
 ## 本地预览
 

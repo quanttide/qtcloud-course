@@ -5,7 +5,7 @@
   身份云 mock -> 通过写入 API 注入课程 / 课时 / 场景 / 验收标准 -> Xvfb 中启动 Studio
   -> 截图 OCR 定位与点击 -> 断言四资源数据真的从后台读出并渲染到界面。
 
-覆盖的界面事实（与 docs/api-references/studio.md 一致）：
+覆盖的界面事实（与 docs/api-references/studio/ 一致）：
   顶栏「QUANTTIDE COURSE STUDIO」+ 刷新 + 管理员登录；
   课程首页「课程工作室」+ 创建课程 + 从 Provider 读到的课程列表；
   课程详情 课时目录 + 从 Provider 读到的课时；
