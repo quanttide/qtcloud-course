@@ -235,7 +235,7 @@ class _CourseSchemePanelState extends State<CourseSchemePanel> {
               const _SectionTitle('计划组装'),
               const SizedBox(height: 6),
               const Text(
-                '蓝图给结构与验收文案，例子填名物，组装出正式计划文本。',
+                '蓝图给结构与验收文案，例子填名物，组装出正式计划文本。计划是生成结果，不会改写课时、场景与验收标准；蓝图或例子修改后需重新生成。',
                 style: TextStyle(fontSize: 13, color: StudioColors.muted),
               ),
               const SizedBox(height: 14),

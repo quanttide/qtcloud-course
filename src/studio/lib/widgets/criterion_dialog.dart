@@ -235,7 +235,7 @@ class _CriterionMoveDialogState extends State<_CriterionMoveDialog> {
             ),
             const SizedBox(height: 4),
             const Text(
-              '移动只改归属，不改标准 ID 与已有引用。',
+              '归属表示标准挂在课时还是某个场景下；关联表示各场景对该标准的引用。\n移动只改归属，不改标准 ID 与已有引用。',
               style: TextStyle(fontSize: 13, color: StudioColors.muted),
             ),
             const SizedBox(height: 14),

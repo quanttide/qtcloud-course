@@ -318,26 +318,33 @@ class SceneEditorState extends State<SceneEditor> {
             ],
           ),
         ),
-        // 底部固定操作栏
+        // 底部固定操作栏：贴底显示，适配窄窗与键盘弹起，按钮不会被挤出视口
         Container(
           decoration: const BoxDecoration(
             color: StudioColors.surface,
             border: Border(top: BorderSide(color: StudioColors.divider)),
           ),
-          padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 12),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.end,
-            children: [
-              TextButton(
-                onPressed: _saving ? null : widget.onCancel,
-                child: const Text('取消'),
+          child: SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              child: Wrap(
+                alignment: WrapAlignment.end,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  TextButton(
+                    onPressed: _saving ? null : widget.onCancel,
+                    child: const Text('取消'),
+                  ),
+                  FilledButton(
+                    onPressed: _saving ? null : submit,
+                    child: const Text('保存场景'),
+                  ),
+                ],
               ),
-              const SizedBox(width: 8),
-              FilledButton(
-                onPressed: _saving ? null : submit,
-                child: const Text('保存场景'),
-              ),
-            ],
+            ),
           ),
         ),
       ],

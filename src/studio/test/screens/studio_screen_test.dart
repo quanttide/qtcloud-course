@@ -349,6 +349,8 @@ void main() {
     // 进入课程详情：先呈现标题区与课时目录，而非直接展示输入框
     await tester.tap(find.text('生产实习'));
     await tester.pumpAndSettle();
+    expect(find.text('课程概览'), findsOneWidget);
+    expect(find.text('教学方案'), findsOneWidget);
     expect(find.text('课时目录'), findsOneWidget);
     expect(find.text('编辑课程信息'), findsOneWidget);
     expect(find.byKey(const ValueKey('course-title')), findsNothing);
@@ -498,6 +500,7 @@ void main() {
     await openSceneView(tester);
     await tester.tap(find.byKey(const ValueKey('scene-view-delete')));
     await tester.pumpAndSettle();
+    expect(find.textContaining('「学习过程」'), findsOneWidget);
     await tester.tap(find.text('确认删除'));
     await tester.pumpAndSettle();
     expect(repository.scenes.length, 1);
@@ -626,6 +629,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('移动归属'));
     await tester.pumpAndSettle();
+    expect(find.textContaining('移动只改归属，不改标准 ID 与已有引用'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('criterion-move-target')));
     await tester.pumpAndSettle();
     await tester.tap(find.textContaining('场景：开场').last);

@@ -618,7 +618,11 @@ class _StudioScreenState extends State<StudioScreen> {
   }
 
   Future<void> _deleteScene(qc.Scene scene) async {
-    if (!await confirmDelete(context, '场景', impact: '其他场景指向该场景的分支选项将失效。')) {
+    if (!await confirmDelete(
+      context,
+      '场景',
+      impact: '其他场景「学习过程」中指向该场景的分支选项将失效。',
+    )) {
       return;
     }
     try {
@@ -702,7 +706,11 @@ class _StudioScreenState extends State<StudioScreen> {
   }
 
   Future<void> _deleteCriterion(qc.Criterion criterion) async {
-    if (!await confirmDelete(context, '验收标准', impact: '引用该标准的场景关联将失效。')) {
+    if (!await confirmDelete(
+      context,
+      '验收标准',
+      impact: '各场景「验收关联」中引用该标准的选项将失效。',
+    )) {
       return;
     }
     try {
