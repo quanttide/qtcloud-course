@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Added
+
+- 课程编辑增加「上架课堂」开关（`online`），课程详情展示课堂状态（已上架 / 未上架）
+- 课时编辑增加「上架课堂」开关（`status`: draft / published），课时信息展示课堂状态
+
 ## [0.1.1-alpha.4] - 2026-12-18
 
 ### Changed

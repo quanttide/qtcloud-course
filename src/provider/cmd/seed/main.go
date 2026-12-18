@@ -136,6 +136,9 @@ func upsertLesson(lessons *store.OSSStore[domain.Lesson], scenes *store.OSSStore
 		}
 		lessons.Delete(id)
 	}
+	if l.Status == "" {
+		l.Status = domain.LessonStatusDraft
+	}
 	created := lessons.Create(l)
 	lessons.SetID(created, id)
 	return created

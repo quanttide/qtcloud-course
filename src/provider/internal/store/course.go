@@ -31,6 +31,7 @@ func (s *CourseStore) Update(c *domain.Course) (*domain.Course, bool) {
 	existing.Name = c.Name
 	existing.Level = c.Level
 	existing.Description = c.Description
+	existing.Online = c.Online
 	existing.Requirement = c.Requirement
 	existing.Intent = c.Intent
 	return existing, true

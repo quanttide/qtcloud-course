@@ -93,6 +93,10 @@ class CourseDetail extends StatelessWidget {
                         _MetaItem(label: '路由', value: course.name),
                         _MetaItem(label: '所属段', value: course.level),
                         _MetaItem(label: '课时', value: '${lessons.length} 课时'),
+                        _MetaItem(
+                          label: '课堂',
+                          value: course.online ? '已上架' : '未上架',
+                        ),
                       ],
                     ),
                     const SizedBox(height: 20),

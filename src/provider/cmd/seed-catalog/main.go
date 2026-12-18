@@ -134,6 +134,7 @@ func seedProd(lessons *store.OSSStore[domain.Lesson], scenes *store.OSSStore[dom
 			lesson := lessons.Create(&domain.Lesson{
 				CourseID: course.ID,
 				Title:    l.Title,
+				Status:   domain.LessonStatusDraft,
 			})
 			// 阅读/练习型课时：1 个正文场景（无视频）
 			scenes.Create(&domain.Scene{
@@ -153,6 +154,7 @@ func seedLocked(lessons *store.OSSStore[domain.Lesson], scenes *store.OSSStore[d
 		lesson := lessons.Create(&domain.Lesson{
 			CourseID: course.ID,
 			Title:    title,
+			Status:   domain.LessonStatusDraft,
 		})
 		scenes.Create(&domain.Scene{
 			LessonID: lesson.ID,

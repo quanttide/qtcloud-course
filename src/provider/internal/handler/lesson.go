@@ -55,6 +55,12 @@ func (h *LessonHandler) Update(w http.ResponseWriter, r *http.Request) {
 	if l.CourseID == "" {
 		l.CourseID = existing.CourseID
 	}
+	if l.Status == "" {
+		l.Status = existing.Status
+	}
+	if l.Status == "" {
+		l.Status = domain.LessonStatusDraft
+	}
 	if msg := h.validateLesson(&l); msg != "" {
 		http.Error(w, `{"error":"`+msg+`"}`, http.StatusBadRequest)
 		return
@@ -138,6 +144,9 @@ func (h *LessonHandler) CreateByCourse(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	l.CourseID = courseID
+	if l.Status == "" {
+		l.Status = domain.LessonStatusDraft
+	}
 	if msg := h.validateLesson(&l); msg != "" {
 		http.Error(w, `{"error":"`+msg+`"}`, http.StatusBadRequest)
 		return
@@ -157,6 +166,9 @@ func (h *LessonHandler) Create(w http.ResponseWriter, r *http.Request) {
 	if err := json.NewDecoder(r.Body).Decode(&l); err != nil {
 		http.Error(w, `{"error":"invalid request body"}`, http.StatusBadRequest)
 		return
+	}
+	if l.Status == "" {
+		l.Status = domain.LessonStatusDraft
 	}
 	if msg := h.validateLesson(&l); msg != "" {
 		http.Error(w, `{"error":"`+msg+`"}`, http.StatusBadRequest)
@@ -181,6 +193,9 @@ func (h *LessonHandler) validateLesson(l *domain.Lesson) string {
 	}
 	if _, ok := h.courseStore.Get(l.CourseID); !ok {
 		return "course not found"
+	}
+	if l.Status != domain.LessonStatusDraft && l.Status != domain.LessonStatusPublished {
+		return "status must be draft or published"
 	}
 	return ""
 }

@@ -58,6 +58,7 @@ class _LessonWorkspaceState extends State<LessonWorkspace> {
   late final TextEditingController _blueprintCriteria;
   late final TextEditingController _blueprintConstraints;
   String? _exampleVersion;
+  bool _published = false;
   bool _editing = false;
   bool _saving = false;
   String? _error;
@@ -94,6 +95,7 @@ class _LessonWorkspaceState extends State<LessonWorkspace> {
     final lesson = widget.lesson;
     _title.text = lesson.title;
     _content.text = lesson.content;
+    _published = lesson.status == 'published';
     _requirementTitle.text = lesson.requirement?.title ?? '';
     _requirementContent.text = lesson.requirement?.content ?? '';
     _intentTitle.text = lesson.intent?.title ?? '';
@@ -178,6 +180,7 @@ class _LessonWorkspaceState extends State<LessonWorkspace> {
           id: widget.lesson.id,
           courseId: widget.lesson.courseId,
           content: content,
+          status: _published ? 'published' : 'draft',
           requirement: _singleCard(_requirementTitle, _requirementContent),
           intent: _singleCard(_intentTitle, _intentContent),
           blueprint: blueprint.isEmpty ? null : blueprint,
@@ -335,6 +338,11 @@ class _LessonWorkspaceState extends State<LessonWorkspace> {
           _InfoLine(
             label: '课时 ID',
             value: (widget.lesson.id ?? '').isEmpty ? '—' : widget.lesson.id!,
+          ),
+          const SizedBox(height: 10),
+          _InfoLine(
+            label: '课堂状态',
+            value: widget.lesson.status == 'published' ? '已上架' : '未上架',
           ),
         ],
       ),
@@ -587,7 +595,19 @@ class _LessonWorkspaceState extends State<LessonWorkspace> {
                       '相对课程仓 profile 目录，如 prod/lesson1-story/index.html',
                 ),
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 12),
+              Material(
+                type: MaterialType.transparency,
+                child: SwitchListTile(
+                  key: const ValueKey('lesson-status'),
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('上架课堂'),
+                  subtitle: const Text('开启后课时下发到课堂（status: published）'),
+                  value: _published,
+                  onChanged: (value) => setState(() => _published = value),
+                ),
+              ),
+              const SizedBox(height: 12),
               const _SectionTitle('教学层'),
               const SizedBox(height: 4),
               const _MutedText('课时需求、课时意图与课时蓝图随课时保存，供计划组装使用。'),

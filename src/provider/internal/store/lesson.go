@@ -30,6 +30,7 @@ func (s *LessonStore) Update(l *domain.Lesson) (*domain.Lesson, bool) {
 	existing.Title = l.Title
 	existing.CourseID = l.CourseID
 	existing.Content = l.Content
+	existing.Status = l.Status
 	existing.Requirement = l.Requirement
 	existing.Intent = l.Intent
 	existing.Blueprint = l.Blueprint

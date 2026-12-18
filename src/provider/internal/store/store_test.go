@@ -16,7 +16,7 @@ func TestCourseStore_CRUD(t *testing.T) {
 		t.Fatal("Get() nonexistent ok = true")
 	}
 
-	c := s.Create(&domain.Course{Title: "数据工程", Name: "data-engineering", Level: "领域"})
+	c := s.Create(&domain.Course{Title: "数据工程", Name: "data-engineering", Level: "领域", Online: true})
 	if c.ID == "" || c.Title != "数据工程" || c.Level != "领域" {
 		t.Fatalf("Create() = %+v", c)
 	}
@@ -26,8 +26,8 @@ func TestCourseStore_CRUD(t *testing.T) {
 		t.Fatalf("List() = %d, want 2", len(got))
 	}
 
-	updated, ok := s.Update(&domain.Course{ID: c.ID, Title: "数据工程v2", Name: "data-engineering", Level: "高阶"})
-	if !ok || updated.Title != "数据工程v2" || updated.Level != "高阶" {
+	updated, ok := s.Update(&domain.Course{ID: c.ID, Title: "数据工程v2", Name: "data-engineering", Level: "高阶", Online: false})
+	if !ok || updated.Title != "数据工程v2" || updated.Level != "高阶" || updated.Online {
 		t.Fatalf("Update() = %+v", updated)
 	}
 	if _, ok := s.Update(&domain.Course{ID: "x"}); ok {
@@ -55,7 +55,7 @@ func TestLessonStore_CRUD(t *testing.T) {
 		t.Fatal("Get() nonexistent ok = true")
 	}
 
-	l := s.Create(&domain.Lesson{Title: "课时1", CourseID: "cour-1", Content: "a/index.html"})
+	l := s.Create(&domain.Lesson{Title: "课时1", CourseID: "cour-1", Content: "a/index.html", Status: domain.LessonStatusDraft})
 	if l.ID == "" || l.Title != "课时1" || l.Content == "" {
 		t.Fatalf("Create() = %+v", l)
 	}
@@ -65,8 +65,8 @@ func TestLessonStore_CRUD(t *testing.T) {
 		t.Fatalf("List() = %d, want 2", len(got))
 	}
 
-	updated, ok := s.Update(&domain.Lesson{ID: l.ID, Title: "课时1更新", CourseID: "cour-1", Content: "b/index.html"})
-	if !ok || updated.Title != "课时1更新" || updated.Content != "b/index.html" {
+	updated, ok := s.Update(&domain.Lesson{ID: l.ID, Title: "课时1更新", CourseID: "cour-1", Content: "b/index.html", Status: domain.LessonStatusPublished})
+	if !ok || updated.Title != "课时1更新" || updated.Content != "b/index.html" || updated.Status != domain.LessonStatusPublished {
 		t.Fatalf("Update() = %+v", updated)
 	}
 	if _, ok := s.Update(&domain.Lesson{ID: "x"}); ok {

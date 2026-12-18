@@ -6,6 +6,8 @@
 
 ### Changed
 
+- `provider` / `studio`：课程新增 `online`、课时新增 `status` 上架开关，上架状态归课程云，课堂按 `Course.online=true` 与 `Lesson.status=published` 过滤
+
 - `lite`：全面淘汰成品课件，全部课时改为按课程服务的结构化内容统一渲染；课时路由一律按课时 ID 落位，课时页底部增加上一课 / 下一课导航
 
 ### Removed

@@ -71,6 +71,7 @@ class FakeCourseRepository implements CourseRepository {
       name: course.name,
       level: course.level,
       description: course.description,
+      online: course.online,
       requirement: course.requirement,
       intent: course.intent,
     );
@@ -104,6 +105,7 @@ class FakeCourseRepository implements CourseRepository {
       id: 'less-${_nextLesson++}',
       courseId: lesson.courseId,
       content: lesson.content,
+      status: lesson.status,
       requirement: lesson.requirement,
       intent: lesson.intent,
       blueprint: lesson.blueprint,

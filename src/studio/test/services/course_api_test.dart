@@ -490,4 +490,34 @@ void main() {
       'scope': '第一章 为自己',
     });
   });
+
+  test('课程与课时的上架字段解析并在更新时带回', () {
+    final course = StudioCourse.fromJson({
+      'id': 'cour-1',
+      'title': '生产实习',
+      'name': 'prod',
+      'level': '职业',
+      'description': '真实课题',
+      'online': true,
+    });
+    expect(course.online, isTrue);
+    expect(course.toJson()['online'], isTrue);
+
+    final lesson = StudioLesson.fromJson({
+      'title': '第一课',
+      'id': 'less-1',
+      'courseId': 'cour-1',
+      'content': 'prod/l1/index.html',
+      'status': 'published',
+    });
+    expect(lesson.status, 'published');
+    expect(lesson.toJson()['status'], 'published');
+
+    final draft = StudioLesson.fromJson({
+      'title': '草稿课',
+      'courseId': 'cour-1',
+      'content': 'prod/l2/index.html',
+    });
+    expect(draft.status, 'draft');
+  });
 }

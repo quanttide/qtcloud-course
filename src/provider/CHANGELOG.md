@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Added
+
+- 课程新增 `online` 上架开关（bool，缺省 false）：课堂只下发 `online: true` 的课程
+- 课时新增 `status` 上架状态（`draft` / `published`，新建默认 `draft`）：课堂只下发 `published` 课时；PUT 省略 `status` 保留原状态，非法值回 400
+
 ### Changed
 
 - 删除级联与回滚：`DELETE /courses/{id}` 连带删除其下课时的场景与验收标准，`DELETE /lessons/{id}` 连带删除其下场景与验收标准；跨表删除任一步失败按原 ID 回填，整体回滚。

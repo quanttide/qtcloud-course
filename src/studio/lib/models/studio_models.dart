@@ -59,6 +59,7 @@ class StudioCourse {
     required this.name,
     required this.level,
     required this.description,
+    this.online = false,
     this.requirement = const [],
     this.intent = const [],
   });
@@ -68,6 +69,7 @@ class StudioCourse {
   final String name;
   final String level;
   final String description;
+  final bool online;
   final List<TeachingCard> requirement;
   final List<TeachingCard> intent;
 
@@ -77,6 +79,7 @@ class StudioCourse {
     name: (json['name'] as String?) ?? '',
     level: (json['level'] as String?) ?? '',
     description: (json['description'] as String?) ?? '',
+    online: json['online'] as bool? ?? false,
     requirement: _cardsFrom(json['requirement']),
     intent: _cardsFrom(json['intent']),
   );
@@ -87,6 +90,7 @@ class StudioCourse {
     'name': name,
     'level': level,
     'description': description,
+    'online': online,
     'requirement': ?_cardsPayload(requirement),
     'intent': ?_cardsPayload(intent),
   };
@@ -127,6 +131,7 @@ class StudioLesson {
     required this.courseId,
     required this.content,
     this.id,
+    this.status = 'draft',
     this.requirement,
     this.intent,
     this.blueprint,
@@ -136,6 +141,7 @@ class StudioLesson {
   final String? id;
   final String courseId;
   final String content;
+  final String status;
   final TeachingCard? requirement;
   final TeachingCard? intent;
   final LessonBlueprint? blueprint;
@@ -145,6 +151,9 @@ class StudioLesson {
     id: json['id'] as String?,
     courseId: (json['courseId'] as String?) ?? '',
     content: (json['content'] as String?) ?? '',
+    status: ((json['status'] as String?) ?? '').isEmpty
+        ? 'draft'
+        : json['status'] as String,
     requirement: json['requirement'] is Map
         ? TeachingCard.fromJson(_map(json['requirement']))
         : null,
@@ -161,6 +170,7 @@ class StudioLesson {
     if (id != null) 'id': id,
     'courseId': courseId,
     'content': content,
+    'status': status,
     if (requirement != null && !requirement!.isEmpty)
       'requirement': requirement!.toJson(),
     if (intent != null && !intent!.isEmpty) 'intent': intent!.toJson(),

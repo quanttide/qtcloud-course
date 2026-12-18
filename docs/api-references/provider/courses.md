@@ -13,8 +13,10 @@
 | DELETE | `/courses/{id}` | 删除 |
 
 ```json
-{ "title": "生产实习", "name": "prod", "level": "职业", "description": "走进真实业务" }
+{ "title": "生产实习", "name": "production-internship", "level": "职业", "description": "走进真实业务", "online": true }
 ```
+
+`online` 是课堂货架上架开关：只有 `online: true` 的课程才下发到课堂（qtclass `/content`）；`false` 为未上架，仍在课程云与 Studio 目录可见。缺省 `false`。
 
 课时不嵌在课程上：课时带 `courseId`，按课程取用 `GET /courses/{id}/lessons`。
 

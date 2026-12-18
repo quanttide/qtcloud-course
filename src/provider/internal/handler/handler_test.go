@@ -104,12 +104,15 @@ func TestCourseHandler_WriteOps(t *testing.T) {
 	assertStatus(t, w, 200)
 	assertJSONArray(t, w)
 
-	w = request(t, mux, "POST", "/courses", `{"name":"数据工程"}`)
+	w = request(t, mux, "POST", "/courses", `{"name":"数据工程","online":true}`)
 	assertStatus(t, w, 201)
 	c := assertJSON(t, w)
 	cid := c["id"].(string)
 	if c["id"] == "" {
 		t.Fatal("id is empty")
+	}
+	if c["online"] != true {
+		t.Fatalf("Create online = %v, want true", c["online"])
 	}
 
 	w = request(t, mux, "POST", "/courses", `{invalid`)
@@ -122,10 +125,10 @@ func TestCourseHandler_WriteOps(t *testing.T) {
 	w = request(t, mux, "POST", "/courses", `{"name":"数据工程"}`)
 	assertStatus(t, w, 409)
 
-	w = request(t, mux, "PUT", fmt.Sprintf("/courses/%s", cid), `{"title":"数据工程v2","name":"data-engineering","level":"高阶","description":"desc"}`)
+	w = request(t, mux, "PUT", fmt.Sprintf("/courses/%s", cid), `{"title":"数据工程v2","name":"data-engineering","level":"高阶","description":"desc","online":false}`)
 	assertStatus(t, w, 200)
 	c = assertJSON(t, w)
-	if c["title"] != "数据工程v2" || c["level"] != "高阶" {
+	if c["title"] != "数据工程v2" || c["level"] != "高阶" || c["online"] != false {
 		t.Fatalf("Update = %v", c)
 	}
 
@@ -162,6 +165,19 @@ func TestLessonHandler_CRUD(t *testing.T) {
 	if l["courseId"] != courseID || lid == "" {
 		t.Fatalf("Create by course = %v", l)
 	}
+	if l["status"] != "draft" {
+		t.Fatalf("Create status = %v, want draft", l["status"])
+	}
+
+	// 显式 published 可上架；非法状态拒绝
+	w = request(t, mux, "PUT", fmt.Sprintf("/lessons/%s", lid), `{"title":"课时1","courseId":"`+courseID+`","status":"published"}`)
+	assertStatus(t, w, 200)
+	l = assertJSON(t, w)
+	if l["status"] != "published" {
+		t.Fatalf("Update status = %v, want published", l["status"])
+	}
+	w = request(t, mux, "PUT", fmt.Sprintf("/lessons/%s", lid), `{"title":"课时1","courseId":"`+courseID+`","status":"online"}`)
+	assertStatus(t, w, 400)
 
 	// 课程不存在
 	w = request(t, mux, "POST", "/courses/nonexistent/lessons", `{"title":"x"}`)
@@ -202,6 +218,9 @@ func TestLessonHandler_CRUD(t *testing.T) {
 	l = assertJSON(t, w)
 	if l["title"] != "v2" || l["content"] != "a/index.html" {
 		t.Fatalf("Update = %v", l)
+	}
+	if l["status"] != "published" {
+		t.Fatalf("Update 未带 status 应保留原状态，got %v", l["status"])
 	}
 
 	w = request(t, mux, "PUT", fmt.Sprintf("/lessons/%s", lid), `{`)

@@ -29,6 +29,7 @@ class _CourseEditorState extends State<CourseEditor> {
   late final TextEditingController _name;
   late final TextEditingController _description;
   late String _level;
+  late bool _online;
   final List<CardDraft> _requirement = [];
   final List<CardDraft> _intent = [];
   bool _saving = false;
@@ -44,6 +45,7 @@ class _CourseEditorState extends State<CourseEditor> {
     _name = TextEditingController(text: course?.name ?? '');
     _description = TextEditingController(text: course?.description ?? '');
     _level = course?.level ?? qc.levels.first;
+    _online = course?.online ?? false;
     for (final card in course?.requirement ?? const <TeachingCard>[]) {
       _requirement.add(CardDraft(title: card.title, content: card.content));
     }
@@ -100,6 +102,7 @@ class _CourseEditorState extends State<CourseEditor> {
           name: name,
           level: _level,
           description: _description.text.trim(),
+          online: _online,
           requirement: _collect(_requirement),
           intent: _collect(_intent),
         ),
@@ -175,7 +178,19 @@ class _CourseEditorState extends State<CourseEditor> {
                   maxLines: 4,
                   decoration: const InputDecoration(labelText: '课程介绍'),
                 ),
-                const SizedBox(height: 24),
+                const SizedBox(height: 12),
+                Material(
+                  type: MaterialType.transparency,
+                  child: SwitchListTile(
+                    key: const ValueKey('course-online'),
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('上架课堂'),
+                    subtitle: const Text('开启后课程下发到课堂（online: true）'),
+                    value: _online,
+                    onChanged: (value) => setState(() => _online = value),
+                  ),
+                ),
+                const SizedBox(height: 12),
                 const Text(
                   '课程需求',
                   style: TextStyle(
