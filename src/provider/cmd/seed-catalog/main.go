@@ -128,7 +128,7 @@ func loadProd(backend store.Store) courseJSON {
 }
 
 // seedProd 生产实习：模块展平为课时（按创建顺序分配自增 ID），正文存 Scene.VerifyTip。
-func seedProd(lessons *store.OSSStore[domain.Lesson], scenes *store.OSSStore[domain.Scene], course *domain.Course, prod courseJSON) {
+func seedProd(lessons *store.LessonStore, scenes *store.SceneStore, course *domain.Course, prod courseJSON) {
 	for _, m := range prod.Modules {
 		for _, l := range m.Lessons {
 			lesson := lessons.Create(&domain.Lesson{
@@ -149,7 +149,7 @@ func seedProd(lessons *store.OSSStore[domain.Lesson], scenes *store.OSSStore[dom
 }
 
 // seedLocked 暂未开放课程：课时占位（仍按结构化课时 + 场景写入）。
-func seedLocked(lessons *store.OSSStore[domain.Lesson], scenes *store.OSSStore[domain.Scene], course *domain.Course, spec courseSpec) {
+func seedLocked(lessons *store.LessonStore, scenes *store.SceneStore, course *domain.Course, spec courseSpec) {
 	for _, title := range spec.Lessons {
 		lesson := lessons.Create(&domain.Lesson{
 			CourseID: course.ID,

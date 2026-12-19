@@ -1,97 +1,67 @@
 package store
 
-import "github.com/quanttide/qtcloud-course-provider/internal/domain"
+import (
+	"fmt"
 
-// BlueprintStore 是课程蓝图的内存存储（主键 = courseId）。
+	"github.com/quanttide/qtcloud-course-provider/internal/domain"
+)
+
+// BlueprintStore 是课程蓝图（主键 = courseId）的存储。
 type BlueprintStore struct {
-	*BaseStore[domain.Blueprint]
+	*tableStore[domain.Blueprint]
 }
 
 func NewBlueprintStore() *BlueprintStore {
-	return &BlueprintStore{BaseStore: NewBaseStore[domain.Blueprint]("bpr")}
+	return newBlueprintStore(newSnapshotStorage(nil))
 }
 
-func (s *BlueprintStore) Create(b *domain.Blueprint) *domain.Blueprint {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	clone := *b
-	clone.ID = s.nextID()
-	s.data[clone.ID] = &clone
-	return &clone
-}
-
-func (s *BlueprintStore) Update(b *domain.Blueprint) (*domain.Blueprint, bool) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	existing, ok := s.data[b.ID]
-	if !ok {
-		return nil, false
+func NewOSSBlueprintStore(backend Store) (*BlueprintStore, error) {
+	if backend == nil {
+		return nil, fmt.Errorf("oss store blueprints: backend is nil")
 	}
-	existing.Chapters = b.Chapters
-	return existing, true
+	return newBlueprintStore(newSnapshotStorage(backend)), nil
 }
 
-// ExampleStore 是例子版本的内存存储（主键 = courseId:version）。
+func newBlueprintStore(st *snapshotStorage) *BlueprintStore {
+	return &BlueprintStore{tableStore: newTableStore[domain.Blueprint](st, "bpr", "blueprints")}
+}
+
+// ExampleStore 是例子版本（主键 = courseId:version）的存储。
 type ExampleStore struct {
-	*BaseStore[domain.Example]
+	*tableStore[domain.Example]
 }
 
 func NewExampleStore() *ExampleStore {
-	return &ExampleStore{BaseStore: NewBaseStore[domain.Example]("ex")}
+	return newExampleStore(newSnapshotStorage(nil))
 }
 
-func (s *ExampleStore) Create(e *domain.Example) *domain.Example {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	clone := *e
-	clone.ID = s.nextID()
-	s.data[clone.ID] = &clone
-	return &clone
-}
-
-func (s *ExampleStore) Update(e *domain.Example) (*domain.Example, bool) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	existing, ok := s.data[e.ID]
-	if !ok {
-		return nil, false
+func NewOSSExampleStore(backend Store) (*ExampleStore, error) {
+	if backend == nil {
+		return nil, fmt.Errorf("oss store examples: backend is nil")
 	}
-	existing.CourseID = e.CourseID
-	existing.Version = e.Version
-	existing.Label = e.Label
-	existing.WorkForm = e.WorkForm
-	existing.Lessons = e.Lessons
-	return existing, true
+	return newExampleStore(newSnapshotStorage(backend)), nil
 }
 
-// PlanStore 是计划的内存存储（主键 = courseId:example:scope）。
+func newExampleStore(st *snapshotStorage) *ExampleStore {
+	return &ExampleStore{tableStore: newTableStore[domain.Example](st, "ex", "examples")}
+}
+
+// PlanStore 是计划（主键 = courseId:example:scope）的存储。
 type PlanStore struct {
-	*BaseStore[domain.Plan]
+	*tableStore[domain.Plan]
 }
 
 func NewPlanStore() *PlanStore {
-	return &PlanStore{BaseStore: NewBaseStore[domain.Plan]("plan")}
+	return newPlanStore(newSnapshotStorage(nil))
 }
 
-func (s *PlanStore) Create(p *domain.Plan) *domain.Plan {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	clone := *p
-	clone.ID = s.nextID()
-	s.data[clone.ID] = &clone
-	return &clone
-}
-
-func (s *PlanStore) Update(p *domain.Plan) (*domain.Plan, bool) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	existing, ok := s.data[p.ID]
-	if !ok {
-		return nil, false
+func NewOSSPlanStore(backend Store) (*PlanStore, error) {
+	if backend == nil {
+		return nil, fmt.Errorf("oss store plans: backend is nil")
 	}
-	existing.CourseID = p.CourseID
-	existing.Example = p.Example
-	existing.Scope = p.Scope
-	existing.Lessons = p.Lessons
-	return existing, true
+	return newPlanStore(newSnapshotStorage(backend)), nil
+}
+
+func newPlanStore(st *snapshotStorage) *PlanStore {
+	return &PlanStore{tableStore: newTableStore[domain.Plan](st, "plan", "plans")}
 }

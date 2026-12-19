@@ -97,7 +97,7 @@ func main() {
 
 // ensureCourse 按课程 ID（topic 目录名）复用课程，不存在才创建。
 // 课程是容器，已有记录时只挂课时、不改名——名字归 profile 仓的 README，由人维护。
-func ensureCourse(courses *store.OSSStore[domain.Course], topic, name, desc string) *domain.Course {
+func ensureCourse(courses *store.CourseStore, topic, name, desc string) *domain.Course {
 	if c, ok := courses.Get(topic); ok {
 		// 已存在的课程按本次读到的内容补齐（标题/路由短名/介绍），不改 id
 		c.Title = name
@@ -122,7 +122,7 @@ func ensureCourse(courses *store.OSSStore[domain.Course], topic, name, desc stri
 
 // upsertLesson 以固定 ID 建课时：已存在时按 overwrite 决定跳过或删旧重建（连带场景与标准）。
 // 固定 ID 是 lite 定位课时的依据（<topic>-<课时目录>），不能随重灌变化。
-func upsertLesson(lessons *store.OSSStore[domain.Lesson], scenes *store.OSSStore[domain.Scene], criteria *store.OSSStore[domain.Criterion],
+func upsertLesson(lessons *store.LessonStore, scenes *store.SceneStore, criteria *store.CriterionStore,
 	l *domain.Lesson, id string, overwrite bool) *domain.Lesson {
 	if _, ok := lessons.Get(id); ok {
 		if !overwrite {
@@ -147,8 +147,8 @@ func upsertLesson(lessons *store.OSSStore[domain.Lesson], scenes *store.OSSStore
 // seedProfile 把 data/profile 的每个课程目录灌成 Course → Lesson → Scene + Criterion。
 // 只吃带 index.json 的课时目录（图文课件）；视频课时走 seedVideo。
 func seedProfile(root string, overwrite bool,
-	courses *store.OSSStore[domain.Course], lessons *store.OSSStore[domain.Lesson],
-	scenes *store.OSSStore[domain.Scene], criteria *store.OSSStore[domain.Criterion]) (int, int, int, int) {
+	courses *store.CourseStore, lessons *store.LessonStore,
+	scenes *store.SceneStore, criteria *store.CriterionStore) (int, int, int, int) {
 
 	entries, err := os.ReadDir(root)
 	if err != nil {
@@ -240,8 +240,8 @@ func seedProfile(root string, overwrite bool,
 // seedVideo 装载视频课时（数据桶 source/vibe-coding 落地后的目录）：每课时一目录，场景 json 带 videoUrl + steps。
 // 课程本身归 profile 仓的 README，由 seedProfile 建——这里不建、不改名，仓里与代码里都不留课程数据。
 func seedVideo(dir string, overwrite bool,
-	courses *store.OSSStore[domain.Course], lessons *store.OSSStore[domain.Lesson],
-	scenes *store.OSSStore[domain.Scene], criteria *store.OSSStore[domain.Criterion]) (int, int) {
+	courses *store.CourseStore, lessons *store.LessonStore,
+	scenes *store.SceneStore, criteria *store.CriterionStore) (int, int) {
 
 	topic := filepath.Base(filepath.Clean(dir)) // vibe-coding
 	course, ok := courses.Get(topic)

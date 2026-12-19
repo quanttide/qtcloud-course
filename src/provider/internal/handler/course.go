@@ -1,10 +1,16 @@
 package handler
 
 import (
+	"errors"
 	"net/http"
 
 	"github.com/quanttide/qtcloud-course-provider/internal/domain"
+	"github.com/quanttide/quanttide-core-toolkit/packages/go/pkg/crud"
+	"github.com/quanttide/quanttide-core-toolkit/packages/go/pkg/httpx"
+	corestorage "github.com/quanttide/quanttide-core-toolkit/packages/go/pkg/storage"
 )
+
+var errNameExists = errors.New("name already exists")
 
 // CourseHandler 提供 Course 的标准 CRUD，删除时级联删掉其下的课时、场景与验收标准。
 type CourseHandler struct {
@@ -12,7 +18,7 @@ type CourseHandler struct {
 	lessons  LessonStorer
 	scenes   SceneStorer
 	criteria CriterionStorer
-	crud     *CRUDHandler[domain.Course]
+	crud     *crud.Handler[domain.Course]
 }
 
 // NewCourseHandler 创建 Course handler（带级联依赖）。
@@ -22,25 +28,85 @@ func NewCourseHandler(s CourseStorer, ls LessonStorer, ss SceneStorer, cs Criter
 		lessons:  ls,
 		scenes:   ss,
 		criteria: cs,
-		crud: NewCRUDHandler(
-			s,
-			func(c *domain.Course) string {
+		crud: crud.NewHandler[domain.Course](courseRepo{s: s}, crud.Options[domain.Course]{
+			Envelope: httpx.Flat,
+			Validate: func(c *domain.Course) error {
 				if c.Name == "" {
-					return "name is required"
+					return errors.New("name is required")
 				}
-				return ""
+				return nil
 			},
-			func(c *domain.Course, id string) { c.ID = id },
-		).WithNameCheck(
-			func(name string) string {
-				if s.NameExists(name, func(c *domain.Course) string { return c.Name }) {
-					return "name already exists"
-				}
-				return ""
-			},
-			func(c *domain.Course) string { return c.Name },
-		),
+			ETag:   func() string { return s.ETag() },
+			Mapper: errorMapperFunc(courseHTTPError),
+		}),
 	}
+}
+
+type errorMapperFunc func(error) (int, string, string)
+
+func (f errorMapperFunc) Map(err error) (int, string, string) { return f(err) }
+
+// courseHTTPError 把仓储/校验错误映射成课程接口既有口径（扁平 {"error":"<msg>"}）。
+func courseHTTPError(err error) (int, string, string) {
+	var ve *crud.ValidationError
+	switch {
+	case errors.Is(err, corestorage.ErrNotFound):
+		return http.StatusNotFound, "not found", "not found"
+	case errors.Is(err, errNameExists):
+		return http.StatusConflict, "name already exists", "name already exists"
+	case errors.Is(err, crud.ErrInvalidBody):
+		return http.StatusBadRequest, "invalid request body", "invalid request body"
+	case errors.Is(err, crud.ErrPreconditionFailed):
+		return http.StatusPreconditionFailed, "etag mismatch", "etag mismatch"
+	case errors.As(err, &ve):
+		return http.StatusBadRequest, ve.Msg, ve.Msg
+	default:
+		return http.StatusInternalServerError, err.Error(), err.Error()
+	}
+}
+
+// courseRepo 把 CourseStorer 适配成 core crud 所需的 repo.Repository。
+type courseRepo struct {
+	s CourseStorer
+}
+
+func (r courseRepo) List() ([]*domain.Course, error) {
+	return r.s.List(), nil
+}
+
+func (r courseRepo) Get(id string) (*domain.Course, error) {
+	c, ok := r.s.Get(id)
+	if !ok {
+		return nil, corestorage.ErrNotFound
+	}
+	return c, nil
+}
+
+func (r courseRepo) Create(c *domain.Course) (*domain.Course, error) {
+	if r.s.NameExists(c.Name, func(x *domain.Course) string { return x.Name }) {
+		return nil, errNameExists
+	}
+	created := r.s.Create(c)
+	if created == nil {
+		return nil, errors.New("course not saved")
+	}
+	return created, nil
+}
+
+func (r courseRepo) Update(id string, c *domain.Course) (*domain.Course, error) {
+	c.ID = id
+	updated, ok := r.s.Update(c)
+	if !ok {
+		return nil, corestorage.ErrNotFound
+	}
+	return updated, nil
+}
+
+func (r courseRepo) Delete(id string) error {
+	if !r.s.Delete(id) {
+		return corestorage.ErrNotFound
+	}
+	return nil
 }
 
 // List GET /courses

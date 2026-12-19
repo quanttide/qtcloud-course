@@ -3,7 +3,18 @@ package handler
 
 import "github.com/quanttide/qtcloud-course-provider/internal/domain"
 
-// NameChecker 提供 name 重复校验（内存与 OSS 均嵌入 BaseStore 实现）。
+// CRUDStore 是泛型处理器所需的存储接口（内存与 OSS 域存储均具备）。
+type CRUDStore[T any] interface {
+	List() []*T
+	Get(string) (*T, bool)
+	Create(*T) *T
+	Update(*T) (*T, bool)
+	Delete(string) bool
+	Restore(*T) bool
+	ETag() string
+}
+
+// NameChecker 提供 name 重复校验。
 type NameChecker[T any] interface {
 	NameExists(name string, getName func(*T) string) bool
 }

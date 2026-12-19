@@ -1,33 +1,28 @@
 package store
 
-import "github.com/quanttide/qtcloud-course-provider/internal/domain"
+import (
+	"fmt"
 
-// CriterionStore 是 Criterion（验收标准）的内存存储。
+	"github.com/quanttide/qtcloud-course-provider/internal/domain"
+)
+
+// CriterionStore 是 Criterion（验收标准）的存储。
 // id 学习云直连，description 为课程侧事实源；无 slug（title 即标准名称）。
 type CriterionStore struct {
-	*BaseStore[domain.Criterion]
+	*tableStore[domain.Criterion]
 }
 
 func NewCriterionStore() *CriterionStore {
-	return &CriterionStore{BaseStore: NewBaseStore[domain.Criterion]("cri")}
+	return newCriterionStore(newSnapshotStorage(nil))
 }
 
-func (s *CriterionStore) Create(c *domain.Criterion) *domain.Criterion {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	clone := *c
-	clone.ID = s.nextID()
-	s.data[clone.ID] = &clone
-	return &clone
-}
-
-func (s *CriterionStore) Update(c *domain.Criterion) (*domain.Criterion, bool) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if _, ok := s.data[c.ID]; !ok {
-		return nil, false
+func NewOSSCriterionStore(backend Store) (*CriterionStore, error) {
+	if backend == nil {
+		return nil, fmt.Errorf("oss store criteria: backend is nil")
 	}
-	clone := *c
-	s.data[clone.ID] = &clone
-	return &clone, true
+	return newCriterionStore(newSnapshotStorage(backend)), nil
+}
+
+func newCriterionStore(st *snapshotStorage) *CriterionStore {
+	return &CriterionStore{tableStore: newTableStore[domain.Criterion](st, "cri", "criteria")}
 }

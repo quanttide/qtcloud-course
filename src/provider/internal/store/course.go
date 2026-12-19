@@ -1,45 +1,27 @@
 package store
 
-import "github.com/quanttide/qtcloud-course-provider/internal/domain"
+import (
+	"fmt"
 
-// CourseStore 是 Course 的内存存储。
+	"github.com/quanttide/qtcloud-course-provider/internal/domain"
+)
+
+// CourseStore 是 Course 的存储（内存或对象存储快照，内建通用表能力）。
 type CourseStore struct {
-	*BaseStore[domain.Course]
+	*tableStore[domain.Course]
 }
 
 func NewCourseStore() *CourseStore {
-	return &CourseStore{BaseStore: NewBaseStore[domain.Course]("cour")}
+	return newCourseStore(newSnapshotStorage(nil))
 }
 
-func (s *CourseStore) Create(c *domain.Course) *domain.Course {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	clone := *c
-	clone.ID = s.nextID()
-	s.data[clone.ID] = &clone
-	return &clone
-}
-
-func (s *CourseStore) Update(c *domain.Course) (*domain.Course, bool) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	existing, ok := s.data[c.ID]
-	if !ok {
-		return nil, false
+func NewOSSCourseStore(backend Store) (*CourseStore, error) {
+	if backend == nil {
+		return nil, fmt.Errorf("oss store courses: backend is nil")
 	}
-	existing.Title = c.Title
-	existing.Name = c.Name
-	existing.Level = c.Level
-	existing.Description = c.Description
-	existing.Online = c.Online
-	existing.Icon = c.Icon
-	existing.Badge = c.Badge
-	existing.BadgeClass = c.BadgeClass
-	existing.Difficulty = c.Difficulty
-	existing.Audience = c.Audience
-	existing.Modules = c.Modules
-	existing.Stages = c.Stages
-	existing.Requirement = c.Requirement
-	existing.Intent = c.Intent
-	return existing, true
+	return newCourseStore(newSnapshotStorage(backend)), nil
+}
+
+func newCourseStore(st *snapshotStorage) *CourseStore {
+	return &CourseStore{tableStore: newTableStore[domain.Course](st, "cour", "courses")}
 }

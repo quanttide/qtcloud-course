@@ -1,5 +1,13 @@
 # CHANGELOG
 
+## [0.2.5-alpha.2] - 2026-12-19
+
+### Changed
+
+- 存储层接入 `quanttide-core-toolkit/packages/go` `v0.1.0-alpha.5`：删除本地 `BaseStore` / `OSSStore` 泛型骨架，七类领域存储改为 core `repo.Collection` + 快照适配器；`{table}.json` 快照格式、对象键、60 秒缓存、ID 续号、ETag 与级联回滚语义不变
+- 课程 CRUD handler 改用 core `crud.Handler`（校验、错误映射与 ETag 护栏），删除本地 `CRUDHandler`；写入与响应契约不变
+- seed / seed-catalog 改用具体领域存储类型
+
 ## [0.2.5-alpha.1] - 2026-12-18
 
 ### Added

@@ -1,48 +1,27 @@
 package store
 
-import "github.com/quanttide/qtcloud-course-provider/internal/domain"
+import (
+	"fmt"
 
-// LessonStore 是 Lesson 的内存存储。
+	"github.com/quanttide/qtcloud-course-provider/internal/domain"
+)
+
+// LessonStore 是 Lesson 的存储（内存或对象存储快照，内建通用表能力）。
 type LessonStore struct {
-	*BaseStore[domain.Lesson]
+	*tableStore[domain.Lesson]
 }
 
 func NewLessonStore() *LessonStore {
-	return &LessonStore{BaseStore: NewBaseStore[domain.Lesson]("less")}
+	return newLessonStore(newSnapshotStorage(nil))
 }
 
-func (s *LessonStore) Create(l *domain.Lesson) *domain.Lesson {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	clone := *l
-	clone.ID = s.nextID()
-	s.data[clone.ID] = &clone
-	return &clone
-}
-
-func (s *LessonStore) Update(l *domain.Lesson) (*domain.Lesson, bool) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	existing, ok := s.data[l.ID]
-	if !ok {
-		return nil, false
+func NewOSSLessonStore(backend Store) (*LessonStore, error) {
+	if backend == nil {
+		return nil, fmt.Errorf("oss store lessons: backend is nil")
 	}
-	existing.Title = l.Title
-	existing.CourseID = l.CourseID
-	existing.Content = l.Content
-	existing.Status = l.Status
-	existing.LiteID = l.LiteID
-	existing.Description = l.Description
-	existing.Kicker = l.Kicker
-	existing.Phase = l.Phase
-	existing.Lede = l.Lede
-	existing.Steps = l.Steps
-	existing.Tip = l.Tip
-	existing.Foot = l.Foot
-	existing.Type = l.Type
-	existing.Duration = l.Duration
-	existing.Requirement = l.Requirement
-	existing.Intent = l.Intent
-	existing.Blueprint = l.Blueprint
-	return existing, true
+	return newLessonStore(newSnapshotStorage(backend)), nil
+}
+
+func newLessonStore(st *snapshotStorage) *LessonStore {
+	return &LessonStore{tableStore: newTableStore[domain.Lesson](st, "less", "lessons")}
 }

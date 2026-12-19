@@ -6,9 +6,9 @@
 
 ## 技术栈
 
-- Go 1.22+
-- 纯标准库 `net/http`（增强 ServeMux），无外部依赖
-- 当前使用内存存储，重启后数据丢失
+- Go 1.26
+- `net/http` 增强 ServeMux；仓储与泛型 CRUD 用 `quanttide-core-toolkit`（`repo` / `crud`）
+- 存储：默认内存；`QTCLOUD_COURSE_STORE=oss|local` 时每表一个 `{table}.json` 快照对象
 
 
 ## 生产构建
