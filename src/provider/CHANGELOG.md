@@ -1,6 +1,6 @@
 # CHANGELOG
 
-## [Unreleased]
+## [0.2.5-alpha.3] - 2026-12-21
 
 ### Added
 
@@ -9,7 +9,6 @@
 ### Changed
 
 - 课程示例归课程云持有，qtclass 侧车彻底移除；示例经课程云实体随 `/content` 下发
-
 
 ## [0.2.5-alpha.2] - 2026-12-19
 
