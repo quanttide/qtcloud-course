@@ -1,5 +1,16 @@
 # CHANGELOG
 
+## [Unreleased]
+
+### Added
+
+- 课程实体新增 `examples`（课程详情页示例：`title` / `action` / `url` / `note`），随课程 CRUD 读写；原 qtclass 侧车 `course/examples.json` 归位课程云
+
+### Changed
+
+- 课程示例归课程云持有，qtclass 侧车彻底移除；示例经课程云实体随 `/content` 下发
+
+
 ## [0.2.5-alpha.2] - 2026-12-19
 
 ### Changed

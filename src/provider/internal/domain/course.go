@@ -33,6 +33,17 @@ type Course struct {
 	Stages      []CourseStage `json:"stages,omitempty"`
 	Requirement *Requirement  `json:"requirement,omitempty"`
 	Intent      *Intent       `json:"intent,omitempty"`
+	// 课程详情页示例（展示投影，原 qtclass 侧车 examples 归位课程实体）：
+	// 随课程实体读写，/content 装配时补上 course 键下发。
+	Examples []CourseExample `json:"examples,omitempty"`
+}
+
+// CourseExample 是课程详情页的示例条目（展示投影）：标题、动作、链接与说明。
+type CourseExample struct {
+	Title  string `json:"title"`
+	Action string `json:"action"`
+	URL    string `json:"url"`
+	Note   string `json:"note"`
 }
 
 // CourseStage 是课程在 Studio / Lite 中的阶段编排：阶段标识、名称与按序课时 ID。

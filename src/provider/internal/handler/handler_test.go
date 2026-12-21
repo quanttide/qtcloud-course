@@ -125,11 +125,15 @@ func TestCourseHandler_WriteOps(t *testing.T) {
 	w = request(t, mux, "POST", "/courses", `{"name":"数据工程"}`)
 	assertStatus(t, w, 409)
 
-	w = request(t, mux, "PUT", fmt.Sprintf("/courses/%s", cid), `{"title":"数据工程v2","name":"data-engineering","level":"高阶","description":"desc","online":false}`)
+	w = request(t, mux, "PUT", fmt.Sprintf("/courses/%s", cid), `{"title":"数据工程v2","name":"data-engineering","level":"高阶","description":"desc","online":false,"examples":[{"title":"示例游戏","action":"试玩","url":"https://example.com/game","note":"示例说明"}]}`)
 	assertStatus(t, w, 200)
 	c = assertJSON(t, w)
 	if c["title"] != "数据工程v2" || c["level"] != "高阶" || c["online"] != false {
 		t.Fatalf("Update = %v", c)
+	}
+	examples, ok := c["examples"].([]any)
+	if !ok || len(examples) != 1 || examples[0].(map[string]any)["title"] != "示例游戏" {
+		t.Fatalf("Update examples = %v", c["examples"])
 	}
 
 	w = request(t, mux, "PUT", fmt.Sprintf("/courses/%s", cid), `{`)

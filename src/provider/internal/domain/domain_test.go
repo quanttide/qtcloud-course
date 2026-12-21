@@ -22,6 +22,7 @@ func TestCourse_DisplayFieldsJSON(t *testing.T) {
 		Icon: "🎧", Badge: "入门", BadgeClass: "beginner", Difficulty: "入门",
 		Audience: "不会写代码的人", Modules: []string{"照着做", "换个壳"},
 		Stages: []CourseStage{{ID: "s1", Name: "第一章", LessonIDs: []string{"less-1"}}},
+		Examples: []CourseExample{{Title: "示例游戏", Action: "试玩", URL: "https://example.com/game", Note: "示例说明"}},
 	}
 	b, _ := json.Marshal(c)
 	var got Course
@@ -30,6 +31,9 @@ func TestCourse_DisplayFieldsJSON(t *testing.T) {
 	}
 	if got.Icon != "🎧" || got.Difficulty != "入门" || len(got.Modules) != 2 || len(got.Stages) != 1 || got.Stages[0].LessonIDs[0] != "less-1" {
 		t.Fatalf("roundtrip = %+v", got)
+	}
+	if len(got.Examples) != 1 || got.Examples[0].Title != "示例游戏" || got.Examples[0].Action != "试玩" || got.Examples[0].URL != "https://example.com/game" || got.Examples[0].Note != "示例说明" {
+		t.Fatalf("examples roundtrip = %+v", got.Examples)
 	}
 }
 
