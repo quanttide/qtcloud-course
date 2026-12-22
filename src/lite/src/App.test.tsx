@@ -160,6 +160,38 @@ describe('课程页', () => {
     expect(hrefs[1]).toBe('/lessons/demo-a/demo-a-lesson2')
   })
 
+  it('课时顺序照服务端下发，不按 ID 或标题在本端重排', async () => {
+    const courseId = '6f1c1a2e-0000-4000-8000-000000000001'
+    // 课程服务按课程蓝图（章序 → 章内序）下发：课时 ID 大小与顺序无关
+    const ordered = [
+      { title: '第三课', id: 'demo-a-lesson3', courseId, content: '' },
+      { title: '第一课', id: 'demo-a-lesson1', courseId, content: '' },
+      { title: '第二课', id: 'demo-a-lesson2', courseId, content: '' },
+    ]
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string) => {
+        const path = new URL(url, 'http://localhost').pathname
+        if (path === '/courses') return Promise.resolve(body(list.courses))
+        const courseLessons = path.match(/^\/courses\/([^/]+)\/lessons$/)?.at(1)
+        if (courseLessons) return Promise.resolve(body(courseLessons === courseId ? ordered : []))
+        return Promise.reject(new Error(`unexpected ${url}`))
+      }),
+    )
+    window.history.pushState({}, '', coursePath('demo-a'))
+    render(<App />)
+
+    expect(await screen.findByRole('heading', { level: 1, name: '示例课甲' })).toBeInTheDocument()
+    const hrefs = screen
+      .getAllByRole('listitem')
+      .map((item) => within(item).getByRole('link').getAttribute('href'))
+    expect(hrefs).toEqual([
+      '/lessons/demo-a/demo-a-lesson3',
+      '/lessons/demo-a/demo-a-lesson1',
+      '/lessons/demo-a/demo-a-lesson2',
+    ])
+  })
+
   it('没有课时 ID 的课时只显示占位，不生成成品课件入口', async () => {
     stubFetch()
     window.history.pushState({}, '', coursePath('demo-c'))

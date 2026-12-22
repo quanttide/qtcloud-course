@@ -8,21 +8,51 @@ import (
 )
 
 // LessonHandler 提供 Lesson 的 CRUD：全局接口 + 课程子资源接口。
+// 课时顺序的正本是课程蓝图（章序 + 章内序），本 handler 只把它摊平成列表顺序。
 type LessonHandler struct {
 	store          LessonStorer
 	courseStore    CourseStorer
 	sceneStore     SceneStorer
 	criterionStore CriterionStorer
+	blueprintStore BlueprintStorer
 }
 
-func NewLessonHandler(s LessonStorer, cs CourseStorer, ss SceneStorer, crs CriterionStorer) *LessonHandler {
-	return &LessonHandler{store: s, courseStore: cs, sceneStore: ss, criterionStore: crs}
+func NewLessonHandler(s LessonStorer, cs CourseStorer, ss SceneStorer, crs CriterionStorer, bps BlueprintStorer) *LessonHandler {
+	return &LessonHandler{store: s, courseStore: cs, sceneStore: ss, criterionStore: crs, blueprintStore: bps}
 }
 
-// List GET /lessons：全部课时，按 ID 升序（建课时顺序）。
+// listETag 合并课时表与蓝图表的快照 ETag：列表顺序同时由两者决定。
+func (h *LessonHandler) listETag() string {
+	if h.blueprintStore == nil {
+		return h.store.ETag()
+	}
+	return h.store.ETag() + h.blueprintStore.ETag()
+}
+
+// allBlueprints 是全局课时列表需要的全部蓝图（没接蓝图存储时为空，整份按 ID）。
+func (h *LessonHandler) allBlueprints() []*domain.Blueprint {
+	if h.blueprintStore == nil {
+		return nil
+	}
+	return h.blueprintStore.List()
+}
+
+// blueprintOf 取某课的蓝图（没接蓝图存储或本课没蓝图时为空，整门按 ID）。
+func (h *LessonHandler) blueprintOf(courseID string) []*domain.Blueprint {
+	if h.blueprintStore == nil {
+		return nil
+	}
+	bp, ok := h.blueprintStore.Get(courseID)
+	if !ok {
+		return nil
+	}
+	return []*domain.Blueprint{bp}
+}
+
+// List GET /lessons：全部课时，按课程分组、组内按课程蓝图摊平的顺序。
 func (h *LessonHandler) List(w http.ResponseWriter, r *http.Request) {
-	setETag(w, h.store.ETag())
-	writeJSON(w, http.StatusOK, sortedByID(h.store.List()))
+	setETag(w, h.listETag())
+	writeJSON(w, http.StatusOK, sortedLessons(h.store.List(), h.allBlueprints()))
 }
 
 // Get GET /lessons/{id}
@@ -124,11 +154,12 @@ func (h *LessonHandler) Delete(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// ListByCourse GET /courses/{courseId}/lessons：列出指定课程的课时，按 ID 升序（建课时顺序）。
+// ListByCourse GET /courses/{courseId}/lessons：列出指定课程的课时，按该课蓝图摊平的顺序。
+// 蓝图未列出的课时排在末尾、按 ID 兜底；课程没有蓝图时整门按 ID。
 func (h *LessonHandler) ListByCourse(w http.ResponseWriter, r *http.Request) {
 	courseID := r.PathValue("courseId")
-	setETag(w, h.store.ETag())
-	writeJSON(w, http.StatusOK, sortedByID(h.store.ListWhere("courseId", courseID)))
+	setETag(w, h.listETag())
+	writeJSON(w, http.StatusOK, sortedLessons(h.store.ListWhere("courseId", courseID), h.blueprintOf(courseID)))
 }
 
 // CreateByCourse POST /courses/{courseId}/lessons：在指定课程下创建课时。

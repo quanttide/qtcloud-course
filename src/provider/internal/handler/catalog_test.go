@@ -17,9 +17,10 @@ import (
 func setupReadMux() (*http.ServeMux, *store.CourseStore, *store.LessonStore) {
 	cs := store.NewCourseStore()
 	ls := store.NewLessonStore()
+	bps := store.NewBlueprintStore()
 
 	cr := NewCourseReadHandler(cs)
-	lh := NewLessonHandler(ls, cs, store.NewSceneStore(), store.NewCriterionStore())
+	lh := NewLessonHandler(ls, cs, store.NewSceneStore(), store.NewCriterionStore(), bps)
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /courses", cr.List)
@@ -65,8 +66,8 @@ func TestCourseList_SortOrder(t *testing.T) {
 	}
 }
 
-// 课时列表按建课时顺序（ID 数值升序）返回：less-2 必须排在 less-10 前。
-func TestLessonList_SortedByID(t *testing.T) {
+// 课程没有蓝图时课时列表按 ID 兜底（less-2 排在 less-10 前）；有蓝图的顺序另测。
+func TestLessonList_NoBlueprintFallsBackToID(t *testing.T) {
 	mux, cs, ls := setupReadMux()
 	c := cs.Create(&domain.Course{Title: "生产实习", Name: "prod", Level: "职业"})
 

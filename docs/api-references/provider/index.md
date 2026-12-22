@@ -21,7 +21,7 @@ qtcloud-course provider 的 HTTP 接口清单，按资源分组：
 - 存储经 `QTCLOUD_COURSE_STORE` 选择：`memory`（默认，测试用）或 `oss`（生产，每表一个对象）；
 - 场景的 `slug` 由服务端在创建时依据标题自动生成，无需传入；
 - 名称唯一性约束：Course 的 `name`、Lesson 的 `title`、Criterion 的 `title` 均全局唯一，重复创建返回 409；
-- 顺序约定：课程与课时列表按 ID 升序（自增 ID 按数值、固定 slug 按字典序），背景见 toolkit `packages/go/pkg/course.go`；
+- 顺序约定：课程列表按 ID 升序（自增 ID 按数值、固定 slug 按字典序）；课时顺序取自课程蓝图（章序 → 章内序，摊平成列表序），蓝图未列出的课时排末尾、按 ID 兜底，见 `provider/lessons`；
 - 计划组装端点依赖大模型：密钥未配置时组装回 502，读接口与提示词预览不受影响。
 
 ## 辅助接口

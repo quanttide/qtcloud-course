@@ -19,14 +19,22 @@ func setupMux() (*http.ServeMux, *store.CourseStore, *store.LessonStore, *store.
 
 // setupMuxWithCriteria 同上，额外返回 CriterionStore 供级联删除测试观察。
 func setupMuxWithCriteria() (*http.ServeMux, *store.CourseStore, *store.LessonStore, *store.SceneStore, *store.CriterionStore) {
+	mux, cs, ls, ss, crs, _ := setupMuxWithBlueprint()
+	return mux, cs, ls, ss, crs
+}
+
+// setupMuxWithBlueprint 同上，额外返回蓝图存储（课时顺序按蓝图摊平）。
+func setupMuxWithBlueprint() (*http.ServeMux, *store.CourseStore, *store.LessonStore, *store.SceneStore, *store.CriterionStore, *store.BlueprintStore) {
 	cs := store.NewCourseStore()
 	ls := store.NewLessonStore()
 	ss := store.NewSceneStore()
 	crs := store.NewCriterionStore()
+	bps := store.NewBlueprintStore()
 
 	ch := NewCourseHandler(cs, ls, ss, crs)
 	crh := NewCourseReadHandler(cs)
-	lh := NewLessonHandler(ls, cs, ss, crs)
+	lh := NewLessonHandler(ls, cs, ss, crs, bps)
+	bph := NewBlueprintHandler(bps, cs, ls)
 	sh := NewSceneHandler(ss, ls)
 	crith := NewCriterionHandler(crs, ls, ss)
 
@@ -56,7 +64,10 @@ func setupMuxWithCriteria() (*http.ServeMux, *store.CourseStore, *store.LessonSt
 	mux.HandleFunc("POST /lessons/{lessonId}/criteria", crith.CreateByLesson)
 	mux.HandleFunc("PUT /criteria/{id}", crith.Update)
 	mux.HandleFunc("DELETE /criteria/{id}", crith.Delete)
-	return mux, cs, ls, ss, crs
+	// Blueprint（课时顺序的正本）
+	mux.HandleFunc("GET /courses/{courseId}/blueprint", bph.Get)
+	mux.HandleFunc("PUT /courses/{courseId}/blueprint", bph.Put)
+	return mux, cs, ls, ss, crs, bps
 }
 
 func request(t *testing.T, mux *http.ServeMux, method, path, body string) *httptest.ResponseRecorder {
@@ -433,6 +444,76 @@ func TestCourseDeleteCascade(t *testing.T) {
 		t.Fatalf("级联未清空: courses=%d lessons=%d scenes=%d criteria=%d",
 			len(cs.List()), len(ls.List()), len(ss.List()), len(crs.List()))
 	}
+}
+
+// TestLessonListByBlueprintOrder 覆盖课时顺序取自课程蓝图：章序 → 章内序摊平成列表顺序，
+// 蓝图未列出的课时排末尾，没有蓝图的课程整门按 ID。全局列表与课程子路由同序。
+func TestLessonListByBlueprintOrder(t *testing.T) {
+	mux, _, _, _, _, _ := setupMuxWithBlueprint()
+
+	w := request(t, mux, "POST", "/courses", `{"name":"蓝图排序课"}`)
+	assertStatus(t, w, 201)
+	courseID := assertJSON(t, w)["id"].(string)
+
+	w = request(t, mux, "POST", "/courses", `{"name":"无蓝图课"}`)
+	assertStatus(t, w, 201)
+	plainCourseID := assertJSON(t, w)["id"].(string)
+
+	ids := make([]string, 0, 4)
+	for _, title := range []string{"课一", "课二", "课三", "课四"} {
+		w = request(t, mux, "POST", "/courses/"+courseID+"/lessons", `{"title":"`+title+`"}`)
+		assertStatus(t, w, 201)
+		ids = append(ids, assertJSON(t, w)["id"].(string))
+	}
+
+	// 蓝图：第一章课三、课一；第二章课四；课二没编排 → 排末尾
+	body := `{"chapters":[{"name":"第一章","lessons":["` + ids[2] + `","` + ids[0] + `"]},{"name":"第二章","lessons":["` + ids[3] + `"]}]}`
+	w = request(t, mux, "PUT", "/courses/"+courseID+"/blueprint", body)
+	assertStatus(t, w, 201)
+
+	want := []string{ids[2], ids[0], ids[3], ids[1]}
+	w = request(t, mux, "GET", "/courses/"+courseID+"/lessons", "")
+	assertStatus(t, w, 200)
+	arr := assertJSONArray(t, w)
+	if len(arr) != len(want) {
+		t.Fatalf("ListByCourse = %d 条, want %d", len(arr), len(want))
+	}
+	for i, item := range arr {
+		if got := item.(map[string]any)["id"]; got != want[i] {
+			t.Fatalf("按蓝图排序第 %d 条 = %v, want %s", i, got, want[i])
+		}
+	}
+
+	// 全局列表：本课课时也按蓝图序（Studio 课程页走这条）
+	w = request(t, mux, "GET", "/lessons", "")
+	assertStatus(t, w, 200)
+	var got []string
+	for _, item := range assertJSONArray(t, w) {
+		row := item.(map[string]any)
+		if row["courseId"] == courseID {
+			got = append(got, row["id"].(string))
+		}
+	}
+	for i, id := range want {
+		if got[i] != id {
+			t.Fatalf("全局列表第 %d 条 = %s, want %s", i, got[i], id)
+		}
+	}
+
+	// 没有蓝图的课程保持按 ID（新建即顺序），不被别课蓝图影响
+	w = request(t, mux, "POST", "/courses/"+plainCourseID+"/lessons", `{"title":"无蓝图课时一"}`)
+	assertStatus(t, w, 201)
+	plainID := assertJSON(t, w)["id"].(string)
+	w = request(t, mux, "GET", "/courses/"+plainCourseID+"/lessons", "")
+	assertStatus(t, w, 200)
+	if id := assertJSONArray(t, w)[0].(map[string]any)["id"]; id != plainID {
+		t.Fatalf("无蓝图课程首条 = %v, want %s", id, plainID)
+	}
+
+	// 蓝图里引用别的课程的课时要拒绝
+	w = request(t, mux, "PUT", "/courses/"+courseID+"/blueprint",
+		`{"chapters":[{"name":"第一章","lessons":["`+plainID+`"]}]}`)
+	assertStatus(t, w, 400)
 }
 
 func TestLessonDeleteCascade(t *testing.T) {

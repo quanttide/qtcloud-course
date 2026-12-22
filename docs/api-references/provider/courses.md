@@ -37,7 +37,7 @@
 - `difficulty`：课堂难度文案（如「入门」「实训」）；
 - `icon` / `badge` / `badgeClass`：课堂与 Studio 课程卡的展示徽章；
 - `audience` / `modules`：学员端画像与模块文案；
-- `stages`：Studio 阶段编排 `{id, name, lessonIds}`，`lessonIds` 是课时挂载锚点。
+- `stages`：Studio 阶段编排 `{id, name, lessonIds}`，`lessonIds` 是课时挂载锚点；它不是课时顺序的正本，顺序只看课程蓝图。
 
 课时不嵌在课程上：课时带 `courseId`，按课程取用 `GET /courses/{id}/lessons`。
 
@@ -60,6 +60,8 @@
 ```
 
 蓝图主键即 `courseId`；引用的课时必须存在且属于本课程，否则回 400。
+
+**蓝图是课时顺序的唯一正本**：章的先后、章内课时的先后，摊平后就是 `GET /courses/{id}/lessons` 的顺序（章序在前、章内序在后）。改蓝图即调序，见 `provider/lessons`。
 
 ## 例子 Example
 

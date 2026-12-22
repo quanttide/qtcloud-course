@@ -6,6 +6,8 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+
+	"github.com/quanttide/qtcloud-course-provider/internal/domain"
 )
 
 // writeJSON 写入 JSON 响应。
@@ -101,10 +103,71 @@ func numericSuffix(id string) (prefix string, n int, ok bool) {
 	return id[:i+1], v, true
 }
 
+// sortedLessons 按课程蓝图摊平的课时顺序排：先按课程分组（课时不跨课混排），
+// 组内按蓝图位置（章序 + 章内序）；蓝图未列出的课时排末尾、按 ID 兜底；
+// 课程没有蓝图时整门按 ID（与建课时顺序一致）。
+// nil 切片转成空数组，避免 JSON 出 null。
+func sortedLessons(items []*domain.Lesson, blueprints []*domain.Blueprint) []*domain.Lesson {
+	pos := map[string]int{}
+	for _, bp := range blueprints {
+		for id, p := range blueprintOrder(bp) {
+			pos[id] = p
+		}
+	}
+	out := items
+	if out == nil {
+		out = []*domain.Lesson{}
+	}
+	sort.SliceStable(out, func(i, j int) bool {
+		a, b := out[i], out[j]
+		if c := compareIDs(a.CourseID, b.CourseID); c != 0 {
+			return c < 0
+		}
+		pa, oka := pos[a.ID]
+		pb, okb := pos[b.ID]
+		switch {
+		case !oka && !okb:
+			return compareIDs(a.ID, b.ID) < 0
+		case !oka:
+			return false
+		case !okb:
+			return true
+		case pa != pb:
+			return pa < pb
+		default:
+			return compareIDs(a.ID, b.ID) < 0
+		}
+	})
+	return out
+}
+
+// blueprintOrder 把课程蓝图摊平成课时顺序：章序在前、章内序在后，序号从 1 连续累加。
+// 蓝图只存课时 ID、不复制课时数据；同一课时重复出现时取先出现的位置。
+func blueprintOrder(bp *domain.Blueprint) map[string]int {
+	pos := map[string]int{}
+	if bp == nil {
+		return pos
+	}
+	n := 0
+	for _, ch := range bp.Chapters {
+		for _, id := range ch.Lessons {
+			if id == "" {
+				continue
+			}
+			if _, ok := pos[id]; ok {
+				continue
+			}
+			n++
+			pos[id] = n
+		}
+	}
+	return pos
+}
+
 // sortedBySortOrder 按 sortOrder 升序返回列表（未设置 sortOrder 的排末尾）。
 //
 // 仅用于仍带 sortOrder 的场景列表（Scene）：顺序由写入方给定，读取方不该各写一遍排序。
-// 课程与课时已不带 sortOrder，顺序见 sortedByID。
+// 课时顺序见 sortedLessons（按课程蓝图摊平）。
 // nil 切片转成空数组，避免 JSON 出 null。
 func sortedBySortOrder[T any](items []*T) []*T {
 	out := items

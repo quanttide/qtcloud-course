@@ -21,7 +21,7 @@ func TestCourse_DisplayFieldsJSON(t *testing.T) {
 		ID: "vibe-coding", Title: "AI编程", Name: "vibe-coding", Level: "通识", Online: true,
 		Icon: "🎧", Badge: "入门", BadgeClass: "beginner", Difficulty: "入门",
 		Audience: "不会写代码的人", Modules: []string{"照着做", "换个壳"},
-		Stages: []CourseStage{{ID: "s1", Name: "第一章", LessonIDs: []string{"less-1"}}},
+		Stages:   []CourseStage{{ID: "s1", Name: "第一章", LessonIDs: []string{"less-1"}}},
 		Examples: []CourseExample{{Title: "示例游戏", Action: "试玩", URL: "https://example.com/game", Note: "示例说明"}},
 	}
 	b, _ := json.Marshal(c)
