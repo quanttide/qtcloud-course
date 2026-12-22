@@ -208,7 +208,8 @@ def test_help_lists_resource_groups(cli_binary):
         out = run(group, "--help")
         for sub in ["list", "get", "create", "update", "delete"]:
             assert sub in out, f"{group} help 缺 {sub}"
-        for removed in ["blueprint", "design", "preview"]:
+        # blueprint 已是正式子命令（course / lesson 都有）；design / preview 不再存在
+        for removed in ["design", "preview"]:
             assert removed not in out, f"{group} help 不应含 {removed}"
 
 
