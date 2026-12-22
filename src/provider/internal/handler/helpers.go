@@ -1,6 +1,8 @@
 package handler
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"net/http"
 	"sort"
@@ -101,6 +103,17 @@ func numericSuffix(id string) (prefix string, n int, ok bool) {
 		return "", 0, false
 	}
 	return id[:i+1], v, true
+}
+
+// combineETags 把几张表的快照 ETag 折成一个合法 entity-tag。
+// 直接把两个带引号的 ETag 拼起来会得到 "a""b" 这种非法值，所以再哈希一层。
+func combineETags(etags ...string) string {
+	h := sha256.New()
+	for _, e := range etags {
+		h.Write([]byte(e))
+		h.Write([]byte{0})
+	}
+	return `"` + hex.EncodeToString(h.Sum(nil)) + `"`
 }
 
 // sortedLessons 按课程蓝图摊平的课时顺序排：先按课程分组（课时不跨课混排），

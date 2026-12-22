@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## [Unreleased]
+
+### Fixed
+
+- 课时列表的 `ETag` 改为合并后再哈希：此前把课时表与蓝图表两个带引号的 ETag 直接拼在一起（`"a""b"`），不是合法 entity-tag
+
 ## [0.2.5-rc.1] - 2026-12-22
 
 ### Changed

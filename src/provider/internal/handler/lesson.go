@@ -26,7 +26,7 @@ func (h *LessonHandler) listETag() string {
 	if h.blueprintStore == nil {
 		return h.store.ETag()
 	}
-	return h.store.ETag() + h.blueprintStore.ETag()
+	return combineETags(h.store.ETag(), h.blueprintStore.ETag())
 }
 
 // allBlueprints 是全局课时列表需要的全部蓝图（没接蓝图存储时为空，整份按 ID）。

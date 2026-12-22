@@ -514,6 +514,27 @@ func TestLessonListByBlueprintOrder(t *testing.T) {
 	w = request(t, mux, "PUT", "/courses/"+courseID+"/blueprint",
 		`{"chapters":[{"name":"第一章","lessons":["`+plainID+`"]}]}`)
 	assertStatus(t, w, 400)
+
+	// 列表 ETag 是合并课时表与蓝图表后的一个合法 entity-tag（形如 "64 位 hex"），
+	// 改蓝图后必须变——否则客户端按 ETag 缓存会一直拿旧顺序
+	w = request(t, mux, "GET", "/courses/"+courseID+"/lessons", "")
+	assertStatus(t, w, 200)
+	etagBefore := w.Header().Get("ETag")
+	if len(etagBefore) != 66 || etagBefore[0] != '"' || etagBefore[65] != '"' ||
+		strings.Contains(etagBefore[1:65], `"`) {
+		t.Fatalf("ETag 形状不对: %q", etagBefore)
+	}
+	w = request(t, mux, "PUT", "/courses/"+courseID+"/blueprint",
+		`{"chapters":[{"name":"第一章","lessons":["`+ids[1]+`","`+ids[0]+`"]}]}`)
+	assertStatus(t, w, 200)
+	w = request(t, mux, "GET", "/courses/"+courseID+"/lessons", "")
+	assertStatus(t, w, 200)
+	if etagAfter := w.Header().Get("ETag"); etagAfter == etagBefore {
+		t.Fatalf("改蓝图后列表 ETag 未变: %q", etagAfter)
+	}
+	if first := assertJSONArray(t, w)[0].(map[string]any)["id"]; first != ids[1] {
+		t.Fatalf("改蓝图后首条 = %v, want %s", first, ids[1])
+	}
 }
 
 func TestLessonDeleteCascade(t *testing.T) {
