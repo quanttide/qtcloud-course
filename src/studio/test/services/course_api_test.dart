@@ -18,7 +18,7 @@ void main() {
             'id': 'cour-1',
             'title': '生产实习',
             'name': 'prod',
-            'level': '职业',
+            'level': '大一',
             'description': '真实课题',
           },
         ]),
@@ -36,7 +36,34 @@ void main() {
     expect(seen.method, 'GET');
     expect(seen.url.toString(), 'http://api.test/courses');
     expect(courses.single.title, '生产实习');
-    expect(courses.single.level, '职业');
+    expect(courses.single.level, '大一');
+  });
+
+  test('listLevels 发 GET /levels 并按 sortOrder 升序解析学年字典', () async {
+    late http.Request seen;
+    final client = MockClient((request) async {
+      seen = request;
+      return http.Response(
+        jsonEncode([
+          {'id': '研一', 'key': '研一', 'label': '研究生一年级', 'sortOrder': 5, 'enabled': true},
+          {'id': '大一', 'key': '大一', 'sortOrder': 1, 'enabled': true},
+        ]),
+        200,
+        headers: {'content-type': 'application/json; charset=utf-8'},
+      );
+    });
+    final api = CourseApi(
+      client: client,
+      baseUrl: 'http://api.test/',
+      tokenProvider: () async => null,
+    );
+
+    final levels = await api.listLevels();
+    expect(seen.method, 'GET');
+    expect(seen.url.toString(), 'http://api.test/levels');
+    expect(levels.map((level) => level.key), ['大一', '研一']);
+    expect(levels.last.display, '研究生一年级');
+    expect(levels.first.display, '大一');
   });
 
   test('listAllLessons 发 GET /lessons 并解析全部课时', () async {
@@ -77,7 +104,7 @@ void main() {
           'id': 'cour-1',
           'title': '生产实习',
           'name': 'prod',
-          'level': '职业',
+          'level': '大一',
           'description': '真实课题',
         }),
         201,
@@ -95,7 +122,7 @@ void main() {
         id: '',
         title: '生产实习',
         name: 'prod',
-        level: '职业',
+        level: '大一',
         description: '真实课题',
       ),
     );
@@ -234,7 +261,7 @@ void main() {
             'id': 'cour-1',
             'title': '生产实习',
             'name': 'prod',
-            'level': '职业',
+            'level': '大一',
             'description': '真实课题',
             'requirement': {
               'cards': [
@@ -496,7 +523,7 @@ void main() {
       'id': 'cour-1',
       'title': '生产实习',
       'name': 'prod',
-      'level': '职业',
+      'level': '大一',
       'description': '真实课题',
       'online': true,
     });

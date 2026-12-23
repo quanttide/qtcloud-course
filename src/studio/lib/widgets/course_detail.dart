@@ -8,6 +8,7 @@ class CourseDetail extends StatelessWidget {
   const CourseDetail({
     super.key,
     required this.course,
+    this.levels = const [],
     required this.courseIndex,
     required this.lessons,
     required this.onEditCourse,
@@ -24,6 +25,7 @@ class CourseDetail extends StatelessWidget {
   });
 
   final StudioCourse course;
+  final List<CourseLevel> levels;
   final int courseIndex;
   final List<StudioLesson> lessons;
   final VoidCallback onEditCourse;
@@ -91,7 +93,7 @@ class CourseDetail extends StatelessWidget {
                       runSpacing: 6,
                       children: [
                         _MetaItem(label: '路由', value: course.name),
-                        _MetaItem(label: '所属段', value: course.level),
+                        _MetaItem(label: '学年', value: levelDisplay(levels, course.level)),
                         _MetaItem(label: '课时', value: '${lessons.length} 课时'),
                         _MetaItem(
                           label: '课堂',

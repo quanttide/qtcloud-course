@@ -4,7 +4,7 @@
 
 ## 能力
 
-- **课程 `Course`**：课程首页编辑式列表、新建课程、课程详情（标题区 + 课时目录）、编辑课程信息、删除；字段 `title` / `name` / `level` / `description`
+- **课程 `Course`**：课程首页编辑式列表、新建课程、课程详情（标题区 + 课时目录）、编辑课程信息、删除；字段 `title` / `name` / `level`（学年字典 key）/ `description`；学年下拉与展示文案来自 `GET /levels`（`label ?? key`）
 - **课时 `Lesson`**：按课程列出、新建、三段式课时工作区（课时信息 / 场景 / 验收标准）、编辑、删除；字段 `title` / `courseId` / `content`
 - **场景 `Scene`**：按课时列出、右区场景编辑器（五组字段 + 底部固定操作栏 + 未保存修改拦截）、删除；字段覆盖 `title` / `slug` / `body` / `videoUrl` / `verifyTip` / `sortOrder` / `steps` / `choices` / `fallback` / `criteria`
 - **验收标准 `Criterion`**：按课时列出（含场景级）、新建（课时级或挂到场景）、编辑、移动归属（只改 `sceneId`）、删除
@@ -47,7 +47,7 @@ flutter build web     # 构建 Web 版
 |------|------|
 | `lib/theme/studio_theme.dart` | 8 色设计令牌、全局主题、顶栏与通用编辑式组件 |
 | `lib/models/studio_models.dart` | Studio 本地模型：课程 / 课时教学层字段、课程蓝图、例子版本、提示词预览与计划 |
-| `lib/services/course_api.dart` | `CourseRepository` 契约与 `CourseApi` 客户端（四资源 CRUD、全局课时列表、教学层与计划组装接口、错误口径、token 注入） |
+| `lib/services/course_api.dart` | `CourseRepository` 契约与 `CourseApi` 客户端（学年字典 `/levels` 读取、四资源 CRUD、全局课时列表、教学层与计划组装接口、错误口径、token 注入） |
 | `lib/services/auth_api.dart` | qtcloud-auth 登录与 token 本地存储 |
 | `lib/screens/studio_screen.dart` | 主界面：课程首页与课程内工作区编排（含场景展示页 / 编辑器状态机）、窄窗抽屉、未保存拦截与 CRUD 调度 |
 | `lib/screens/login_screen.dart` | 管理员登录页（暖纸白底色 + 纯白居中卡片） |

@@ -16,6 +16,40 @@ List<String> _stringList(Object? raw) =>
 Map<String, dynamic> _map(Object? raw) =>
     raw is Map ? raw.cast<String, dynamic>() : const <String, dynamic>{};
 
+/// 学年字典项：后台可维护的课程层级，`key` 唯一不可改，展示文案取 `label ?? key`。
+class CourseLevel {
+  const CourseLevel({
+    required this.key,
+    this.label = '',
+    this.sortOrder = 0,
+    this.enabled = true,
+  });
+
+  final String key;
+  final String label;
+  final int sortOrder;
+  final bool enabled;
+
+  String get display => label.trim().isEmpty ? key : label.trim();
+
+  factory CourseLevel.fromJson(Map<String, dynamic> json) => CourseLevel(
+    key: (json['key'] as String?) ?? '',
+    label: (json['label'] as String?) ?? '',
+    sortOrder: (json['sortOrder'] as num?)?.toInt() ?? 0,
+    enabled: (json['enabled'] as bool?) ?? true,
+  );
+}
+
+/// 学年展示文案：`label ?? key`；空值展示未指定学年。
+String levelDisplay(List<CourseLevel> levels, String key) {
+  final normalized = key.trim();
+  if (normalized.isEmpty) return '未指定学年';
+  for (final level in levels) {
+    if (level.key == normalized) return level.display;
+  }
+  return normalized;
+}
+
 /// 需求或意图的一张卡片：标题 + 正文。
 class TeachingCard {
   const TeachingCard({this.title = '', this.content = ''});

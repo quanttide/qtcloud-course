@@ -8,6 +8,7 @@ class CourseHome extends StatefulWidget {
   const CourseHome({
     super.key,
     required this.courses,
+    this.levels = const [],
     required this.lessonCounts,
     required this.loading,
     required this.searchController,
@@ -16,6 +17,7 @@ class CourseHome extends StatefulWidget {
   });
 
   final List<StudioCourse> courses;
+  final List<CourseLevel> levels;
   final Map<String, int> lessonCounts;
   final bool loading;
   final TextEditingController searchController;
@@ -210,6 +212,7 @@ class _CourseHomeState extends State<CourseHome> {
             _CourseListRow(
               index: indexedCourses[i].$1,
               course: indexedCourses[i].$2,
+              levels: widget.levels,
               lessonCount: widget.lessonCounts[indexedCourses[i].$2.id] ?? 0,
               onTap: () => widget.onSelectCourse(indexedCourses[i].$2),
             ),
@@ -240,12 +243,14 @@ class _CourseListRow extends StatefulWidget {
   const _CourseListRow({
     required this.index,
     required this.course,
+    required this.levels,
     required this.lessonCount,
     required this.onTap,
   });
 
   final int index;
   final StudioCourse course;
+  final List<CourseLevel> levels;
   final int lessonCount;
   final VoidCallback onTap;
 
@@ -308,7 +313,7 @@ class _CourseListRowState extends State<_CourseListRow> {
                 runSpacing: 6,
                 children: [
                   Text(
-                    '${course.name} · ${course.level}',
+                    '${course.name} · ${levelDisplay(widget.levels, course.level)}',
                     style: const TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w500,

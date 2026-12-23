@@ -8,6 +8,14 @@ import 'package:qtcloud_course_studio/theme/studio_theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class FakeCourseRepository implements CourseRepository {
+  final levels = <CourseLevel>[
+    const CourseLevel(key: '大一', sortOrder: 1),
+    const CourseLevel(key: '大二', sortOrder: 2),
+    const CourseLevel(key: '大三', sortOrder: 3),
+    const CourseLevel(key: '大四', sortOrder: 4),
+    const CourseLevel(key: '研一', label: '研究生一年级', sortOrder: 5),
+    const CourseLevel(key: '研二', sortOrder: 6),
+  ];
   final courses = <StudioCourse>[];
   final lessons = <StudioLesson>[];
   final scenes = <qc.Scene>[];
@@ -27,7 +35,7 @@ class FakeCourseRepository implements CourseRepository {
         id: 'cour-1',
         title: '生产实习',
         name: 'prod',
-        level: '职业',
+        level: '大一',
         description: '真实课题',
       ),
     );
@@ -59,6 +67,9 @@ class FakeCourseRepository implements CourseRepository {
       ),
     );
   }
+
+  @override
+  Future<List<CourseLevel>> listLevels() async => List.of(levels);
 
   @override
   Future<List<StudioCourse>> listCourses() async => List.of(courses);
@@ -396,8 +407,29 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(repository.courses.any((c) => c.title == '数据分析'), isTrue);
+    expect(repository.courses.last.level, '大一');
     expect(find.text('课时目录'), findsOneWidget);
     expect(find.text('数据分析'), findsWidgets);
+  });
+
+  testWidgets('课程编辑的学年下拉来自后台字典，显示 label ?? key', (tester) async {
+    final repository = FakeCourseRepository()..seed();
+    await pumpStudio(tester, repository);
+
+    await tester.tap(find.text('创建课程'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(DropdownButtonFormField<String>));
+    await tester.pumpAndSettle();
+    expect(find.text('研究生一年级'), findsWidgets);
+    await tester.tap(find.text('研究生一年级').last);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const ValueKey('course-title')), '高级微观');
+    await tester.enterText(find.byKey(const ValueKey('course-name')), 'advanced-micro');
+    await tester.tap(find.text('保存课程'));
+    await tester.pumpAndSettle();
+
+    expect(repository.courses.last.level, '研一');
+    expect(find.text('学年 研究生一年级'), findsOneWidget);
   });
 
   testWidgets('课程详情点击编辑课程信息后修改并保存，回到展示态', (tester) async {
@@ -785,7 +817,7 @@ void main() {
       id: 'cour-1',
       title: '生产实习',
       name: 'prod',
-      level: '职业',
+      level: '大一',
       description: '真实课题',
       requirement: [TeachingCard(title: '现场问题', content: '需求正文')],
       intent: [TeachingCard(content: '意图正文')],

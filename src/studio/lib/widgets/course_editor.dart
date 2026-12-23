@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:quanttide_course/quanttide_course.dart' as qc;
 
 import '../models/studio_models.dart';
 import '../theme/studio_theme.dart';
@@ -11,12 +10,14 @@ class CourseEditor extends StatefulWidget {
     super.key,
     this.course,
     this.courseIndex,
+    this.levels = const [],
     required this.onSave,
     this.onCancel,
   });
 
   final StudioCourse? course;
   final int? courseIndex;
+  final List<CourseLevel> levels;
   final Future<void> Function(StudioCourse) onSave;
   final VoidCallback? onCancel;
 
@@ -44,7 +45,7 @@ class _CourseEditorState extends State<CourseEditor> {
     _title = TextEditingController(text: course?.title ?? '');
     _name = TextEditingController(text: course?.name ?? '');
     _description = TextEditingController(text: course?.description ?? '');
-    _level = course?.level ?? qc.levels.first;
+    _level = course?.level ?? (widget.levels.isNotEmpty ? widget.levels.first.key : '');
     _online = course?.online ?? false;
     for (final card in course?.requirement ?? const <TeachingCard>[]) {
       _requirement.add(CardDraft(title: card.title, content: card.content));
@@ -117,6 +118,16 @@ class _CourseEditorState extends State<CourseEditor> {
     final eyebrow = _editing
         ? '课程 / ${formatIndex(widget.courseIndex ?? 1)} · 编辑'
         : '新建课程';
+    final levelLabels = <String, String>{
+      for (final level in widget.levels)
+        if (level.enabled) level.key: level.display,
+    };
+    if (_level.isNotEmpty && !levelLabels.containsKey(_level)) {
+      levelLabels[_level] = levelDisplay(widget.levels, _level);
+    }
+    if (_level.isEmpty) {
+      levelLabels[''] = '未指定学年';
+    }
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(32),
@@ -163,13 +174,12 @@ class _CourseEditorState extends State<CourseEditor> {
                 const SizedBox(height: 16),
                 DropdownButtonFormField<String>(
                   initialValue: _level,
-                  decoration: const InputDecoration(labelText: '所属段'),
+                  decoration: const InputDecoration(labelText: '学年'),
                   items: [
-                    for (final level in qc.levels)
-                      DropdownMenuItem(value: level, child: Text(level)),
+                    for (final entry in levelLabels.entries)
+                      DropdownMenuItem(value: entry.key, child: Text(entry.value)),
                   ],
-                  onChanged: (value) =>
-                      setState(() => _level = value ?? qc.levels.first),
+                  onChanged: (value) => setState(() => _level = value ?? ''),
                 ),
                 const SizedBox(height: 16),
                 TextField(

@@ -10,6 +10,7 @@ import 'auth_api.dart';
 
 /// 课程云内容资源访问接口。UI 只依赖这层，测试可注入内存实现。
 abstract class CourseRepository {
+  Future<List<CourseLevel>> listLevels();
   Future<List<StudioCourse>> listCourses();
   Future<StudioCourse> createCourse(StudioCourse course);
   Future<StudioCourse> updateCourse(StudioCourse course);
@@ -199,6 +200,17 @@ class CourseApi implements CourseRepository {
   ) => _decodeList(resp).map(parser).toList();
 
   // ── Course ──
+
+  // ── Level 学年字典 ──
+
+  @override
+  Future<List<CourseLevel>> listLevels() async {
+    final resp = await _request('GET', '/levels');
+    final levels = _parseList(resp, CourseLevel.fromJson)
+      ..removeWhere((level) => level.key.isEmpty)
+      ..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
+    return levels;
+  }
 
   @override
   Future<List<StudioCourse>> listCourses() async {

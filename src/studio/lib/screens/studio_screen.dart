@@ -41,6 +41,7 @@ class _StudioScreenState extends State<StudioScreen> {
   final _sceneEditorKey = GlobalKey<SceneEditorState>();
 
   List<StudioCourse> _courses = [];
+  List<CourseLevel> _levels = [];
   final Map<String, List<StudioLesson>> _lessonsByCourse = {};
   List<qc.Scene> _scenes = [];
   List<qc.Criterion> _criteria = [];
@@ -171,6 +172,12 @@ class _StudioScreenState extends State<StudioScreen> {
   }) async {
     try {
       final courses = await widget.repository.listCourses();
+      var levels = _levels;
+      try {
+        levels = await widget.repository.listLevels();
+      } catch (_) {
+        // 学年字典取不到时保留上次结果，不阻塞课程列表。
+      }
       List<StudioLesson> allLessons = const [];
       try {
         allLessons = await widget.repository.listAllLessons();
@@ -220,6 +227,7 @@ class _StudioScreenState extends State<StudioScreen> {
 
       setState(() {
         _courses = courses;
+        _levels = levels;
         _loadingCourses = false;
         _selectedCourseId = selectedCourse;
         if (!preserveSelection) {
@@ -889,6 +897,7 @@ class _StudioScreenState extends State<StudioScreen> {
     if (_creatingCourse) {
       return CourseEditor(
         key: const ValueKey('new-course'),
+        levels: _levels,
         onSave: _saveCourse,
         onCancel: _cancelNewCourse,
       );
@@ -897,6 +906,7 @@ class _StudioScreenState extends State<StudioScreen> {
     if (!inCourse) {
       return CourseHome(
         courses: _courses,
+        levels: _levels,
         lessonCounts: _lessonCounts,
         loading: _loadingCourses,
         searchController: _searchController,
@@ -1218,6 +1228,7 @@ class _StudioScreenState extends State<StudioScreen> {
           key: ValueKey('course-${course.id}'),
           course: course,
           courseIndex: _selectedCourseIndex,
+          levels: _levels,
           onSave: _saveCourse,
           onCancel: () => setState(() => _editingCourse = false),
         );
@@ -1225,6 +1236,7 @@ class _StudioScreenState extends State<StudioScreen> {
       return CourseDetail(
         key: ValueKey('course-detail-${course.id}'),
         course: course,
+        levels: _levels,
         courseIndex: _selectedCourseIndex,
         lessons: _lessons,
         onEditCourse: () => setState(() => _editingCourse = true),
