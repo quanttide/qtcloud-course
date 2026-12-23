@@ -37,6 +37,11 @@ enum Commands {
         #[command(subcommand)]
         action: CriterionAction,
     },
+    /// 学年字典相关操作
+    Level {
+        #[command(subcommand)]
+        action: LevelAction,
+    },
 }
 
 #[derive(Subcommand)]
@@ -295,6 +300,34 @@ enum CriterionAction {
     },
 }
 
+#[derive(Subcommand)]
+enum LevelAction {
+    /// 列出全部学年（按 sortOrder 升序，含停用项）
+    List,
+    /// 新建学年
+    Create {
+        /// 学年 JSON 文件（key 唯一且创建后不可改）
+        file: PathBuf,
+    },
+    /// 查看单个学年
+    Get {
+        /// 学年 key（如 研一）
+        id: String,
+    },
+    /// 用 JSON 文件整体更新学年（key 不可改；被课程引用时不能停用）
+    Update {
+        /// 学年 key
+        id: String,
+        /// 学年 JSON 文件
+        file: PathBuf,
+    },
+    /// 删除学年（被课程引用时拒绝）
+    Delete {
+        /// 学年 key
+        id: String,
+    },
+}
+
 fn api_base_url() -> String {
     qtcloud_course_cli::config::AppConfig::from_env().api_base_url
 }
@@ -341,6 +374,10 @@ fn needs_token(command: &Commands) -> bool {
             CriterionAction::Create { .. }
                 | CriterionAction::Update { .. }
                 | CriterionAction::Delete { .. }
+        ),
+        Commands::Level { action } => matches!(
+            action,
+            LevelAction::Create { .. } | LevelAction::Update { .. } | LevelAction::Delete { .. }
         ),
     }
 }
@@ -619,6 +656,38 @@ fn main() {
             CriterionAction::Delete { id } => {
                 qtcloud_course_cli::provider::run_delete(
                     "criterion",
+                    &id,
+                    token.unwrap_or_default(),
+                    &api_base_url(),
+                );
+            }
+        },
+        Commands::Level { action } => match action {
+            LevelAction::List => {
+                qtcloud_course_cli::provider::run_levels(&api_base_url());
+            }
+            LevelAction::Create { file } => {
+                qtcloud_course_cli::provider::run_create_level(
+                    &file.to_string_lossy(),
+                    token.unwrap_or_default(),
+                    &api_base_url(),
+                );
+            }
+            LevelAction::Get { id } => {
+                qtcloud_course_cli::provider::run_get("level", &id, &api_base_url());
+            }
+            LevelAction::Update { id, file } => {
+                qtcloud_course_cli::provider::run_put(
+                    "level",
+                    &id,
+                    &file.to_string_lossy(),
+                    token.unwrap_or_default(),
+                    &api_base_url(),
+                );
+            }
+            LevelAction::Delete { id } => {
+                qtcloud_course_cli::provider::run_delete(
+                    "level",
                     &id,
                     token.unwrap_or_default(),
                     &api_base_url(),

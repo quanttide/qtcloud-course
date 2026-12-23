@@ -94,6 +94,7 @@ fn handle_connection(stream: TcpStream, stored: &Mutex<Option<Value>>) {
         json_response("201 Created", serde_json::to_string(&value).unwrap())
     } else if request_line.starts_with("POST /courses/")
         || request_line.starts_with("POST /lessons/")
+        || request_line.starts_with("POST /levels ")
     {
         let mut value: Value = serde_json::from_str(body_str.trim()).unwrap_or(Value::Null);
         if let Some(obj) = value.as_object_mut() {
@@ -104,6 +105,7 @@ fn handle_connection(stream: TcpStream, stored: &Mutex<Option<Value>>) {
     } else if request_line.starts_with("PUT /lessons/")
         || request_line.starts_with("PUT /scenes/")
         || request_line.starts_with("PUT /courses/")
+        || request_line.starts_with("PUT /levels/")
     {
         // 更新：把请求体存下并回显（CLI 以服务端返回值为准）
         let trimmed = body_str.trim();
@@ -113,10 +115,21 @@ fn handle_connection(stream: TcpStream, stored: &Mutex<Option<Value>>) {
         } else {
             not_found()
         }
+    } else if request_line.starts_with("GET /levels ") {
+        json_response(
+            "200 OK",
+            "[{\"id\":\"大一\",\"key\":\"大一\",\"sortOrder\":1,\"enabled\":true},{\"id\":\"研一\",\"key\":\"研一\",\"label\":\"研究生一年级\",\"sortOrder\":5,\"enabled\":true}]"
+                .to_string(),
+        )
+    } else if request_line.starts_with("GET /levels/") {
+        json_response(
+            "200 OK",
+            "{\"id\":\"研一\",\"key\":\"研一\",\"label\":\"研究生一年级\",\"sortOrder\":5,\"enabled\":true}".to_string(),
+        )
     } else if request_line.starts_with("GET /courses ") {
         json_response(
             "200 OK",
-            "[{\"id\":\"cour-1\",\"title\":\"氛围创作\",\"name\":\"vibe-creating\",\"level\":\"通识\",\"description\":\"课程介绍\",\"requirement\":{\"cards\":[{\"content\":\"零基础也能做出来\"}]},\"intent\":{\"cards\":[{\"title\":\"定位\",\"content\":\"用 AI 做出有人用的东西\"}]}}]"
+            "[{\"id\":\"cour-1\",\"title\":\"氛围创作\",\"name\":\"vibe-creating\",\"level\":\"大一\",\"description\":\"课程介绍\",\"requirement\":{\"cards\":[{\"content\":\"零基础也能做出来\"}]},\"intent\":{\"cards\":[{\"title\":\"定位\",\"content\":\"用 AI 做出有人用的东西\"}]}}]"
                 .to_string(),
         )
     } else if request_line.starts_with("GET /courses/cour-1/lessons ") {
@@ -293,6 +306,21 @@ fn test_client_connection_refused() {
 }
 
 #[test]
+fn test_client_levels_and_level() {
+    let (base_url, _stored) = start_mock_provider();
+    let client = ProviderClient::new(&base_url);
+
+    let levels = client.levels().expect("列学年应成功");
+    let list = levels.as_array().expect("学年字典应为数组");
+    assert_eq!(list.len(), 2);
+    assert_eq!(levels[0]["key"].as_str(), Some("大一"));
+    assert_eq!(levels[1]["label"].as_str(), Some("研究生一年级"));
+
+    let one = client.get_one(Resource::Level, "研一").expect("取单条应成功");
+    assert_eq!(one["id"].as_str(), Some("研一"));
+}
+
+#[test]
 fn test_client_course_lessons_preserves_teaching_fields() {
     let (base_url, _stored) = start_mock_provider();
     let data = ProviderClient::new(&base_url)
@@ -354,7 +382,13 @@ fn test_resource_parse_singular() {
         Resource::parse("lesson").unwrap(),
         Resource::Lesson
     ));
+    assert!(matches!(
+        Resource::parse("level").unwrap(),
+        Resource::Level
+    ));
     assert_eq!(Resource::Scene.path(), "scenes");
+    assert_eq!(Resource::Level.path(), "levels");
+    assert_eq!(Resource::Level.entity_path("研一"), "/levels/研一");
     assert!(Resource::parse("courses").is_err(), "资源名只接受单数");
     assert!(
         Resource::parse("program").is_err(),

@@ -12,13 +12,17 @@ use serde::de::DeserializeOwned;
 use serde_json::Value;
 use std::process;
 
-/// 内容实体类型——对应服务端的四个资源根路径。
+/// 学年字典的集合路径（课程云 provider 0.3.0 新增；标准库暂未提供，先在 CLI 本地声明）。
+const ROUTE_LEVELS: &str = "/levels";
+
+/// 内容实体类型——对应服务端的资源根路径（学年字典与四资源同构）。
 #[derive(Clone, Copy, Debug)]
 pub enum Resource {
     Course,
     Lesson,
     Scene,
     Criterion,
+    Level,
 }
 
 impl Resource {
@@ -29,8 +33,9 @@ impl Resource {
             "lesson" => Ok(Resource::Lesson),
             "scene" => Ok(Resource::Scene),
             "criterion" => Ok(Resource::Criterion),
+            "level" => Ok(Resource::Level),
             other => Err(format!(
-                "未知资源 {}（可用：course / lesson / scene / criterion）",
+                "未知资源 {}（可用：course / lesson / scene / criterion / level）",
                 other
             )),
         }
@@ -43,6 +48,7 @@ impl Resource {
             Resource::Lesson => ROUTE_LESSONS,
             Resource::Scene => ROUTE_SCENES,
             Resource::Criterion => ROUTE_CRITERIA,
+            Resource::Level => ROUTE_LEVELS,
         }
     }
 
@@ -51,13 +57,14 @@ impl Resource {
         self.route().trim_start_matches('/')
     }
 
-    /// 单个实体的路径。
+    /// 单个实体的路径；学年字典的 id 即 key。
     pub fn entity_path(&self, id: &str) -> String {
         match self {
             Resource::Course => course_path(id),
             Resource::Lesson => lesson_path(id),
             Resource::Scene => scene_path(id),
             Resource::Criterion => criterion_path(id),
+            Resource::Level => format!("{ROUTE_LEVELS}/{}", id),
         }
     }
 }
@@ -99,6 +106,11 @@ impl ProviderClient {
     /// 直接返回服务端 JSON，保留 requirement / intent 等教学层字段。
     pub fn courses(&self) -> Result<Value, String> {
         self.get(ROUTE_COURSES)
+    }
+
+    /// 学年字典（服务端按 sortOrder 升序，含停用项）
+    pub fn levels(&self) -> Result<Value, String> {
+        self.get(ROUTE_LEVELS)
     }
 
     /// 某课程的课时
@@ -317,6 +329,14 @@ pub fn run_courses(api_base_url: &str) {
     }
 }
 
+/// 列出学年字典
+pub fn run_levels(api_base_url: &str) {
+    match ProviderClient::new(api_base_url).levels() {
+        Ok(data) => print_json(&data),
+        Err(e) => fail(e),
+    }
+}
+
 /// 列出某课程的课时
 pub fn run_lessons(course_id: &str, api_base_url: &str) {
     match ProviderClient::new(api_base_url).course_lessons(course_id) {
@@ -391,6 +411,11 @@ fn run_create(path: &str, file: &str, token: &str, api_base_url: &str) {
         Ok(created) => print_json(&created),
         Err(e) => fail(e),
     }
+}
+
+/// 新建学年字典项，并打印服务端创建的实体
+pub fn run_create_level(file: &str, token: &str, api_base_url: &str) {
+    run_create(ROUTE_LEVELS, file, token, api_base_url);
 }
 
 /// 新建课程，并打印服务端创建的实体

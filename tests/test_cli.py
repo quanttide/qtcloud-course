@@ -200,11 +200,11 @@ def test_help_lists_resource_groups(cli_binary):
         return result.stdout
 
     top = run("--help")
-    for group in ["course", "lesson", "scene", "criterion"]:
+    for group in ["course", "lesson", "scene", "criterion", "level"]:
         assert group in top
     assert " api " not in top
 
-    for group in ["course", "lesson", "scene", "criterion"]:
+    for group in ["course", "lesson", "scene", "criterion", "level"]:
         out = run(group, "--help")
         for sub in ["list", "get", "create", "update", "delete"]:
             assert sub in out, f"{group} help 缺 {sub}"
@@ -291,6 +291,47 @@ def test_course_crud_roundtrip(stack: Stack):
     assert "已删除" in result.stdout
 
     missing = stack.run("course", "get", course_id, expected_code=1)
+    assert "404" in missing.stderr
+
+
+def test_level_crud_roundtrip(stack: Stack):
+    created = stack.json(
+        "level",
+        "create",
+        str(stack.write_json(
+            "level.json",
+            {"key": "研三", "label": "研究生三年级", "sortOrder": 7},
+        )),
+    )
+    assert created["id"] == "研三"
+    assert created["key"] == "研三"
+    assert created["label"] == "研究生三年级"
+    assert created["enabled"] is True
+
+    listed = stack.json("level", "list")
+    keys = [item["key"] for item in listed]
+    assert "研三" in keys
+    assert keys.index("大二") < keys.index("研三")
+
+    got = stack.json("level", "get", "研三")
+    assert got["sortOrder"] == 7
+
+    updated = stack.json(
+        "level",
+        "update",
+        "研三",
+        str(stack.write_json(
+            "level-updated.json",
+            {"label": "研究生三年级（改）", "sortOrder": 8},
+        )),
+    )
+    assert updated["label"] == "研究生三年级（改）"
+    assert updated["sortOrder"] == 8
+
+    result = stack.run("level", "delete", "研三")
+    assert "已删除" in result.stdout
+
+    missing = stack.run("level", "get", "研三", expected_code=1)
     assert "404" in missing.stderr
 
 

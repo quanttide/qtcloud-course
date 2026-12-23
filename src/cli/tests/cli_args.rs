@@ -12,6 +12,7 @@ fn test_help_contains_all_commands() {
     assert!(stdout.contains("lesson"), "help 应包含 lesson");
     assert!(stdout.contains("scene"), "help 应包含 scene");
     assert!(stdout.contains("criterion"), "help 应包含 criterion");
+    assert!(stdout.contains("level"), "help 应包含 level");
     assert!(!stdout.contains(" api "), "顶层命令不应包含 api");
 }
 
@@ -120,6 +121,15 @@ fn test_criterion_help_has_subcommands() {
     let stdout = String::from_utf8_lossy(&output.stdout);
     for sub in ["list", "get", "create", "update", "delete"] {
         assert!(stdout.contains(sub), "criterion help 应包含 {}", sub);
+    }
+}
+
+#[test]
+fn test_level_help_has_subcommands() {
+    let output = cli_binary().args(["level", "--help"]).output().unwrap();
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    for sub in ["list", "get", "create", "update", "delete"] {
+        assert!(stdout.contains(sub), "level help 应包含 {}", sub);
     }
 }
 

@@ -1,6 +1,6 @@
 # qtcloud-course CLI
 
-量潮课程云命令行工具：读写课程服务（provider）的课程 / 课时 / 场景 / 验收标准，以及课程蓝图、例子版本、计划组装与课时教学层字段。资源名固定单数：`course` / `lesson` / `scene` / `criterion`。
+量潮课程云命令行工具：读写课程服务（provider）的课程 / 课时 / 场景 / 验收标准与学年字典，以及课程蓝图、例子版本、计划组装与课时教学层字段。资源名固定单数：`course` / `lesson` / `scene` / `criterion` / `level`。
 
 ## 安装
 
@@ -33,6 +33,20 @@ qtcloud-course lesson update vibe-creating-lesson1-hello-world lesson.json
 # 删除
 qtcloud-course course delete .git
 ```
+
+### 学年字典（`level`）
+
+学年字典由后台维护（初始 `大一 → 大二 → 大三 → 大四 → 研一 → 研二`，读写 `/levels`），课程 `level` 存字典 key；学年字典项含 `key`（唯一且不可改）/ `label?` / `sortOrder` / `enabled?`。写入需管理员：
+
+```bash
+qtcloud-course level list
+qtcloud-course level get 研一
+qtcloud-course level create level.json
+qtcloud-course level update 研一 level.json
+qtcloud-course level delete 研三
+```
+
+字典护栏：`key` 唯一且不可改；被课程引用的字典项不能删除或停用（拒绝时返回引用课程）；课程写入校验 `level` 必须命中启用中的字典项。
 
 ### 三级命令（方案组装与课时教学层字段）
 
