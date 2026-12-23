@@ -2,7 +2,7 @@
 
 量潮课程云服务端。提供课程研发与教学管理的 RESTful API；课程 / 课时 / 场景 / 验收标准等内容实体以本服务的数据桶（OSS）为唯一事实源。
 
-下游消费者：qtclass-provider 通过 `<API_BASE>/qtcloud-course` 读取 `/courses` 与 `/lessons`（qtclass 不直读课程云桶）；写入面供内容维护使用。
+下游消费者：qtclass-provider 通过 `<API_BASE>/qtcloud-course` 读取 `/courses`、`/lessons` 与 `/levels`（qtclass 不直读课程云桶）；课程层级（学年）由 `/levels` 学年字典维护，`Course.level` 存字典 key；写入面供内容维护使用。
 
 ## 技术栈
 

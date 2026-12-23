@@ -7,19 +7,19 @@ import (
 )
 
 func TestCourse_JSON(t *testing.T) {
-	c := Course{ID: "cour-1", Title: "数据工程", Name: "data-engineering", Level: "领域", Description: "面向真实项目的数据建模"}
+	c := Course{ID: "cour-1", Title: "数据工程", Name: "data-engineering", Level: "大三", Description: "面向真实项目的数据建模"}
 	b, _ := json.Marshal(c)
 	var got Course
 	json.Unmarshal(b, &got)
-	if got.Title != "数据工程" || got.Level != "领域" || got.Name != "data-engineering" {
+	if got.Title != "数据工程" || got.Level != "大三" || got.Name != "data-engineering" {
 		t.Fatalf("roundtrip = %+v", got)
 	}
 }
 
 func TestCourse_DisplayFieldsJSON(t *testing.T) {
 	c := Course{
-		ID: "vibe-coding", Title: "AI编程", Name: "vibe-coding", Level: "通识", Online: true,
-		Icon: "🎧", Badge: "入门", BadgeClass: "beginner", Difficulty: "入门",
+		ID: "vibe-coding", Title: "AI编程", Name: "vibe-coding", Level: "大一", Online: true,
+		Icon: "🎧", Badge: "入门", BadgeClass: "beginner",
 		Audience: "不会写代码的人", Modules: []string{"照着做", "换个壳"},
 		Stages:   []CourseStage{{ID: "s1", Name: "第一章", LessonIDs: []string{"less-1"}}},
 		Examples: []CourseExample{{Title: "示例游戏", Action: "试玩", URL: "https://example.com/game", Note: "示例说明"}},
@@ -29,7 +29,7 @@ func TestCourse_DisplayFieldsJSON(t *testing.T) {
 	if err := json.Unmarshal(b, &got); err != nil {
 		t.Fatal(err)
 	}
-	if got.Icon != "🎧" || got.Difficulty != "入门" || len(got.Modules) != 2 || len(got.Stages) != 1 || got.Stages[0].LessonIDs[0] != "less-1" {
+	if got.Icon != "🎧" || len(got.Modules) != 2 || len(got.Stages) != 1 || got.Stages[0].LessonIDs[0] != "less-1" {
 		t.Fatalf("roundtrip = %+v", got)
 	}
 	if len(got.Examples) != 1 || got.Examples[0].Title != "示例游戏" || got.Examples[0].Action != "试玩" || got.Examples[0].URL != "https://example.com/game" || got.Examples[0].Note != "示例说明" {

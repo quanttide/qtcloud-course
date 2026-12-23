@@ -151,7 +151,7 @@ def test_healthz(server):
 def test_read_public_write_requires_admin(server):
     assert _req("GET", f"{server}/courses") == (200, [])
 
-    payload = {"title": "课程", "name": "auth-check", "level": "通识", "description": "说明"}
+    payload = {"title": "课程", "name": "auth-check", "level": "大一", "description": "说明"}
     status, _ = _req("POST", f"{server}/courses", payload)
     assert status == 401
 
@@ -163,7 +163,7 @@ def test_course_crud(server):
     created_status, created = _req(
         "POST",
         f"{server}/courses",
-        {"title": "端到端课程", "name": "provider-course", "level": "通识", "description": "原介绍"},
+        {"title": "端到端课程", "name": "provider-course", "level": "大一", "description": "原介绍"},
         token=ADMIN_TOKEN,
     )
     assert created_status == 201
@@ -180,12 +180,12 @@ def test_course_crud(server):
     status, updated = _req(
         "PUT",
         f"{server}/courses/{course_id}",
-        {"title": "端到端课程（改）", "name": "provider-course", "level": "学科", "description": "新介绍"},
+        {"title": "端到端课程（改）", "name": "provider-course", "level": "大二", "description": "新介绍"},
         token=ADMIN_TOKEN,
     )
     assert status == 200
     assert updated["title"] == "端到端课程（改）"
-    assert updated["level"] == "学科"
+    assert updated["level"] == "大二"
 
     status, _ = _req("DELETE", f"{server}/courses/{course_id}", token=ADMIN_TOKEN)
     assert status == 204
@@ -197,7 +197,7 @@ def test_nested_resources_chain(server):
     _, course = _req(
         "POST",
         f"{server}/courses",
-        {"title": "嵌套课程", "name": "provider-nested", "level": "领域", "description": "说明"},
+        {"title": "嵌套课程", "name": "provider-nested", "level": "大三", "description": "说明"},
         token=ADMIN_TOKEN,
     )
     course_id = course["id"]

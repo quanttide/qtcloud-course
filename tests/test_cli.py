@@ -236,7 +236,7 @@ def test_write_fails_before_request_without_token(stack, cli_binary):
     env["QTCLOUD_CREDENTIALS"] = str(missing)
     course = stack.write_json(
         "course.json",
-        {"title": "无令牌课程", "name": "no-token", "level": "通识", "description": "不应创建"},
+        {"title": "无令牌课程", "name": "no-token", "level": "大一", "description": "不应创建"},
     )
     result = subprocess.run(
         [str(cli_binary), "course", "create", str(course)],
@@ -258,14 +258,14 @@ def test_write_fails_before_request_without_token(stack, cli_binary):
 def test_course_crud_roundtrip(stack: Stack):
     course_file = stack.write_json(
         "course.json",
-        {"title": "端到端课程", "name": "e2e-course", "level": "通识", "description": "原介绍"},
+        {"title": "端到端课程", "name": "e2e-course", "level": "大一", "description": "原介绍"},
     )
 
     created = stack.json("course", "create", str(course_file))
     course_id = created["id"]
     assert created["title"] == "端到端课程"
     assert created["name"] == "e2e-course"
-    assert created["level"] == "通识"
+    assert created["level"] == "大一"
 
     listed = stack.json("course", "list")
     assert any(item["id"] == course_id for item in listed)
@@ -280,12 +280,12 @@ def test_course_crud_roundtrip(stack: Stack):
         str(
             stack.write_json(
                 "course-updated.json",
-                {"title": "端到端课程（改）", "name": "e2e-course", "level": "学科", "description": "新介绍"},
+                {"title": "端到端课程（改）", "name": "e2e-course", "level": "大二", "description": "新介绍"},
             )
         ),
     )
     assert updated["title"] == "端到端课程（改）"
-    assert updated["level"] == "学科"
+    assert updated["level"] == "大二"
 
     result = stack.run("course", "delete", course_id)
     assert "已删除" in result.stdout
@@ -300,7 +300,7 @@ def test_nested_resources_crud_roundtrip(stack: Stack):
         "create",
         str(stack.write_json(
             "course.json",
-            {"title": "嵌套课程", "name": "nested-course", "level": "领域", "description": "课程"},
+            {"title": "嵌套课程", "name": "nested-course", "level": "大三", "description": "课程"},
         )),
     )["id"]
 

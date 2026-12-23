@@ -6,6 +6,7 @@ qtcloud-course provider 的 HTTP 接口清单，按资源分组：
 |------|------|
 | [courses.md](./courses.md) | 课程实体、课程蓝图与计划组装（方案） |
 | [lessons.md](./lessons.md) | 课时实体、场景与验收标准 |
+| [levels.md](./levels.md) | 学年字典（课程层级取值与顺序） |
 
 单一路由面的内容资源接口：服务端只出内容实体，不做前端视图适配——展示层组装（目录卡片、播放器 segments 等）属应用侧职责（见 qtclass `src/provider`）。
 

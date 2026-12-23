@@ -45,7 +45,7 @@ func withCORS(next http.Handler) http.Handler {
 	})
 }
 
-// storeSet 是服务依赖的 7 个资源 store：course/lesson/scene/criterion + blueprint/example/plan。
+// storeSet 是服务依赖的 8 个资源 store：course/lesson/scene/criterion + blueprint/example/plan + 学年字典 levels。
 type storeSet struct {
 	courses    handler.CourseStorer
 	lessons    handler.LessonStorer
@@ -54,6 +54,7 @@ type storeSet struct {
 	blueprints handler.BlueprintStorer
 	examples   handler.ExampleStorer
 	plans      handler.PlanStorer
+	levels     handler.LevelStorer
 }
 
 // newRouter 创建并配置所有路由，可单独测试。
@@ -65,8 +66,8 @@ func newRouter(cfg *config.Config) (*http.ServeMux, error) {
 		return nil, err
 	}
 
-	ch := handler.NewCourseHandler(st.courses, st.lessons, st.scenes, st.criteria) // 写操作（删除级联）
-	crh := handler.NewCourseReadHandler(st.courses)                                // 读入口（内容实体）
+	ch := handler.NewCourseHandler(st.courses, st.lessons, st.scenes, st.criteria, st.levels) // 写操作（删除级联）
+	crh := handler.NewCourseReadHandler(st.courses)                                           // 读入口（内容实体）
 	lh := handler.NewLessonHandler(st.lessons, st.courses, st.scenes, st.criteria, st.blueprints)
 	sh := handler.NewSceneHandler(st.scenes, st.lessons)
 	crith := handler.NewCriterionHandler(st.criteria, st.lessons, st.scenes)
@@ -74,8 +75,9 @@ func newRouter(cfg *config.Config) (*http.ServeMux, error) {
 	exh := handler.NewExampleHandler(st.examples, st.courses)
 	comp := compose.New(llm.New(cfg.LLMBaseURL, cfg.LLMAPIKey, cfg.LLMModel))
 	ph := handler.NewPlanHandler(st.plans, st.courses, st.lessons, st.blueprints, st.examples, comp)
+	lvh := handler.NewLevelHandler(st.levels, st.courses)
 	auth := identity.New(cfg.AuthBase())
-	mux := buildMux(auth, ch, crh, lh, sh, crith, bph, exh, ph)
+	mux := buildMux(auth, ch, crh, lh, sh, crith, bph, exh, ph, lvh)
 	return mux, nil
 }
 
@@ -106,11 +108,12 @@ func newStores(cfg *config.Config) (*storeSet, error) {
 			blueprints: store.NewBlueprintStore(),
 			examples:   store.NewExampleStore(),
 			plans:      store.NewPlanStore(),
+			levels:     store.NewLevelStore(),
 		}, nil
 	}
 }
 
-// newStoresFromBackend 用同一对象存储后端建 7 个表存储。
+// newStoresFromBackend 用同一对象存储后端建 8 个表存储。
 func newStoresFromBackend(backend store.Store) (*storeSet, error) {
 	cs, err := store.NewOSSCourseStore(backend)
 	if err != nil {
@@ -140,6 +143,10 @@ func newStoresFromBackend(backend store.Store) (*storeSet, error) {
 	if err != nil {
 		return nil, err
 	}
+	lvs, err := store.NewOSSLevelStore(backend)
+	if err != nil {
+		return nil, err
+	}
 	return &storeSet{
 		courses:    cs,
 		lessons:    ls,
@@ -148,6 +155,7 @@ func newStoresFromBackend(backend store.Store) (*storeSet, error) {
 		blueprints: bps,
 		examples:   exs,
 		plans:      pls,
+		levels:     lvs,
 	}, nil
 }
 
@@ -156,10 +164,17 @@ func newStoresFromBackend(backend store.Store) (*storeSet, error) {
 // 展示层组装（目录卡片、播放器 segments 等）属应用侧职责（见 qtclass src/provider）。
 // 课程树三级结构：Course → Lesson → Scene，Criterion 作为课时/场景的子资源管理；
 // 蓝图（章结构）、例子（计划输入）与计划（组装出的正式文本）挂在课程下。
-func buildMux(auth *identity.Client, ch *handler.CourseHandler, crh *handler.CourseReadHandler, lh *handler.LessonHandler, sh *handler.SceneHandler, crith *handler.CriterionHandler, bph *handler.BlueprintHandler, exh *handler.ExampleHandler, ph *handler.PlanHandler) *http.ServeMux {
+func buildMux(auth *identity.Client, ch *handler.CourseHandler, crh *handler.CourseReadHandler, lh *handler.LessonHandler, sh *handler.SceneHandler, crith *handler.CriterionHandler, bph *handler.BlueprintHandler, exh *handler.ExampleHandler, ph *handler.PlanHandler, lvh *handler.LevelHandler) *http.ServeMux {
 	mux := http.NewServeMux()
 	// 读公开；写入面一律经 qtcloud-auth 核对 role=admin。
 	admin := func(h http.HandlerFunc) http.HandlerFunc { return handler.RequireAdmin(auth, h) }
+
+	// Level（学年字典：读公开，写入面经 admin 守卫）
+	mux.HandleFunc(http.MethodGet+" /levels", lvh.List)
+	mux.HandleFunc(http.MethodPost+" /levels", admin(lvh.Create))
+	mux.HandleFunc(http.MethodGet+" /levels/{id}", lvh.Get)
+	mux.HandleFunc(http.MethodPut+" /levels/{id}", admin(lvh.Update))
+	mux.HandleFunc(http.MethodDelete+" /levels/{id}", admin(lvh.Delete))
 
 	// Course
 	mux.HandleFunc(http.MethodGet+" "+course.RouteCourses, crh.List)

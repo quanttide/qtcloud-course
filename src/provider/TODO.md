@@ -8,13 +8,13 @@
 
 ### 0.3.0-alpha.1 — 模型与写面
 
-- [ ] 新增 `Level` 字典实体与存储（`levels` 表；初装 `大一 / 大二 / 大三 / 大四 / 研一 / 研二`）
-- [ ] `/levels` 写入面：GET / POST / PUT / DELETE 与调序；接入 admin 鉴权、ETag、审计
-- [ ] 护栏：`key` 唯一且不可改；删除/停用被课程引用时拒绝并返回引用课程；`Course.level` 写入改引用校验
-- [ ] `Course` 模型：删除 `difficulty` 字段与段位/难度枚举校验
-- [ ] 迁移脚本：存量 `level` 段位→学年映射、清 `difficulty`（dry-run 输出可核对）
-- [ ] 单测 / 集成测试：字典 CRUD、引用护栏、`Course.level` 引用校验、迁移脚本 dry-run
-- [ ] 文档：`docs/api-references/provider/*`、`src/provider/README.md` 同步
+- [x] 新增 `Level` 字典实体与存储（`levels` 表；初装 `大一 / 大二 / 大三 / 大四 / 研一 / 研二`）
+- [x] `/levels` 写入面：GET / POST / PUT / DELETE 与调序；接入 admin 鉴权、ETag、审计
+- [x] 护栏：`key` 唯一且不可改；删除/停用被课程引用时拒绝并返回引用课程；`Course.level` 写入改引用校验
+- [x] `Course` 模型：删除 `difficulty` 字段与段位/难度枚举校验
+- [x] 迁移脚本：存量 `level` 段位→学年映射、清 `difficulty`（dry-run 输出可核对）
+- [x] 单测 / 集成测试：字典 CRUD、引用护栏、`Course.level` 引用校验、迁移脚本 dry-run
+- [x] 文档：`docs/api-references/provider/*`、`src/provider/README.md` 同步
 
 ### 0.3.0-alpha.2 — staging 数据演练
 

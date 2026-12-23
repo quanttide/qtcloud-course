@@ -30,15 +30,23 @@ func setupMuxWithBlueprint() (*http.ServeMux, *store.CourseStore, *store.LessonS
 	ss := store.NewSceneStore()
 	crs := store.NewCriterionStore()
 	bps := store.NewBlueprintStore()
+	lvs := store.NewLevelStore()
 
-	ch := NewCourseHandler(cs, ls, ss, crs)
+	ch := NewCourseHandler(cs, ls, ss, crs, lvs)
 	crh := NewCourseReadHandler(cs)
 	lh := NewLessonHandler(ls, cs, ss, crs, bps)
 	bph := NewBlueprintHandler(bps, cs, ls)
 	sh := NewSceneHandler(ss, ls)
 	crith := NewCriterionHandler(crs, ls, ss)
+	lvh := NewLevelHandler(lvs, cs)
 
 	mux := http.NewServeMux()
+	// Level（学年字典）
+	mux.HandleFunc("GET /levels", lvh.List)
+	mux.HandleFunc("POST /levels", lvh.Create)
+	mux.HandleFunc("GET /levels/{id}", lvh.Get)
+	mux.HandleFunc("PUT /levels/{id}", lvh.Update)
+	mux.HandleFunc("DELETE /levels/{id}", lvh.Delete)
 	// Course
 	mux.HandleFunc("GET /courses", crh.List)
 	mux.HandleFunc("GET /courses/{id}", crh.Get)
@@ -136,10 +144,10 @@ func TestCourseHandler_WriteOps(t *testing.T) {
 	w = request(t, mux, "POST", "/courses", `{"name":"数据工程"}`)
 	assertStatus(t, w, 409)
 
-	w = request(t, mux, "PUT", fmt.Sprintf("/courses/%s", cid), `{"title":"数据工程v2","name":"data-engineering","level":"高阶","description":"desc","online":false,"examples":[{"title":"示例游戏","action":"试玩","url":"https://example.com/game","note":"示例说明"}]}`)
+	w = request(t, mux, "PUT", fmt.Sprintf("/courses/%s", cid), `{"title":"数据工程v2","name":"data-engineering","level":"研一","description":"desc","online":false,"examples":[{"title":"示例游戏","action":"试玩","url":"https://example.com/game","note":"示例说明"}]}`)
 	assertStatus(t, w, 200)
 	c = assertJSON(t, w)
-	if c["title"] != "数据工程v2" || c["level"] != "高阶" || c["online"] != false {
+	if c["title"] != "数据工程v2" || c["level"] != "研一" || c["online"] != false {
 		t.Fatalf("Update = %v", c)
 	}
 	examples, ok := c["examples"].([]any)
@@ -399,7 +407,7 @@ func TestETag_Guard(t *testing.T) {
 // seedCourseTree 建一棵课程树：1 课程 → 1 课时 → 1 场景 + 1 课时级验收标准。
 func seedCourseTree(t *testing.T, mux *http.ServeMux) (courseID, lessonID, sceneID, criterionID string) {
 	t.Helper()
-	w := request(t, mux, "POST", "/courses", `{"title":"生产实习","name":"prod","level":"职业"}`)
+	w := request(t, mux, "POST", "/courses", `{"title":"生产实习","name":"prod","level":"大四"}`)
 	if w.Code != http.StatusCreated {
 		t.Fatalf("create course: %d %s", w.Code, w.Body.String())
 	}
@@ -592,7 +600,7 @@ func TestCriterionMove(t *testing.T) {
 	}
 
 	// 目标是别的课时的场景：阻止移动并说明原因
-	w = request(t, mux, "POST", "/courses", `{"title":"另一门课","name":"other","level":"通识"}`)
+	w = request(t, mux, "POST", "/courses", `{"title":"另一门课","name":"other","level":"大一"}`)
 	otherCourse := decodeID(t, w)
 	w = request(t, mux, "POST", "/courses/"+otherCourse+"/lessons", `{"title":"另一课","content":"other/l1/index.html"}`)
 	otherLesson := decodeID(t, w)

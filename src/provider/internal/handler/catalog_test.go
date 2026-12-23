@@ -34,9 +34,9 @@ func TestCourseList_SortOrder(t *testing.T) {
 	mux, cs, _ := setupReadMux()
 
 	// 列表按 ID 排：ID 是自增序号，建课顺序即顺序
-	c1 := cs.Create(&domain.Course{Title: "知识工作", Name: "knowledge-work", Level: "领域"})
+	c1 := cs.Create(&domain.Course{Title: "知识工作", Name: "knowledge-work", Level: "大三"})
 	cs.SetID(c1, "knowledge-work")
-	c2 := cs.Create(&domain.Course{Title: "数据工程", Name: "data-engineering", Level: "领域"})
+	c2 := cs.Create(&domain.Course{Title: "数据工程", Name: "data-engineering", Level: "大三"})
 	cs.SetID(c2, "data-engineering")
 
 	req := httptest.NewRequest("GET", "/courses", nil)

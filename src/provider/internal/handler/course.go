@@ -18,17 +18,19 @@ type CourseHandler struct {
 	lessons  LessonStorer
 	scenes   SceneStorer
 	criteria CriterionStorer
+	levels   LevelStorer
 	crud     *crud.Handler[domain.Course]
 }
 
-// NewCourseHandler 创建 Course handler（带级联依赖）。
-func NewCourseHandler(s CourseStorer, ls LessonStorer, ss SceneStorer, cs CriterionStorer) *CourseHandler {
+// NewCourseHandler 创建 Course handler（带级联依赖与学年字典引用校验）。
+func NewCourseHandler(s CourseStorer, ls LessonStorer, ss SceneStorer, cs CriterionStorer, levels LevelStorer) *CourseHandler {
 	return &CourseHandler{
 		store:    s,
 		lessons:  ls,
 		scenes:   ss,
 		criteria: cs,
-		crud: crud.NewHandler[domain.Course](courseRepo{s: s}, crud.Options[domain.Course]{
+		levels:   levels,
+		crud: crud.NewHandler[domain.Course](courseRepo{s: s, levels: levels}, crud.Options[domain.Course]{
 			Envelope: httpx.Flat,
 			Validate: func(c *domain.Course) error {
 				if c.Name == "" {
@@ -67,7 +69,8 @@ func courseHTTPError(err error) (int, string, string) {
 
 // courseRepo 把 CourseStorer 适配成 core crud 所需的 repo.Repository。
 type courseRepo struct {
-	s CourseStorer
+	s      CourseStorer
+	levels LevelStorer
 }
 
 func (r courseRepo) List() ([]*domain.Course, error) {
@@ -86,6 +89,9 @@ func (r courseRepo) Create(c *domain.Course) (*domain.Course, error) {
 	if r.s.NameExists(c.Name, func(x *domain.Course) string { return x.Name }) {
 		return nil, errNameExists
 	}
+	if err := r.checkLevelEnabled(c.Level); err != nil {
+		return nil, err
+	}
 	created := r.s.Create(c)
 	if created == nil {
 		return nil, errors.New("course not saved")
@@ -94,12 +100,36 @@ func (r courseRepo) Create(c *domain.Course) (*domain.Course, error) {
 }
 
 func (r courseRepo) Update(id string, c *domain.Course) (*domain.Course, error) {
+	existing, ok := r.s.Get(id)
+	if !ok {
+		return nil, corestorage.ErrNotFound
+	}
+	if c.Level != existing.Level {
+		if err := r.checkLevelEnabled(c.Level); err != nil {
+			return nil, err
+		}
+	}
 	c.ID = id
 	updated, ok := r.s.Update(c)
 	if !ok {
 		return nil, corestorage.ErrNotFound
 	}
 	return updated, nil
+}
+
+// checkLevelEnabled 写入校验：非空 level 必须是启用中的学年字典项。
+func (r courseRepo) checkLevelEnabled(level string) error {
+	if level == "" || r.levels == nil {
+		return nil
+	}
+	lv, ok := r.levels.Get(level)
+	if !ok {
+		return &crud.ValidationError{Msg: "level not in dictionary"}
+	}
+	if !lv.EnabledValue() {
+		return &crud.ValidationError{Msg: "level is disabled"}
+	}
+	return nil
 }
 
 func (r courseRepo) Delete(id string) error {

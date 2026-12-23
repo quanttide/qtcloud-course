@@ -301,7 +301,7 @@ def _seed_provider(base: str) -> None:
         {
             "title": E2E_COURSE_TITLE,
             "name": E2E_COURSE_NAME,
-            "level": "通识",
+            "level": "大一",
             "description": E2E_COURSE_DESC,
         },
         token=ADMIN_TOKEN,

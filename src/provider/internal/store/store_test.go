@@ -16,18 +16,18 @@ func TestCourseStore_CRUD(t *testing.T) {
 		t.Fatal("Get() nonexistent ok = true")
 	}
 
-	c := s.Create(&domain.Course{Title: "数据工程", Name: "data-engineering", Level: "领域", Online: true})
-	if c.ID == "" || c.Title != "数据工程" || c.Level != "领域" {
+	c := s.Create(&domain.Course{Title: "数据工程", Name: "data-engineering", Level: "大三", Online: true})
+	if c.ID == "" || c.Title != "数据工程" || c.Level != "大三" {
 		t.Fatalf("Create() = %+v", c)
 	}
 
-	s.Create(&domain.Course{Title: "数据可视化", Name: "data-viz", Level: "领域"})
+	s.Create(&domain.Course{Title: "数据可视化", Name: "data-viz", Level: "大三"})
 	if got := s.List(); len(got) != 2 {
 		t.Fatalf("List() = %d, want 2", len(got))
 	}
 
-	updated, ok := s.Update(&domain.Course{ID: c.ID, Title: "数据工程v2", Name: "data-engineering", Level: "高阶", Online: false})
-	if !ok || updated.Title != "数据工程v2" || updated.Level != "高阶" || updated.Online {
+	updated, ok := s.Update(&domain.Course{ID: c.ID, Title: "数据工程v2", Name: "data-engineering", Level: "研一", Online: false})
+	if !ok || updated.Title != "数据工程v2" || updated.Level != "研一" || updated.Online {
 		t.Fatalf("Update() = %+v", updated)
 	}
 	if _, ok := s.Update(&domain.Course{ID: "x"}); ok {

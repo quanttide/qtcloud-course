@@ -90,6 +90,47 @@ func TestNewRouter_Healthz(t *testing.T) {
 	}
 }
 
+// 学年字典：读公开且初装六项（大一 … 研二）；写入需 admin。
+func TestNewRouter_Levels(t *testing.T) {
+	mux := newTestRouter(t)
+
+	w := httptest.NewRecorder()
+	mux.ServeHTTP(w, httptest.NewRequest("GET", "/levels", nil))
+	if w.Code != 200 {
+		t.Fatalf("GET /levels status = %d; body=%s", w.Code, w.Body.String())
+	}
+	var levels []map[string]any
+	if err := json.Unmarshal(w.Body.Bytes(), &levels); err != nil {
+		t.Fatalf("decode levels: %v (body=%s)", err, w.Body.String())
+	}
+	want := []string{"大一", "大二", "大三", "大四", "研一", "研二"}
+	if len(levels) != len(want) {
+		t.Fatalf("levels = %d, want %d", len(levels), len(want))
+	}
+	for i, key := range want {
+		if levels[i]["key"] != key || levels[i]["id"] != key || levels[i]["enabled"] != true {
+			t.Fatalf("levels[%d] = %v, want key=%s enabled=true", i, levels[i], key)
+		}
+	}
+	if levels[0]["sortOrder"] != float64(1) {
+		t.Fatalf("levels[0].sortOrder = %v", levels[0]["sortOrder"])
+	}
+
+	// 写入面无凭据 → 401
+	w = httptest.NewRecorder()
+	mux.ServeHTTP(w, httptest.NewRequest("POST", "/levels", strings.NewReader(`{"key":"研三"}`)))
+	if w.Code != 401 {
+		t.Fatalf("POST /levels without auth status = %d, want 401", w.Code)
+	}
+
+	// admin 可新增
+	w = httptest.NewRecorder()
+	mux.ServeHTTP(w, adminRequest("POST", "/levels", `{"key":"研三","sortOrder":7}`))
+	if w.Code != 201 {
+		t.Fatalf("POST /levels status = %d; body=%s", w.Code, w.Body.String())
+	}
+}
+
 // getEnv is used in main.go but tested here for coverage.
 func getEnv(key, fallback string) string {
 	if v := os.Getenv(key); v != "" {

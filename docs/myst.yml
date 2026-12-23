@@ -16,6 +16,7 @@ project:
           children:
             - file: api-references/provider/courses.md
             - file: api-references/provider/lessons.md
+            - file: api-references/provider/levels.md
         - file: api-references/cli.md
         - file: api-references/site.md
         - file: api-references/lite.md

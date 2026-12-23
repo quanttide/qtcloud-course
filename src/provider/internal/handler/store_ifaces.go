@@ -25,6 +25,12 @@ type CourseStorer interface {
 	NameExists(name string, getName func(*domain.Course) string) bool
 }
 
+// LevelStorer 是 LevelHandler 与课程引用校验所需存储（ID = 字典 key）。
+type LevelStorer interface {
+	CRUDStore[domain.Level]
+	CreateLevel(*domain.Level) *domain.Level
+}
+
 // LessonStorer 是 LessonHandler 所需存储。
 type LessonStorer interface {
 	CRUDStore[domain.Lesson]

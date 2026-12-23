@@ -15,19 +15,19 @@ import (
 // Course 是课程，教学单元。学员端目录直接展示课程。
 // 需求与意图是课程字段，随课程实体读写（不单设端点）。
 type Course struct {
-	ID          string `json:"id"`
-	Title       string `json:"title"`
-	Name        string `json:"name"`
+	ID    string `json:"id"`
+	Title string `json:"title"`
+	Name  string `json:"name"`
+	// Level 是学年字典 key（见 Level），空表示未指定学年。
 	Level       string `json:"level"`
 	Description string `json:"description"`
 	// Online 是课堂货架上架开关：true 才下发到课堂。
 	Online bool `json:"online"`
 	// 展示与编排元数据（原 qtclass 侧车 course-meta，现归课程实体）：
-	// 图标/徽章、难度、学员画像、Lite 模块文案与 Studio 阶段编排。
+	// 图标/徽章、学员画像、Lite 模块文案与 Studio 阶段编排。
 	Icon        string        `json:"icon,omitempty"`
 	Badge       string        `json:"badge,omitempty"`
 	BadgeClass  string        `json:"badgeClass,omitempty"`
-	Difficulty  string        `json:"difficulty,omitempty"`
 	Audience    string        `json:"audience,omitempty"`
 	Modules     []string      `json:"modules,omitempty"`
 	Stages      []CourseStage `json:"stages,omitempty"`

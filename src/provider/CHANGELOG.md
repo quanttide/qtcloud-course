@@ -1,5 +1,21 @@
 # CHANGELOG
 
+## [0.3.0-alpha.1] - 2026-12-23
+
+### Added
+
+- 学年字典对象 `Level`（`key` / `label?` / `sortOrder` / `enabled?`）与 `/levels` 读写接口：初装大一 / 大二 / 大三 / 大四 / 研一 / 研二；写入面沿用 admin 鉴权与 ETag 护栏
+- 字典护栏：`key` 唯一且不可改；被课程引用的字典项拒绝删除或停用并返回引用课程；`Course.level` 写入改为引用校验（必须命中启用中的字典 key）
+- 迁移脚本 `cmd/migrate-levels`：存量段位 level 映射为学年 key，清掉 `difficulty`；默认 dry-run 打印可核对计划，`-apply` 才写回
+
+### Changed
+
+- `Course.level` 取值域改为学年 key，学年可在后台维护（不再硬编码）；新增研究生课程（`高级微观` / `高级宏观` / `高级计量`）可直接用 `研一`
+
+### Removed
+
+- 删除 `Course.difficulty` 字段与段位（通识/学科/领域/职业）、难度（入门/进阶/实训）硬编码口径
+
 ## [0.2.5] - 2026-12-22
 
 ### Fixed

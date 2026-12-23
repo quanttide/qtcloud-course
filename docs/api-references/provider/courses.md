@@ -16,13 +16,12 @@
 {
   "title": "生产实习",
   "name": "production-internship",
-  "level": "职业",
+  "level": "大四",
   "description": "走进真实业务",
   "online": true,
   "icon": "🏭",
   "badge": "生产实习 · 微型创业",
   "badgeClass": "capstone",
-  "difficulty": "实训",
   "audience": "拿企业真实课题当毕业论文的大四学员",
   "modules": ["测评与记录", "提案", "贡献", "外部反馈"],
   "stages": [{ "id": "weeks", "name": "四周任务", "lessonIds": ["production-internship-first-tasks"] }]
@@ -33,8 +32,7 @@
 
 展示与编排字段（qtclass 直接读取，不再维护侧车）：
 
-- `level`：课程所属段（通识 / 学科 / 领域 / 职业），qtclass 输出为 `track`；
-- `difficulty`：课堂难度文案（如「入门」「实训」）；
+- `level`：课程所属学年（学年字典 `Level` 的 key，初始有 大一 / 大二 / 大三 / 大四 / 研一 / 研二），写入须命中启用中的字典项，取值与顺序见 [levels.md](./levels.md)；空表示未指定学年；
 - `icon` / `badge` / `badgeClass`：课堂与 Studio 课程卡的展示徽章；
 - `audience` / `modules`：学员端画像与模块文案；
 - `stages`：Studio 阶段编排 `{id, name, lessonIds}`，`lessonIds` 是课时挂载锚点；它不是课时顺序的正本，顺序只看课程蓝图。
