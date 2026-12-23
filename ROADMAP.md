@@ -17,6 +17,6 @@
 `Course.level` 从段位（通识/学科/领域/职业）改为学年（大一…研二），`difficulty` 下线；学年取值与顺序改由后台可维护的学年字典对象承担（初始 `大一 → 大二 → 大三 → 大四 → 研一 → 研二`），`Course.level` 引用字典 key。
 
 - 正式发布计划：[`src/provider/ROADMAP.md`](src/provider/ROADMAP.md)「[0.3.0] — 学年模型（正式发布计划）」
-- 预发布计划（alpha / rc）：[`src/provider/TODO.md`](src/provider/TODO.md)
+- 预发布计划（beta / rc）：[`src/provider/TODO.md`](src/provider/TODO.md)
 - 内容同批：`高级微观` / `高级宏观` / `高级计量`（`level: 研一`）
 - 下游切换：`provider/v0.3.0-rc` 预发布上线后，qtclass provider `0.6.0-rc` 与 lite 同窗切 `/content` v4；SDK `quanttide-course-toolkit`（`typescript/v0.2.0`、`packages/go/v0.2.0`）稳定后再写

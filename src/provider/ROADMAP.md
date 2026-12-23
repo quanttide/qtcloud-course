@@ -1,6 +1,6 @@
 # ROADMAP — qtcloud-course provider
 
-课程云 API 服务端（Go，FC 部署），Course / Lesson / Scene / Criterion 四资源的事实源；当前正式版 `provider/v0.2.5`（见 [CHANGELOG](CHANGELOG.md)）。本文件管正式发布计划；预发布（alpha / rc）清单见 [TODO.md](TODO.md)。
+课程云 API 服务端（Go，FC 部署），Course / Lesson / Scene / Criterion 四资源的事实源；当前正式版 `provider/v0.2.5`（见 [CHANGELOG](CHANGELOG.md)）。本文件管正式发布计划；预发布（beta / rc）清单见 [TODO.md](TODO.md)。
 
 ## 版本计划
 

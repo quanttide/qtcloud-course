@@ -16,13 +16,15 @@
 - [x] 单测 / 集成测试：字典 CRUD、引用护栏、`Course.level` 引用校验、迁移脚本 dry-run
 - [x] 文档：`docs/api-references/provider/*`、`src/provider/README.md` 同步
 
-### 0.3.0-alpha.2 — staging 数据演练
+### 0.3.0-beta.1 — staging 数据演练
 
 - [ ] staging 落字典初装 + 数据迁移（通识→大一、学科→大二、领域→大三、职业→大四）；清 `difficulty`；回读 `/courses` 校验
 - [ ] 写入三门新课：`高级微观` / `高级宏观` / `高级计量`（`level: 研一`）
 - [ ] `tests/fixtures/*.json` 同步（课程 `level` 学年、去 `difficulty`）
 
 ### 0.3.0-rc.1 — 与课堂同窗预发布
+
+进入条件：`0.3.0-beta.1` staging 演练通过。
 
 - [ ] 生产备份 + 迁移预演；部署 `provider/v0.3.0-rc.1`（生产数据切学年、删 `difficulty`）
 - [ ] qtclass provider `0.6.0-rc` 与 lite 同窗切 `/content` v4；回读联调
