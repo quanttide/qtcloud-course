@@ -2,6 +2,18 @@
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-23
+
+### Added
+
+- `GET /levels` 学年字典加载（`fetchLevels`）；单测覆盖字典乱序返回按 `sortOrder` 排序、未知学年归尾、空学年归未指定学年、`label ?? key`
+
+### Changed
+
+- **学年模型**：课程层级由段位改为学年（`Course.level` 存学年字典 key）；课程清单按学年字典 `sortOrder` 升序分组，标题取 `label ?? key`，空学年不显示，字典里查不到的学年归到末尾（不丢课程）
+- 课程页与课程卡的学年展示改用字典文案（`levelLabel`）；页首说明改为学年口径
+- 解耦 `quanttide-course@0.1.0` 的 `Level` / `LEVELS` / `groupByLevel` 硬编码：Lite 本地维护 `Course` / `Lesson` / `Level` / `CourseList` 模型与分组规则，课程清单与学年字典直接按 provider 契约读取；课时内容客户端仍复用标准库
+
 ## [0.1.3] - 2026-12-16
 
 ### Changed
