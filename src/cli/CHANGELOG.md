@@ -1,5 +1,19 @@
 # CHANGELOG
 
+## [Unreleased]
+
+## [0.3.0] - 2026-12-23
+
+### Added
+
+- 新增 `level` 学年字典资源组：`level list` / `get` / `create` / `update` / `delete` 对接 provider `/levels`（写入需管理员令牌）
+- `Resource::Level` 与学年字典路径 `/levels`（id 即 key）；补 Rust 单元测试、CLI 参数测试与端到端测试
+
+### Changed
+
+- README 与帮助文案补学年字典说明；课程 `level` 口径同步学年（`/levels` 初始 大一 → 研二）
+- 集成测试夹具课程 `level` 改为学年
+
 ## [0.2.1-alpha.2] - 2026-12-16
 
 ### Fixed
@@ -13,7 +27,6 @@
 - `course` 增加三级命令配套 provider v0.2.3-alpha.1：`course blueprint get/update`（课程蓝图）、`course example list/get/update`（例子版本）、`course plan list/create`（计划组装与取回）、`course prompt get`（提示词预览）
 - `lesson` 增加三级命令：`lesson requirement` / `lesson intent` / `lesson blueprint` 各提供 `get` / `update`，直接读写课时实体上的教学层字段（`update` 先取整条课时、替换字段后整体 PUT）
 
-## [Unreleased]
 
 ## [0.2.0] - 2026-12-15
 
