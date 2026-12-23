@@ -22,13 +22,14 @@
 - [x] 写入三门新课：`高级微观` / `高级宏观` / `高级计量`（`level: 研一`）；内容取自 `quanttide-course/docs/gallery`：高级计量写入 17 课时 / 51 场景 / 68 验收标准（51 场景级 + 17 课节级）与 9 章课程蓝图，微 / 宏先落课程卡与模块
 - [x] `tests/fixtures/*.json` 同步（已核对：fixtures 无 `level` / `difficulty` 字段，无需改动）
 
-### 0.3.0-rc.1 — 与课堂同窗预发布
+### 0.3.0-rc.1 — 已跳过（按用户指示直接定版）
 
-进入条件：`0.3.0-beta.1` staging 演练通过。
+按用户指示 `0.3.0-beta.1` 后直接定版 `0.3.0` 正式版（2026-12-23）；`lite/v0.2.0`、`studio/v0.2.0`、`cli/v0.3.0` 同步学年字典并发正式版。
 
-- [ ] 生产备份 + 迁移预演；部署 `provider/v0.3.0-rc.1`（生产数据切学年、删 `difficulty`）
-- [ ] qtclass provider `0.6.0-rc` 与 lite 同窗切 `/content` v4；回读联调
-- [ ] 验收通过后由用户定版 `0.3.0`（不自主 tag 正式版）
+- [x] 生产备份与数据迁移（beta.1 阶段完成）；`/levels` 初装六项、存量课程 `level` 切学年、`difficulty` 清零
+- [x] 验收：`go test ./...`、集成测试（`uv run pytest`）通过
+- [x] 由用户定版 `0.3.0`（跳过 rc 直接正式发布）
+- [ ] qtclass provider `0.6.0`（`/content` v4）与 lite `0.7.0` 同窗切换（转 qtclass 规划，另行推进）
 
 ### 暂不做
 
