@@ -8,9 +8,11 @@ import {
   lessonsOf,
   loadCourses,
   groupByLevel,
+  levelLabel,
   type CourseList,
   type Course,
   type Lesson,
+  type Level,
 } from './courses'
 import { fetchCriteria, fetchLesson, fetchScenes, type ApiCriterion, type ApiLesson, type ApiScene } from './api'
 import { LessonContentView } from 'react-quanttide-course'
@@ -50,13 +52,13 @@ function useRoute(): Route {
   return route
 }
 
-function CourseCard({ course }: { course: Course }) {
+function CourseCard({ course, levelText }: { course: Course; levelText: string }) {
   return (
     <article className="card">
       <div className="cardTop">
         <h3>{course.title}</h3>
       </div>
-      <span className="level">{course.level}</span>
+      <span className="level">{levelText}</span>
       <p className="summary">{course.description}</p>
       <a className="go" href={coursePath(course.name)}>
         查看课程 →
@@ -65,22 +67,22 @@ function CourseCard({ course }: { course: Course }) {
   )
 }
 
-function ListPage({ list }: { list: CourseList }) {
+function ListPage({ list, levels }: { list: CourseList; levels: Level[] }) {
   return (
     <main className="page">
       <header className="hero">
         <h1>量潮课程云Lite</h1>
-        <p>通识、学科、领域、职业四段依次推进，段与段是先后关系；点进去看全部课时。</p>
+        <p>按学年依次推进，学年与顺序由课程云后台维护；点进去看全部课时。</p>
       </header>
 
-      {groupByLevel(list).map((group) => (
-        <section key={group.level} aria-labelledby={`level-${group.level}`}>
+      {groupByLevel(list, levels).map((group) => (
+        <section key={group.key} aria-labelledby={`level-${group.key}`}>
           <div className="trackHead">
-            <h2 id={`level-${group.level}`}>{group.level}</h2>
+            <h2 id={`level-${group.key}`}>{group.label}</h2>
           </div>
           <div className="grid">
             {group.courses.map((course) => (
-              <CourseCard key={course.name} course={course} />
+              <CourseCard key={course.name} course={course} levelText={group.label} />
             ))}
           </div>
         </section>
@@ -91,7 +93,15 @@ function ListPage({ list }: { list: CourseList }) {
   )
 }
 
-function CoursePage({ list, course }: { list: CourseList; course: Course }) {
+function CoursePage({
+  list,
+  course,
+  levels,
+}: {
+  list: CourseList
+  course: Course
+  levels: Level[]
+}) {
   const lessons = lessonsOf(list, course)
   return (
     <main className="page">
@@ -102,7 +112,7 @@ function CoursePage({ list, course }: { list: CourseList; course: Course }) {
         <div className="cardTop">
           <h1>{course.title}</h1>
         </div>
-        <span className="level">{course.level}</span>
+        <span className="level">{levelLabel(levels, course.level)}</span>
         <p className="summary">{course.description}</p>
       </header>
 
@@ -243,7 +253,7 @@ function NotFound() {
 type CourseListState =
   | { status: 'loading' }
   | { status: 'error'; message: string }
-  | { status: 'ready'; list: CourseList }
+  | { status: 'ready'; list: CourseList; levels: Level[] }
 
 export default function App() {
   const route = useRoute()
@@ -252,8 +262,8 @@ export default function App() {
   useEffect(() => {
     let alive = true
     loadCourses()
-      .then((list) => {
-        if (alive) setListState({ status: 'ready', list })
+      .then(({ list, levels }) => {
+        if (alive) setListState({ status: 'ready', list, levels })
       })
       .catch((error: unknown) => {
         if (alive) {
@@ -295,12 +305,12 @@ export default function App() {
     )
   }
 
-  const { list } = listState
+  const { list, levels } = listState
   const course = route.view === 'list' ? undefined : getCourse(list, route.name)
 
-  if (route.view === 'list') return <ListPage list={list} />
+  if (route.view === 'list') return <ListPage list={list} levels={levels} />
   if (!course) return <NotFound />
-  if (route.view === 'course') return <CoursePage list={list} course={course} />
+  if (route.view === 'course') return <CoursePage list={list} course={course} levels={levels} />
 
   const lessons = lessonsOf(list, course)
   const lesson = getLesson(lessons, route.lesson)

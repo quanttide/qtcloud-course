@@ -9,15 +9,15 @@ import {
   getCourse,
   getLesson,
   allCourses,
+  groupByLevel,
   lessonsOf,
   type CourseList,
+  type Level,
 } from './courses'
 
 /**
  * 测试清单是合成数据：业务目录来自课程服务（/courses + /courses/{id}/lessons），
- * 仓里不放真目录；断言只对结构与落位规则负责。
- * 依赖的 quanttide-course@0.1.0 类型仍带历史字段 content，这里补空值满足类型，
- * 页面已不再读取它。
+ * 学年字典来自 /levels；仓里不放真目录，断言只对结构与落位规则负责。
  */
 const list: CourseList = {
   courses: [
@@ -25,21 +25,21 @@ const list: CourseList = {
       id: '6f1c1a2e-0000-4000-8000-000000000001',
       title: '示例课甲',
       name: 'demo-a',
-      level: '通识',
+      level: '大一',
       description: '示例摘要甲',
     },
     {
       id: '6f1c1a2e-0000-4000-8000-000000000002',
       title: '示例课乙',
       name: 'demo-b',
-      level: '学科',
+      level: '大二',
       description: '示例摘要乙',
     },
     {
       id: '6f1c1a2e-0000-4000-8000-000000000003',
       title: '示例课丙',
       name: 'demo-c',
-      level: '职业',
+      level: '研一',
       description: '示例摘要丙',
     },
   ],
@@ -71,6 +71,13 @@ const list: CourseList = {
   ],
 }
 
+// 字典故意乱序返回，页面按 sortOrder 铺开；label 缺省回退 key
+const levels: Level[] = [
+  { key: '研一', label: '研究生一年级', sortOrder: 5, enabled: true },
+  { key: '大一', sortOrder: 1, enabled: true },
+  { key: '大二', sortOrder: 2, enabled: true },
+]
+
 type Body = { ok: true; json: () => Promise<unknown> }
 
 const body = (data: unknown): Body => ({
@@ -85,6 +92,7 @@ function stubFetch(handler?: (url: string) => Promise<unknown> | undefined) {
     vi.fn((url: string) => {
       const path = new URL(url, 'http://localhost').pathname
       if (path === '/courses') return Promise.resolve(body(list.courses))
+      if (path === '/levels') return Promise.resolve(body(levels))
       const courseLessons = path.match(/^\/courses\/([^/]+)\/lessons$/)
       if (courseLessons) {
         const courseId = decodeURIComponent(courseLessons[1])
@@ -103,16 +111,16 @@ afterEach(() => {
 })
 
 describe('课程清单', () => {
-  it('通识在前、职业在后，四段各成一级', async () => {
+  it('按学年字典 sortOrder 分组，标题取 label ?? key', async () => {
     stubFetch()
     render(<App />)
 
     expect(await screen.findByRole('heading', { level: 1, name: '量潮课程云Lite' })).toBeInTheDocument()
     const headings = screen.getAllByRole('heading', { level: 2 })
     expect(headings.map((h) => h.textContent)).toEqual([
-      '通识',
-      '学科',
-      '职业',
+      '大一',
+      '大二',
+      '研究生一年级',
     ])
   })
 
@@ -173,7 +181,8 @@ describe('课程页', () => {
       vi.fn((url: string) => {
         const path = new URL(url, 'http://localhost').pathname
         if (path === '/courses') return Promise.resolve(body(list.courses))
-        const courseLessons = path.match(/^\/courses\/([^/]+)\/lessons$/)?.at(1)
+        if (path === '/levels') return Promise.resolve(body(levels))
+        const courseLessons = path.match(/^\/courses\/([^/]+)\/lessons$/)?.[1]
         if (courseLessons) return Promise.resolve(body(courseLessons === courseId ? ordered : []))
         return Promise.reject(new Error(`unexpected ${url}`))
       }),
@@ -357,5 +366,21 @@ describe('落位与查找', () => {
     expect(getLesson(lessons, 'lesson2')).toBeUndefined()
     expect(getLesson(lessons, 'demo-a-lesson2')?.title).toBe('第二课（结构化正文）')
     expect(getLesson(lessons, 'nope')).toBeUndefined()
+  })
+
+  it('学年字典顺序不写死：按 sortOrder 铺开，未知学年归尾、空学年归未指定', () => {
+    const custom: CourseList = {
+      courses: [
+        { id: 'x', title: 'X', name: 'x', level: '研三', description: '' },
+        { id: 'y', title: 'Y', name: 'y', level: '', description: '' },
+        { id: 'z', title: 'Z', name: 'z', level: '大一', description: '' },
+      ],
+      lessons: [],
+    }
+    const groups = groupByLevel(custom, [
+      { key: '研一', label: '研究生一年级', sortOrder: 5 },
+      { key: '大一', sortOrder: 1 },
+    ])
+    expect(groups.map((group) => group.label)).toEqual(['大一', '研三', '未指定学年'])
   })
 })
