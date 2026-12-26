@@ -15,6 +15,10 @@
 
 - `lite`：删除成品课件 iframe 分支、`contentHref` / `lessonSlug` 落位、静态课件同步脚本与部署搬运步骤
 
+### Removed
+
+- 移除本地规划文件 `ROADMAP.md`、`src/{lite,cli,studio,provider,site}/ROADMAP.md` 与 `src/{studio,provider}/TODO.md`：规划正本迁至 provider plan（root / lite / cli / studio / provider / site），未完成条目已逐条导入（含 provider `v0.3.1`、studio `v0.2.1`）
+
 ## [0.1.0] - 2026-12-15
 
 ### Added
