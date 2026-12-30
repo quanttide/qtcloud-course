@@ -21,6 +21,14 @@ qtcloud-course 的文档源文件，用 MyST Markdown 写，发布到 [docs.cour
 - [Lite 页面参考](api-references/lite.md) — 学员站三页路由与结构化课时（分步场景与验收）的操作。
 - [Studio 页面参考](api-references/studio/index.md) — 课程内容管理界面的课程、课时、场景、验收标准编辑与登录，以及交互行为与开发契约。
 
+## 这个 scope 的特殊文件
+
+- [README.md](README.md)（本页）— 分区索引与读者边界
+- [CHANGELOG.md](CHANGELOG.md) — 文档内容变更
+- [CONTRIBUTING.md](CONTRIBUTING.md) — 文档维护规则与文档站发布闸门
+- 现状（当前版本、tag、线上回读）只看根 [STATUS.md](../STATUS.md)；长期固定规则看根 [CONTRIBUTING.md](../CONTRIBUTING.md)；AI 维护特殊文件的规则看根 [AGENTS.md](../AGENTS.md)
+- 规划正本在 provider plan（根 `CHANGELOG.md` 的迁移条目列出 root / lite / cli / studio / provider / site；docs 未在其中，状态未核实），本目录不设 `ROADMAP.md` / `TODO.md`
+
 ## 本地预览
 
 需要 Node.js 与 MyST：

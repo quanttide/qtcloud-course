@@ -97,6 +97,12 @@ qtcloud-course lesson blueprint update less-1 blueprint.json
 | `QTCLOUD_COURSE_AUTH_URL` | 令牌所属身份云地址 | `https://api.quanttide.com/qtcloud-auth` |
 | `QTCLOUD_CREDENTIALS` | 共享凭据文件路径 | `~/.config/quanttide/credentials.json` |
 
+## 文档与规划
+
+- 仓库入口：[README](../../README.md) · AI 特殊文件规则 [AGENTS.md](../../AGENTS.md) · 现状 [STATUS.md](../../STATUS.md) · 固定规则 [CONTRIBUTING.md](../../CONTRIBUTING.md)
+- 本端变更历史：[CHANGELOG.md](CHANGELOG.md)
+- 规划正本在 provider plan 的 `cli` scope；本目录不设 `ROADMAP.md` / `TODO.md`
+
 ## 开发
 
 ```bash

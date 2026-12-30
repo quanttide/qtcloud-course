@@ -43,6 +43,14 @@ Studio 是课程云四资源（课程 / 课时 / 场景 / 验收标准）编辑�
 覆盖的界面事实与 `docs/api-references/studio/` 规格书对齐：改界面时同步改这里的关键字、
 布局阈值与入口路径断言，否则端到端测试会先红。
 
+## 这个 scope 的特殊文件
+
+- [README.md](README.md)（本页）— 目录、测试逻辑与跑法
+- [CHANGELOG.md](CHANGELOG.md) — 验收套件变更与发布证据
+- [CONTRIBUTING.md](CONTRIBUTING.md) — 验收维护规则与 tests 发布闸门
+- 现状（当前版本、tag、发布与回读）只看根 [STATUS.md](../STATUS.md)；长期固定规则看根 [CONTRIBUTING.md](../CONTRIBUTING.md)；AI 维护特殊文件的规则看根 [AGENTS.md](../AGENTS.md)
+- 规划正本在 provider plan（根 `CHANGELOG.md` 的迁移条目列出 root / lite / cli / studio / provider / site；tests 未在其中，状态未核实），本目录不设 `ROADMAP.md` / `TODO.md`
+
 ## 运行
 
 ```bash

@@ -64,6 +64,12 @@ flutter build web     # 构建 Web 版
 | `lib/widgets/criterion_dialog.dart` | 验收标准新建/编辑与移动归属对话框 |
 | `lib/widgets/confirm.dart` | 删除二次确认（分对象写明级联影响） |
 
+## 文档与规划
+
+- 仓库入口：[README](../../README.md) · AI 特殊文件规则 [AGENTS.md](../../AGENTS.md) · 现状 [STATUS.md](../../STATUS.md) · 固定规则 [CONTRIBUTING.md](../../CONTRIBUTING.md)
+- 本端变更历史：[CHANGELOG.md](CHANGELOG.md)
+- 规划正本在 provider plan 的 `studio` scope；本目录不设 `ROADMAP.md` / `TODO.md`
+
 ## 许可
 
 随仓库 [CC BY 4.0](../../../LICENSE)。

@@ -8,6 +8,7 @@
 
 ### Added
 
+- 新增 `docs/CONTRIBUTING.md`（文档维护规则：三个分区读者边界、事实单点、文档站发布闸门）；`docs/README.md` 补「这个 scope 的特殊文件」小节，现状指向根 `STATUS.md`，规划指向 provider plan（本地不设 `ROADMAP.md` / `TODO.md`）。
 - 新增 Studio 视觉重构方案（`dev-guide/studio.md`）：明确「编辑工作室 + 专业创作工作台」视觉方向、四个核心页面定义、基础色彩令牌、保持不变的业务边界与推进顺序；`myst.yml` 目录与文档站首页链接同步。
 - Provider 课时与验收标准接口说明补删除级联（课程删连带课时、场景、验收标准；课时删连带场景、验收标准；失败整体回滚）与验收标准移动归属（只改 `sceneId`，不兼容目标回 400）。
 - Provider API 参考新增课程蓝图（Blueprint）、例子（Example）与计划组装（Plan）接口：契约按课程域规格 alpha.4 归位，组装机制已在实验室 provider 验证——课时需求与意图进提示词作判断依据、不写进输出，条数守恒（`checks` 随响应返回），槽位标注不残留，内存缓存，密钥未配置回 502。

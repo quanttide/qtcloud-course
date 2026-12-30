@@ -22,6 +22,12 @@ npm run build    # 产物在 dist/，CI 上传到 OSS
 
 页面不取课程服务的任何数据，没有生成脚本。
 
+## 文档与规划
+
+- 仓库入口：[README](../../README.md) · AI 特殊文件规则 [AGENTS.md](../../AGENTS.md) · 现状 [STATUS.md](../../STATUS.md) · 固定规则 [CONTRIBUTING.md](../../CONTRIBUTING.md)
+- 本端变更历史：[CHANGELOG.md](CHANGELOG.md)
+- 规划正本在 provider plan 的 `site` scope；本目录不设 `ROADMAP.md` / `TODO.md`
+
 ## 发布
 
 推送 `site/*` tag 触发 [deploy-site.yml](../../.github/workflows/deploy-site.yml)：lint + test → 构建 → 上传 OSS 桶 `qtcloud-course-site` → 刷新 CDN `course.cloud.quanttide.com`。

@@ -4,6 +4,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- 按特殊文件惯例整理文档：新增 `AGENTS.md`、`STATUS.md`、`docs/CONTRIBUTING.md`、`tests/CONTRIBUTING.md`；`README.md`、`CONTRIBUTING.md`、`docs/README.md`、`tests/README.md` 与五端 `README.md` 补特殊文件职责与「文档与规划」指针；规划正本统一指向 provider plan（不建本地 `ROADMAP.md` / `TODO.md`）
+
 ### Changed
 
 - `provider`：课时列表顺序改为取自课程蓝图——章序在前、章内序在后摊平成一份顺序（`GET /lessons` 按课程分组、组内同序），蓝图未列出的课时排末尾、课程没有蓝图时整门按 ID。`lite` / `studio` / `cli` 不改代码即拿到与课程页一致的顺序
