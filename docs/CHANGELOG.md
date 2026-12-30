@@ -38,6 +38,8 @@
 
 - 原 `api-references/studio/`、`api-references/lite.md`、`api-references/site.md` 的页面参考已从 API 参考分区迁出，分别落到 `dev-guide/ui/`（界面行为契约）与 `user-guide/`（按角色的操作线）。
 
+> 发布：tag `docs/v0.2.0`（2026-12-30），Deploy Docs run `52761113896` success；线上回读 `/`、`/intro/`、`/user-guide/`（含 `/user-guide/studio/`、`/user-guide/lite/`、`/user-guide/site/`）、`/dev-guide/`、`/dev-guide/domain/`、`/dev-guide/ui/`、`/dev-guide/ui/studio/`、`/dev-guide/studio/`、`/api-references/provider/`、`/api-references/cli/` 均 200，`/intro/` 命中「课程研发的基座」「事例」、`/dev-guide/domain/` 命中「领域模型」「研发循环」；旧路径 `/api-references/studio/`、`/api-references/lite/`、`/api-references/site/` 仍 200（旧页残留，未随新站清除）（2026-12-30）。
+
 ## [0.1.3] - 2026-12-16
 
 ### Changed

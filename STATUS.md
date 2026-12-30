@@ -15,7 +15,7 @@
 | Site (`src/site`) | `v0.1.4` | tag `site/v0.1.4`（2026-12-15）；`src/site/package.json` = `0.1.4`；`src/site/CHANGELOG.md` 最新 `[0.1.4] - 2026-12-15` | Deploy Site run `49562663795` success（2026-12-15）；2026-12-30 回读 `https://course.cloud.quanttide.com/` HTTP 200 |
 | Studio (`src/studio`) | `v0.2.0` | tag `studio/v0.2.0`（2026-12-23）；`src/studio/pubspec.yaml` `version: 0.2.0`；`src/studio/CHANGELOG.md` 最新 `[0.2.0] - 2026-12-23` | Deploy Studio run `51315689706` success（2026-12-23）；2026-12-30 回读 `https://studio.course.cloud.quanttide.com/version.json` HTTP 200 且 `version` = `0.2.0`，首页 HTTP 200 |
 | CLI (`src/cli`) | `v0.3.0` | tag `cli/v0.3.0`（2026-12-23）；`src/cli/Cargo.toml` = `0.3.0`；`src/cli/CHANGELOG.md` 最新 `[0.3.0] - 2026-12-23`；GitHub Release `cli/v0.3.0`（2026-12-23） | 无部署流水线，tag + Release 即发布；2026-12-23 `build-cli` run `51315718546` failure、`publish-cli` run `51318651102` skipped（见已知缺口） |
-| Docs (`docs/`) | `docs/v0.1.3`（文档站线） | tag `docs/v0.1.3`（2026-12-16）；`docs/CHANGELOG.md` 最新已发条目 `[0.1.3] - 2026-12-16`，另有未发版 `[Unreleased]` 条目 | Deploy Docs run `49588164468` success（2026-12-15 UTC / 12-16 CST）；2026-12-30 回读首页 HTTP 200，`/api-references/provider/`、`/api-references/cli/`、`/api-references/studio/`、`/user-guide/lite/`、`/user-guide/studio/` 均 200，`/dev-guide/studio/` 404（见已知缺口） |
+| Docs (`docs/`) | `docs/v0.2.0`（文档站线） | tag `docs/v0.2.0`（2026-12-30）；`docs/CHANGELOG.md` 最新已发条目 `[0.2.0] - 2026-12-30` | Deploy Docs run `52761113896` success（2026-12-30）；2026-12-30 回读 `/`、`/intro/`、`/user-guide/`、`/dev-guide/`、`/dev-guide/domain/`、`/dev-guide/ui/`、`/api-references/provider/`、`/api-references/cli/` 均 200，旧 `/api-references/studio/`、`/api-references/lite/`、`/api-references/site/` 仍 200（旧页残留） |
 | Tests (`tests/`) | `v0.1.0` | tag `tests/v0.1.0`（2026-12-15）；版本在根 `pyproject.toml`（项目名 `qtcloud-course`，`version = "0.1.0"`）；`tests/CHANGELOG.md` 最新已发条目 `[0.1.0] - 2026-12-15`，另有未发版 `[Unreleased]` 条目 | tests 无部署流水线，tag + Release 即发布；本次未复跑 `uv run pytest -v`，本地用例结果未核实 |
 | 主仓（root） | `v0.1.0` | tag `v0.1.0`（2026-12-15）；根 `pyproject.toml` = `0.1.0`；根 `CHANGELOG.md` 最新已发条目 `[0.1.0] - 2026-12-15`，另有 `[Unreleased]` 跨端收口条目 | 主仓不单独部署 |
 
@@ -35,6 +35,5 @@
 ## 已知缺口
 
 - **CLI 流水线与 Release 不一致**：`cli/v0.3.0` 分支上的 `build-cli` run `51315718546` conclusion failure，`main` 上的 `publish-cli` run `51318651102` conclusion skipped（均为 2026-12-23），但 GitHub Release `cli/v0.3.0` 已存在（2026-12-23）。CLI 二进制产物是否完整发布未核实。
-- **docs 站缺 dev-guide 页面**：2026-12-30 回读 `/dev-guide/` 与 `/dev-guide/studio/` 均 404；`docs/dev-guide/studio.md` 与 `docs/CHANGELOG.md` 的 `[Unreleased]` 条目尚未随 `docs/*` tag 发布，线上最新为 `docs/v0.1.3`。
 - **lessons 中有未挂课课程**：`/lessons` 的 12 条课时（`courseId` 为 `cour-1` / `cour-2` / `cour-3`，各 4 条）在 `/courses` 的 18 门课里查不到对应课程；`advanced-macroeconomics`（`online=true`）在 `/lessons` 中 0 条课时（2026-12-30 回读）。
-- **未发版改动**：`docs/CHANGELOG.md` 与 `tests/CHANGELOG.md` 的 `[Unreleased]` 有未发版条目，根 `CHANGELOG.md` 的 `[Unreleased]` 有跨端收口条目，`src/{lite,studio,cli}/CHANGELOG.md` 的 `[Unreleased]` 为空段（`src/{provider,site}/CHANGELOG.md` 无 `Unreleased` 段）；以上均尚未进入新的 tag。
+- **未发版改动**：`tests/CHANGELOG.md` 的 `[Unreleased]` 有未发版条目，根 `CHANGELOG.md` 的 `[Unreleased]` 有跨端收口条目，`src/{lite,studio,cli}/CHANGELOG.md` 的 `[Unreleased]` 为空段（`src/{provider,site}/CHANGELOG.md` 无 `Unreleased` 段）；以上均尚未进入新的 tag。
