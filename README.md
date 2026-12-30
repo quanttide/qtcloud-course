@@ -15,7 +15,7 @@ src/
 ├── site/      # 宣传站（React + Vite）：一句话、一张结构图、一个入口
 ├── studio/    # 课程编辑台（Flutter）：课时工作台，通过 Provider API 管理四资源
 └── cli/       # 命令行（Rust）：读写课程服务与学年字典、蓝图 / 例子 / 计划
-docs/          # 文档 scope（三分区：api-references / user-guide / dev-guide）
+docs/          # 文档 scope（四分区：intro / api-references / user-guide / dev-guide）
 tests/         # 跨端验收 scope（Provider / CLI / Studio 端到端与 fixture 校验）
 pyproject.toml # 主 scope 的 Python 项目定义（项目名=仓库名、tests 版本、pytest 配置）
 ```
@@ -47,8 +47,9 @@ pyproject.toml # 主 scope 的 Python 项目定义（项目名=仓库名、tests
 
 ## 文档
 
-- [文档站](https://docs.course.cloud.quanttide.com) — API 参考、用户指南与开发指南（`docs/*` tag 发布）
-- [文档分区与索引](docs/README.md) — docs scope 入口：三个分区各写什么
+- [文档站](https://docs.course.cloud.quanttide.com) — 产品介绍、API 参考、用户指南与开发指南（`docs/*` tag 发布）
+- [产品介绍](docs/intro/index.md) — 课程云为什么存在、围着什么转
+- [文档分区与索引](docs/README.md) — docs scope 入口：四个分区各写什么
 - [测试 scope](tests/README.md) — 跨端验收目录与跑法
 - 各端入口：[provider](src/provider/README.md) · [lite](src/lite/README.md) · [site](src/site/README.md) · [studio](src/studio/README.md) · [cli](src/cli/README.md)
 

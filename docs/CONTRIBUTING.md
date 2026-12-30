@@ -4,17 +4,18 @@
 
 ## 1. 分区与读者边界
 
-文档用 MyST Markdown 写，站点配置见 [myst.yml](myst.yml)，发布到 <https://docs.course.cloud.quanttide.com>。文档按读者和要回答的问题分三个分区：
+文档用 MyST Markdown 写，站点配置见 [myst.yml](myst.yml)，发布到 <https://docs.course.cloud.quanttide.com>。文档按读者和要回答的问题分四个分区：
 
+- **产品介绍 `intro/`**：给决策者与新参与者，做意图锚点——为什么要有课程云、围着什么转、对外交付什么、与其它云的边界。只写意图与叙事（散文成稿），不写字段名、接口路径、命令、枚举、操作步骤、设计细节与报价。
 - **API 参考 `api-references/`**：给集成方与端位开发者，写课程云 Provider 的 HTTP 接口契约（课程 / 课时 / 场景 / 验收标准、学年字典、课程蓝图与计划组装）、命令行参考，以及 site / lite / studio 三个界面的页面参考与开发契约。`api-references/` 是现行契约，尚未合入路由的端点单列「规划中」并标注不可调用。
 - **用户指南 `user-guide/`**：给教师，写用 Lite 浏览课程与备课展示、用 Studio 创建课程与课时的操作线。
 - **开发指南 `dev-guide/`**：给开发者与 agent，写视觉设计规范与开发方案（如 Studio 视觉语言、设计令牌、骨架尺寸与页面连续性）。
 
-分区职责与入口的正本在 [README.md](README.md)；本仓没有 `intro` 分区，不新建。
+分区职责与入口的正本在 [README.md](README.md)。
 
 ## 2. 同一事实只写一处
 
-每篇只写自己分区的事实，跨分区用链接，不互相抄。字段名、接口路径、状态枚举与实现约束写在 `api-references/`，用户操作写在 `user-guide/`，设计规范写在 `dev-guide/`。现状只写在仓根 [STATUS.md](../STATUS.md)；规划正本在 provider plan，本地不设 `ROADMAP.md` / `TODO.md`，文档里不写版本计划与建议版本号；已发布变更写 [CHANGELOG.md](CHANGELOG.md)。章节目录随对应文档一起更新，文档节奏与职责见 [README.md](README.md)。
+每篇只写自己分区的事实，跨分区用链接，不互相抄。产品介绍的细节上限见第 1 节红线：字段名、接口路径、命令、状态枚举、操作步骤与实现约束写在 `api-references/`，用户操作写在 `user-guide/`，设计规范写在 `dev-guide/`。现状只写在仓根 [STATUS.md](../STATUS.md)；规划正本在 provider plan，本地不设 `ROADMAP.md` / `TODO.md`，文档里不写版本计划与建议版本号；已发布变更写 [CHANGELOG.md](CHANGELOG.md)。章节目录随对应文档一起更新，文档节奏与职责见 [README.md](README.md)。
 
 ## 3. 命名与术语归用户
 

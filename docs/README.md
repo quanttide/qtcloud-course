@@ -1,9 +1,10 @@
 # 量潮课程云文档
 
-qtcloud-course 的文档源文件，用 MyST Markdown 写，发布到 [docs.course.cloud.quanttide.com](https://docs.course.cloud.quanttide.com)。
+qtcloud-course 的文档源文件，用 MyST Markdown 写，发布到 [docs.course.cloud.quanttide.com](https://docs.course.cloud.quanttide.com)。文档按读者分四个分区：产品介绍给决策者与新参与者，做意图锚点；其余三个分区分别给教师、开发者与集成方。
 
 ## 目录
 
+- `intro/` — 产品介绍：为什么要有课程云、围着什么转、与其它云的边界。
 - `api-references/` — 课程云接口、命令行与 site / lite / studio 三个界面的页面参考与开发契约。
 - `user-guide/` — 教师使用指南。
 - `dev-guide/` — 视觉设计规范与开发方案。
@@ -12,6 +13,7 @@ qtcloud-course 的文档源文件，用 MyST Markdown 写，发布到 [docs.cour
 
 ## 内容
 
+- [产品介绍](intro/index.md) — 课程云是课程研发的基座：需求与事例两股原料、课程与课时一份结晶、对外交付的能力。
 - [Provider API 参考](api-references/provider/index.md) — 课程 / 课时 / 场景 / 验收标准与课程蓝图、计划组装的路由、字段与错误码。
 - [命令行参考](api-references/cli.md) — `qtcloud-course` 按 `course` / `lesson` / `scene` / `criterion` 四组资源的读写命令。
 - [Lite 教师使用指南](user-guide/lite.md) — 教师浏览课程、备课与课堂展示的操作说明。

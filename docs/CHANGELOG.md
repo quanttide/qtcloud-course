@@ -8,6 +8,7 @@
 
 ### Added
 
+- 新增产品介绍 `docs/intro/index.md`（课程云为何存在、围着什么转、对外交付什么、与其它云的边界），并在 `docs/myst.yml` 站点目录与 `docs/README.md` 分区索引登记为四个分区之一。
 - 新增 `docs/CONTRIBUTING.md`（文档维护规则：三个分区读者边界、事实单点、文档站发布闸门）；`docs/README.md` 补「这个 scope 的特殊文件」小节，现状指向根 `STATUS.md`，规划指向 provider plan（本地不设 `ROADMAP.md` / `TODO.md`）。
 - 新增 Studio 视觉重构方案（`dev-guide/studio.md`）：明确「编辑工作室 + 专业创作工作台」视觉方向、四个核心页面定义、基础色彩令牌、保持不变的业务边界与推进顺序；`myst.yml` 目录与文档站首页链接同步。
 - Provider 课时与验收标准接口说明补删除级联（课程删连带课时、场景、验收标准；课时删连带场景、验收标准；失败整体回滚）与验收标准移动归属（只改 `sceneId`，不兼容目标回 400）。
