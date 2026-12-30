@@ -10,6 +10,9 @@ project:
   source: https://github.com/quanttide/qtcloud-course/tree/main/docs
   toc:
     - file: README.md
+    - title: 产品介绍
+      children:
+        - file: intro/index.md
     - title: 参考
       children:
         - file: api-references/provider/index.md
@@ -30,9 +33,6 @@ project:
             - file: api-references/studio/criterion.md
             - file: api-references/studio/teaching-plan.md
             - file: api-references/studio/login.md
-    - title: 产品介绍
-      children:
-        - file: intro/index.md
     - title: 使用指南
       children:
         - file: user-guide/lite.md

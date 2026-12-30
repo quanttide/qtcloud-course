@@ -6,7 +6,7 @@
 
 - [AGENTS.md](AGENTS.md) — AI 维护特殊文件的规则（职责表与写作更新规则）
 - [STATUS.md](STATUS.md) — 各 scope 当前版本、tag、发布与线上回读的唯一现状出处
-- [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) — 文档维护规则：三个分区读者边界、事实单点、文档站发布闸门
+- [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md) — 文档维护规则：四个分区读者边界、事实单点、文档站发布闸门
 - [tests/CONTRIBUTING.md](tests/CONTRIBUTING.md) — 验收维护规则：只验跨端、跑法与合成夹具、tests 发布闸门
 - 本文件 — 长期适用的测试分层、发布流程与版本线规则；各 scope 的 `CHANGELOG.md` 记已发布变更；`README.md` 只做导航
 
