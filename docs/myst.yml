@@ -1,7 +1,7 @@
 version: 1
 project:
   title: 量潮课程云文档
-  description: qtcloud-course 的文档：课程云接口、命令行、页面参考与教师使用指南。
+  description: qtcloud-course 的文档：产品介绍、用户指南、开发指南与 API 参考。
   keywords: [量潮, 课程云, 课程]
   authors:
     - name: 量潮科技
@@ -13,6 +13,30 @@ project:
     - title: 产品介绍
       children:
         - file: intro/index.md
+    - title: 使用指南
+      children:
+        - file: user-guide/index.md
+        - file: user-guide/studio.md
+        - file: user-guide/lite.md
+        - file: user-guide/site.md
+    - title: 开发指南
+      children:
+        - file: dev-guide/index.md
+        - file: dev-guide/domain.md
+        - file: dev-guide/studio.md
+        - file: dev-guide/ui/index.md
+        - file: dev-guide/ui/studio/index.md
+          children:
+            - file: dev-guide/ui/studio/course-home.md
+            - file: dev-guide/ui/studio/course-detail.md
+            - file: dev-guide/ui/studio/lesson.md
+            - file: dev-guide/ui/studio/scene-view.md
+            - file: dev-guide/ui/studio/scene-editor.md
+            - file: dev-guide/ui/studio/criterion.md
+            - file: dev-guide/ui/studio/teaching-plan.md
+            - file: dev-guide/ui/studio/login.md
+        - file: dev-guide/ui/lite.md
+        - file: dev-guide/ui/site.md
     - title: 参考
       children:
         - file: api-references/provider/index.md
@@ -21,25 +45,6 @@ project:
             - file: api-references/provider/lessons.md
             - file: api-references/provider/levels.md
         - file: api-references/cli.md
-        - file: api-references/site.md
-        - file: api-references/lite.md
-        - file: api-references/studio/index.md
-          children:
-            - file: api-references/studio/course-home.md
-            - file: api-references/studio/course-detail.md
-            - file: api-references/studio/lesson.md
-            - file: api-references/studio/scene-view.md
-            - file: api-references/studio/scene-editor.md
-            - file: api-references/studio/criterion.md
-            - file: api-references/studio/teaching-plan.md
-            - file: api-references/studio/login.md
-    - title: 使用指南
-      children:
-        - file: user-guide/lite.md
-        - file: user-guide/studio.md
-    - title: 开发指南
-      children:
-        - file: dev-guide/studio.md
 site:
   template: book-theme
   options:

@@ -1,5 +1,7 @@
 # 教学层与计划组装
 
+> 界面行为契约 · Studio · 教学层与计划组装（`docs/dev-guide/ui/studio/teaching-plan.md`）；总览见 [界面行为契约](../index.md)。
+
 [课程详情](./course-detail.md)维护课程需求、课程意图、课程蓝图、例子版本与计划组装；[课时工作区](./lesson.md)维护课时需求、课时意图、课时蓝图与提示词预览。
 
 ## 课程需求与课程意图

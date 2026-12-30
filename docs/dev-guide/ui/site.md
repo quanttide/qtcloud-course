@@ -1,4 +1,6 @@
-# Site 页面参考
+# Site 界面行为契约
+
+> 界面行为契约 · Site（`docs/dev-guide/ui/site.md`）；总览见 [界面行为契约](index.md)。
 
 量潮课程云宣传站（`src/site`，React + Vite）的页面结构与操作说明。线上地址：`https://course.cloud.quanttide.com/`。
 
@@ -66,3 +68,9 @@ cd src/site
 npm install
 npm run dev
 ```
+
+## 构建与发布契约
+
+- 源码在 `src/site`（React + TypeScript + Vite）；页面不取课程服务数据，没有生成脚本。
+- 发布以 `site/*` tag 为版本事实源：发版时同步 `package.json`（含 `package-lock.json`）与 `CHANGELOG.md` 再打同名 tag，CI 校验 tag 与 `package.json` 版本一致。
+- 推送 `site/*` tag 触发 `deploy-site.yml`：lint + test → 构建 → 上传 OSS 桶 `qtcloud-course-site` → 刷新 CDN `course.cloud.quanttide.com`。

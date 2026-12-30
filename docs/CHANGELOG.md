@@ -18,6 +18,7 @@
 
 ### Changed
 
+- 按已拍板的四分区边界重切文档：新增用户指南入口 `user-guide/index.md`、宣传站 `user-guide/site.md`，新增开发指南 `dev-guide/index.md`、`dev-guide/domain.md`（领域模型与研发循环）与 `dev-guide/ui/` 界面行为契约族（`ui/index.md`、`ui/lite.md`、`ui/site.md`、`ui/studio/` 九篇）；`user-guide/studio.md` 改写为按角色与动作线的操作稿，`user-guide/lite.md` 合并课站操作并按教师 / 学员与访客分节。原 `api-references/studio/`、`api-references/lite.md`、`api-references/site.md` 的页面参考迁出 API 参考，内容全部落到 `dev-guide/ui/`（契约）与 `user-guide/`（操作）；同步更新 `myst.yml` 目录、`docs/README.md`、`docs/CONTRIBUTING.md` 与相关链接。
 - Studio 页面参考、教师使用指南与视觉设计规范收敛界面概念：只使用课程、课时、场景、验收标准与 Provider 教学层字段，移除课程工作室、课程概览、教学方案、学习场景、课程管理、场景核对 / 验收核对这些自造概念。
 - Studio 教师使用指南与视觉设计规范同步评审收敛：课程详情明确「课程概览 / 教学方案」两个工作区；验收标准区分归属与关联，移动归属不改已有引用；计划明确为生成结果、不改写实际内容，蓝图或例子修改后需重新生成；删除确认文案写明失效位置。
 - Studio 页面参考、视觉设计规范与教师使用指南同步第一阶段交互范式重构（v0.1.1-alpha.2）：课时工作区展示态 / 编辑态、场景展示页、分区场景编辑器与单一保存事务；新增 `交互范式规则（待验收）`，信息架构与保存语义同步更新。

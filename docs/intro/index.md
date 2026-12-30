@@ -32,7 +32,7 @@
 
 ## 往下读
 
-- 用户指南：[Lite 教师使用指南](../user-guide/lite.md) · [Studio 教师使用指南](../user-guide/studio.md)
-- 开发指南：[Studio 视觉设计规范](../dev-guide/studio.md)
+- 用户指南：[用户指南入口](../user-guide/index.md)
+- 开发指南：[开发指南入口](../dev-guide/index.md)
 - API 参考：[Provider API 参考](../api-references/provider/index.md)
 - 文档分区入口：[docs/README.md](../README.md)

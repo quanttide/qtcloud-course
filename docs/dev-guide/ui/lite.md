@@ -1,4 +1,6 @@
-# Lite 页面参考
+# Lite 界面行为契约
+
+> 界面行为契约 · Lite（`docs/dev-guide/ui/lite.md`）；总览见 [界面行为契约](index.md)。
 
 量潮课程云学员站（`src/lite`，React + Vite）的页面结构与操作说明。线上地址：`https://lite.course.cloud.quanttide.com/`。
 

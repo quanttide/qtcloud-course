@@ -1,5 +1,7 @@
 # Studio 页面参考
 
+> 界面行为契约 · Studio 页面族总览（`docs/dev-guide/ui/studio/index.md`）；所属分区见 [界面行为契约总览](../index.md)。
+
 量潮课程云 Studio 的界面结构与操作说明。访问地址：`https://studio.course.cloud.quanttide.com/`。
 
 界面包括课程首页、课程详情、课时工作区、场景展示页、场景编辑器，以及新建课时、验收标准、登录与删除确认等对话框。只读浏览公开；新建、修改、删除需要管理员登录。
