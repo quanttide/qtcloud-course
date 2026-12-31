@@ -8,6 +8,7 @@
 
 ### Changed
 
+- `dev-guide/index.md` 的领域模型一条改为「单一事实源在 provider 自己的 `internal/domain`，不再复用外部 toolkit 的 Go 类型」
 - 文档站只留读者要读的内容：删除 `docs/dev-guide/domain.md`（领域模型、研发循环、端位与边界、术语改名前案）并从站点目录注销，这些工程认识改由软件工程档案承载；其余页对它的入链已改指 API 参考
 - `docs/dev-guide/index.md` 只留端位分工、仓库结构与本地验证；`docs/dev-guide/ui/lite.md` 与 `site.md` 删除本地运行与构建发布节（含内部路径、本地端口与发布链）
 - `docs/api-references/provider/` 去掉实现细节（路由装配与内部路径、ETag 背后的摘要算法、存储后端开关、上模型接口与密钥变量、实验室验证路径与内存缓存），只留接口契约

@@ -1,15 +1,11 @@
-// Package domain 定义课程领域的核心数据模型。
-//
-// 模型单一事实源在 quanttide-course-toolkit（packages/go），
-// 本包复用其 Scene / Criterion 等类型与字段口径；
-// Course 与 Lesson 在 toolkit 字段之上扩展教学层字段：
-// 需求（Requirement）、意图（Intent）与蓝图（Blueprint）——见课程域规格 alpha.4。
+// Package domain 定义课程领域的核心数据模型（课程云自己的事实源：
+// 不依赖 quanttide-course-toolkit 的 Go 包，场景 / 验收标准与路由模板也在本包）。
+// Course 与 Lesson 带教学层字段：需求（Requirement）、意图（Intent）、
+// 目标（Goal）与蓝图（Blueprint）——见课程域规格 alpha.4。
 package domain
 
 import (
 	"encoding/json"
-
-	course "github.com/quanttide/quanttide-course-toolkit/packages/go/pkg"
 )
 
 // Course 是课程，教学单元。学员端目录直接展示课程。
@@ -87,18 +83,4 @@ type Lesson struct {
 const (
 	LessonStatusDraft     = "draft"
 	LessonStatusPublished = "published"
-)
-
-type (
-	// Scene 是视频片段，互动课时的基本单元。
-	Scene = course.Scene
-	// Criterion 是验收标准：课程研发阶段定义，跨领域对接的原子单元。
-	// 学习云完成记录的 criterion_id 直指本实体 ID。
-	Criterion = course.Criterion
-	// Step 是场景内的操作步骤。
-	Step = course.Step
-	// Choice 是场景内的分支选项，用户选择后跳转到目标场景。
-	Choice = course.Choice
-	// Fallback 是场景做不下去时的救援方案。
-	Fallback = course.Fallback
 )

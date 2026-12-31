@@ -30,7 +30,6 @@
 
 ### provider 0.3.1-alpha.3 — 环节 section
 
-- [ ] 前置：toolkit 共享类型 `Scene` → `Section`（`SectionID` / `TargetSectionID`）——跨仓，须用户发令
 - [ ] `internal/domain/course.go`：`Section = course.Section` 别名与 `Scene` 并存
 - [ ] `internal/handler/scene.go`：加 `/lessons/{id}/sections`（GET / POST）、`/sections/{id}`（GET / PUT / DELETE），与 `/scenes` 同 `SceneStore` 同存储
 - [ ] 写入 / 读取：`sectionId` ↔ `sceneId`、`targetSectionId` ↔ `targetSceneId` 双写（选项与验收标准归属）
@@ -40,7 +39,6 @@
 
 ### provider 0.3.1-alpha.4 — 评分细则 rubric
 
-- [ ] 前置：toolkit 共享类型 `Criterion` → `Rubric` + `Points *int`（可空，空即原达标 / 不达标判定）——跨仓，须用户发令
 - [ ] `internal/domain/course.go`：`Rubric = course.Rubric` 别名与 `Criterion` 并存
 - [ ] `internal/handler/criterion.go`：加 `/rubrics`（全局清单）、`/rubrics/{id}`（GET / PUT / DELETE）、`/lessons/{id}/rubrics`、`/sections/{id}/rubrics`，与旧 `/criteria` 子路由同存储（表 `cri` / `criteria` 复用）
 - [ ] 写入 / 读取：`rubricIds` ↔ 环节的 `criteria` 双写；`points` 缺省保留、不强制

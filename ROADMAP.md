@@ -86,10 +86,9 @@
 
 **跨端门禁（后一个只能在前一个定版或退出条件达成后起）**
 
-1. `quanttide-course-toolkit` 共享类型（`Section` / `Rubric` 与字段）先落，或经用户明示与 provider patch 同步
-2. provider 全量改名 `0.3.1-alpha.1`…`alpha.6`（验完）→ `beta.1` → `rc.1` → 定版 `provider/v0.3.1` → 客户端同一 patch（studio / lite / cli / site 各自 `alpha.1 → beta.1 → rc.1`）→ 定版客户端 patch
-3. provider 收口 alpha.1（删旧）定版 → 客户端收口 alpha.1（删回退）→ beta.1（联读新词、旧词不可用）→ rc.1（七端 + docs 联验，回读文档站路径）
-4. 用户定版七端收口 minor，同批切 CHANGELOG、推 tag、回填 `STATUS.md`
+1. provider 全量改名 `0.3.1-alpha.1`…`alpha.6`（验完）→ `beta.1` → `rc.1` → 定版 `provider/v0.3.1` → 客户端同一 patch（studio / lite / cli / site 各自 `alpha.1 → beta.1 → rc.1`）→ 定版客户端 patch
+2. provider 收口 alpha.1（删旧）定版 → 客户端收口 alpha.1（删回退）→ beta.1（联读新词、旧词不可用）→ rc.1（七端 + docs 联验，回读文档站路径）
+3. 用户定版七端收口 minor，同批切 CHANGELOG、推 tag、回填 `STATUS.md`
 
 ### provider [0.3.1] — 术语与结构兼容改名（全套，计划）
 
@@ -99,8 +98,8 @@
 
 - [ ] 目标 `goal`（`alpha.1`，已发 `0.3.1-alpha.1`）：`Goal` 与 `Course.Goal` / `Lesson.Goal`，合并原 `requirement` + `intent`
 - [ ] 大纲（`alpha.2`）：课程大纲 `GET / PUT /courses/{courseId}/outline`、课时 `Lesson.Outline`，与 `/blueprint`、`blueprint` 同存储双写
-- [ ] 环节（`alpha.3`）：`Lesson` 的环节 `/lessons/{id}/sections`、`/sections/{id}`；`sectionId` / `targetSectionId` 与 `sceneId` / `targetSceneId` 双写；toolkit 共享类型 `Section`（跨仓，须用户发令）
-- [ ] 评分细则（`alpha.4`）：`Rubric`（原 `Criterion`）+ `Points *int`（可空）；`/rubrics`、`/rubrics/{id}`、`/lessons/{id}/rubrics`、`/sections/{id}/rubrics`；`rubricIds` 与 `criteria` 双写；toolkit 共享类型 `Rubric`（跨仓，须用户发令）
+- [ ] 环节（`alpha.3`）：`Lesson` 的环节 `/lessons/{id}/sections`、`/sections/{id}`；`sectionId` / `targetSectionId` 与 `sceneId` / `targetSceneId` 双写
+- [ ] 评分细则（`alpha.4`）：`Rubric`（原 `Criterion`）+ `Points *int`（可空）；`/rubrics`、`/rubrics/{id}`、`/lessons/{id}/rubrics`、`/sections/{id}/rubrics`；`rubricIds` 与 `criteria` 双写
 - [ ] 案例与教案（`alpha.5`）：`Case` / `CaseLesson`、`LessonPlan` / `LessonPlanLesson`；`/courses/{id}/cases`、`/cases/{version}`、`/courses/{id}/lesson-plans`，与 `/examples`、`/plans` 同存储双写；条数守恒 `checks` 沿用
 - [ ] 备课预览别名与弃用标记（`alpha.6`）：备课预览别名与 `/prompt/{example}/{lessonId}` 等价；旧字段 / 旧路由响应加 `Deprecation` 头，行为不变、不删
 
@@ -108,7 +107,6 @@
 
 - 课时顺序仍由大纲摊平，`GET /lessons` 分组与顺序不变，加断言
 - 两级评分归属（课时级总评、环节级分项）规则不变；`points` 缺省即原达标 / 不达标判定
-- toolkit 共享类型改名须用户发令，排在 `alpha.3` 起前
 
 #### 验收
 
@@ -216,11 +214,9 @@
 ## 后置
 
 - qtclass 下游课堂跟随，按它自己的版本线排
-- `quanttide-course-toolkit` typescript / go 包正式发布
 
 ## 已知缺口与前置
 
 - **CLI 发布链路未核实**：`cli/v0.3.0` 的 `build-cli` run `51315718546` failure、`publish-cli` run `51318651102` skipped，但 GitHub Release 存在；`cli/v0.4.0` 前查通
 - **docs 旧对象残留**：`/api-references/studio/`、`/api-references/lite/`、`/api-references/site/` 三处旧页仍在 OSS 桶里返 200，清桶或部署先清后传须用户发令，清完回读 404 再回填 STATUS
 - **tests 未复跑**：本地 `uv run pytest -v` 未核实；`tests/v0.2.0` 前复跑
-- **toolkit 跨仓**：共享类型改名须用户发令，排在 `provider/v0.3.1` 定名前

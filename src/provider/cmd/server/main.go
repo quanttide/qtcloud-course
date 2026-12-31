@@ -6,10 +6,10 @@ import (
 	"net/http"
 
 	"github.com/quanttide/quanttide-auth-toolkit/packages/go/pkg/identity"
-	course "github.com/quanttide/quanttide-course-toolkit/packages/go/pkg"
 
 	"github.com/quanttide/qtcloud-course-provider/internal/compose"
 	"github.com/quanttide/qtcloud-course-provider/internal/config"
+	"github.com/quanttide/qtcloud-course-provider/internal/domain"
 	"github.com/quanttide/qtcloud-course-provider/internal/handler"
 	"github.com/quanttide/qtcloud-course-provider/internal/llm"
 	"github.com/quanttide/qtcloud-course-provider/internal/store"
@@ -177,37 +177,37 @@ func buildMux(auth *identity.Client, ch *handler.CourseHandler, crh *handler.Cou
 	mux.HandleFunc(http.MethodDelete+" /levels/{id}", admin(lvh.Delete))
 
 	// Course
-	mux.HandleFunc(http.MethodGet+" "+course.RouteCourses, crh.List)
-	mux.HandleFunc(http.MethodGet+" "+course.RouteCourse, crh.Get)
-	mux.HandleFunc(http.MethodPost+" "+course.RouteCourses, admin(ch.Create))
-	mux.HandleFunc(http.MethodPut+" "+course.RouteCourse, admin(ch.Update))
-	mux.HandleFunc(http.MethodDelete+" "+course.RouteCourse, admin(ch.Delete))
+	mux.HandleFunc(http.MethodGet+" "+domain.RouteCourses, crh.List)
+	mux.HandleFunc(http.MethodGet+" "+domain.RouteCourse, crh.Get)
+	mux.HandleFunc(http.MethodPost+" "+domain.RouteCourses, admin(ch.Create))
+	mux.HandleFunc(http.MethodPut+" "+domain.RouteCourse, admin(ch.Update))
+	mux.HandleFunc(http.MethodDelete+" "+domain.RouteCourse, admin(ch.Delete))
 
 	// Lesson（全局 + 课程子路由；按 ID 升序，建课时顺序即顺序）
-	mux.HandleFunc(http.MethodGet+" "+course.RouteLessons, lh.List)
-	mux.HandleFunc(http.MethodPost+" "+course.RouteLessons, admin(lh.Create))
-	mux.HandleFunc(http.MethodGet+" "+course.RouteLesson, lh.Get)
-	mux.HandleFunc(http.MethodPut+" "+course.RouteLesson, admin(lh.Update))
-	mux.HandleFunc(http.MethodDelete+" "+course.RouteLesson, admin(lh.Delete))
-	mux.HandleFunc(http.MethodGet+" "+course.RouteCourseLessons, lh.ListByCourse)
-	mux.HandleFunc(http.MethodPost+" "+course.RouteCourseLessons, admin(lh.CreateByCourse))
+	mux.HandleFunc(http.MethodGet+" "+domain.RouteLessons, lh.List)
+	mux.HandleFunc(http.MethodPost+" "+domain.RouteLessons, admin(lh.Create))
+	mux.HandleFunc(http.MethodGet+" "+domain.RouteLesson, lh.Get)
+	mux.HandleFunc(http.MethodPut+" "+domain.RouteLesson, admin(lh.Update))
+	mux.HandleFunc(http.MethodDelete+" "+domain.RouteLesson, admin(lh.Delete))
+	mux.HandleFunc(http.MethodGet+" "+domain.RouteCourseLessons, lh.ListByCourse)
+	mux.HandleFunc(http.MethodPost+" "+domain.RouteCourseLessons, admin(lh.CreateByCourse))
 
 	// Scene（嵌套路由：场景作为课时的子资源）
-	mux.HandleFunc(http.MethodGet+" "+course.RouteScene, sh.Get)
-	mux.HandleFunc(http.MethodPut+" "+course.RouteScene, admin(sh.Update))
-	mux.HandleFunc(http.MethodDelete+" "+course.RouteScene, admin(sh.Delete))
-	mux.HandleFunc(http.MethodGet+" "+course.RouteLessonScenes, sh.ListByLesson)
-	mux.HandleFunc(http.MethodPost+" "+course.RouteLessonScenes, admin(sh.CreateByLesson))
+	mux.HandleFunc(http.MethodGet+" "+domain.RouteScene, sh.Get)
+	mux.HandleFunc(http.MethodPut+" "+domain.RouteScene, admin(sh.Update))
+	mux.HandleFunc(http.MethodDelete+" "+domain.RouteScene, admin(sh.Delete))
+	mux.HandleFunc(http.MethodGet+" "+domain.RouteLessonScenes, sh.ListByLesson)
+	mux.HandleFunc(http.MethodPost+" "+domain.RouteLessonScenes, admin(sh.CreateByLesson))
 
 	// Criterion（验收标准：课时级与场景级子路由 + 全局清单）
-	mux.HandleFunc(http.MethodGet+" "+course.RouteCriteria, crith.ListAll)
-	mux.HandleFunc(http.MethodGet+" "+course.RouteCriterion, crith.Get)
-	mux.HandleFunc(http.MethodPut+" "+course.RouteCriterion, admin(crith.Update))
-	mux.HandleFunc(http.MethodDelete+" "+course.RouteCriterion, admin(crith.Delete))
-	mux.HandleFunc(http.MethodGet+" "+course.RouteLessonCriteria, crith.ListByLesson)
-	mux.HandleFunc(http.MethodPost+" "+course.RouteLessonCriteria, admin(crith.CreateByLesson))
-	mux.HandleFunc(http.MethodGet+" "+course.RouteSceneCriteria, crith.ListByScene)
-	mux.HandleFunc(http.MethodPost+" "+course.RouteSceneCriteria, admin(crith.CreateByScene))
+	mux.HandleFunc(http.MethodGet+" "+domain.RouteCriteria, crith.ListAll)
+	mux.HandleFunc(http.MethodGet+" "+domain.RouteCriterion, crith.Get)
+	mux.HandleFunc(http.MethodPut+" "+domain.RouteCriterion, admin(crith.Update))
+	mux.HandleFunc(http.MethodDelete+" "+domain.RouteCriterion, admin(crith.Delete))
+	mux.HandleFunc(http.MethodGet+" "+domain.RouteLessonCriteria, crith.ListByLesson)
+	mux.HandleFunc(http.MethodPost+" "+domain.RouteLessonCriteria, admin(crith.CreateByLesson))
+	mux.HandleFunc(http.MethodGet+" "+domain.RouteSceneCriteria, crith.ListByScene)
+	mux.HandleFunc(http.MethodPost+" "+domain.RouteSceneCriteria, admin(crith.CreateByScene))
 
 	// Blueprint / Example / Plan（方案组装：蓝图 + 例子 → 计划）
 	mux.HandleFunc(http.MethodGet+" /courses/{courseId}/blueprint", bph.Get)

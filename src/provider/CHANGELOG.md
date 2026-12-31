@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## [Unreleased]
+
+### Changed
+
+- 解除对 `quanttide-course-toolkit` 的依赖：`Scene` / `Criterion` / `Step` / `Choice` / `Fallback` 与路由模板改由本仓 `internal/domain` 定义（字段与 JSON 标签不变），`go.mod` 去掉该依赖；场景、验收标准的改名与字段调整不再需要跨仓发版
+
 ## [0.3.1-alpha.1] - 2026-12-31
 
 ### Added
