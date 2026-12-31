@@ -13,7 +13,7 @@
 - [x] `internal/compose/compose.go`：`Prompt` / `Compose` 读 `lesson.Goal`，提示词文本与旧行为一致；缓存键按 `goal` 算
 - [x] `internal/store`：`courses` / `lessons` 快照落 `goal`；`cmd/seed` 与 `tests/fixtures/*.json` 同步
 - [x] 测试：`domain_test.go`、`handler_test.go`、`compose_test.go` 加双读双写等价断言；`go test ./... -count=1 -cover` 过
-- [ ] 出口（待部署回读）：回读 `/courses`、`/lessons` 新旧字段并存、旧行为不变；需返工续 `0.3.1-alpha.2`，通过交用户定版 `provider/v0.3.1`
+- [x] 出口（2026-12-31 部署回读）：Deploy Provider run `52908287814` success；`/courses` 200（18 门，4 门有旧字段并带汇总 `goal`）、`/lessons` 200（91 条，53 条带 `goal`），新旧字段并存；待交用户定版 `provider/v0.3.1`
 
 ### provider 0.3.2-alpha.1 — 大纲 outline 与环节 section
 
