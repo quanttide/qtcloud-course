@@ -378,7 +378,7 @@ func TestNewRouter_TeachingPlanFlow(t *testing.T) {
 	// 提示词预览（公开、不花钱）
 	w = httptest.NewRecorder()
 	mux.ServeHTTP(w, httptest.NewRequest("GET", "/courses/"+courseID+"/prompt/storefront/"+lessonID, nil))
-	if w.Code != 200 || !strings.Contains(w.Body.String(), "课时意图") || !strings.Contains(w.Body.String(), "壳＝城市地图") {
+	if w.Code != 200 || !strings.Contains(w.Body.String(), "课时目标") || !strings.Contains(w.Body.String(), "壳＝城市地图") {
 		t.Fatalf("prompt preview: status=%d body=%s", w.Code, w.Body.String())
 	}
 

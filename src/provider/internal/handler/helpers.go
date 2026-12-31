@@ -120,6 +120,50 @@ func combineETags(etags ...string) string {
 // 组内按蓝图位置（章序 + 章内序）；蓝图未列出的课时排末尾、按 ID 兜底；
 // 课程没有蓝图时整门按 ID（与建课时顺序一致）。
 // nil 切片转成空数组，避免 JSON 出 null。
+// normalizeCourseCopy 返回归一化后的课程浅拷贝（不改存储对象）。
+func normalizeCourseCopy(c *domain.Course) *domain.Course {
+	if c == nil {
+		return nil
+	}
+	cc := *c
+	domain.NormalizeCourseGoal(&cc)
+	return &cc
+}
+
+// normalizeCourseCopies 批量归一化课程浅拷贝，不改存储对象。
+func normalizeCourseCopies(items []*domain.Course) []*domain.Course {
+	out := make([]*domain.Course, 0, len(items))
+	for _, c := range items {
+		if c == nil {
+			continue
+		}
+		out = append(out, normalizeCourseCopy(c))
+	}
+	return out
+}
+
+// normalizeLessonCopy 返回归一化后的课时浅拷贝（不改存储对象）。
+func normalizeLessonCopy(l *domain.Lesson) *domain.Lesson {
+	if l == nil {
+		return nil
+	}
+	ll := *l
+	domain.NormalizeLessonGoal(&ll)
+	return &ll
+}
+
+// normalizeLessonCopies 批量归一化课时浅拷贝，不改存储对象。
+func normalizeLessonCopies(items []*domain.Lesson) []*domain.Lesson {
+	out := make([]*domain.Lesson, 0, len(items))
+	for _, l := range items {
+		if l == nil {
+			continue
+		}
+		out = append(out, normalizeLessonCopy(l))
+	}
+	return out
+}
+
 func sortedLessons(items []*domain.Lesson, blueprints []*domain.Blueprint) []*domain.Lesson {
 	pos := map[string]int{}
 	for _, bp := range blueprints {

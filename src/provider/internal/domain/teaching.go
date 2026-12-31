@@ -17,6 +17,63 @@ type Intent struct {
 	Cards []Card `json:"cards"`
 }
 
+// Goal 是课程与课时的目标：卡片列表。它收编原「需求 + 意图」，
+// 是术语改名 patch 段的新字段；兼容期内与旧 requirement / intent 双读双写。
+type Goal struct {
+	Cards []Card `json:"cards"`
+}
+
+// NormalizeCourseGoal 归一化课程目标与旧字段，只补缺的一侧、不改写已给的字段。
+// 读：goal 缺失时由 requirement.cards + intent.cards 汇总。
+// 写：只给 goal 时，requirement 收下全部卡片（intent 留空）。
+func NormalizeCourseGoal(c *Course) {
+	if c == nil {
+		return
+	}
+	if c.Goal == nil {
+		cards := make([]Card, 0)
+		if c.Requirement != nil {
+			cards = append(cards, c.Requirement.Cards...)
+		}
+		if c.Intent != nil {
+			cards = append(cards, c.Intent.Cards...)
+		}
+		if len(cards) > 0 {
+			c.Goal = &Goal{Cards: cards}
+		}
+	}
+	if c.Requirement == nil && c.Intent == nil && c.Goal != nil && len(c.Goal.Cards) > 0 {
+		c.Requirement = &Requirement{Cards: append([]Card(nil), c.Goal.Cards...)}
+	}
+}
+
+// NormalizeLessonGoal 同上，课时级：旧 requirement / intent 各一张卡片。
+func NormalizeLessonGoal(l *Lesson) {
+	if l == nil {
+		return
+	}
+	if l.Goal == nil {
+		cards := make([]Card, 0, 2)
+		if l.Requirement != nil {
+			cards = append(cards, *l.Requirement)
+		}
+		if l.Intent != nil {
+			cards = append(cards, *l.Intent)
+		}
+		if len(cards) > 0 {
+			l.Goal = &Goal{Cards: cards}
+		}
+	}
+	if l.Requirement == nil && l.Intent == nil && l.Goal != nil && len(l.Goal.Cards) > 0 {
+		req := l.Goal.Cards[0]
+		l.Requirement = &req
+		if len(l.Goal.Cards) > 1 {
+			it := l.Goal.Cards[1]
+			l.Intent = &it
+		}
+	}
+}
+
 // LessonBlueprint 是课时蓝图：场景骨架、验收文案与承接约束。
 // 不含例子名物；带「（××随例子）」槽位的条目由例子填空改写。
 type LessonBlueprint struct {

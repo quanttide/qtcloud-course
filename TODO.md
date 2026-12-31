@@ -6,14 +6,14 @@
 
 ### provider 0.3.1-alpha.1 — 目标 goal
 
-- [ ] `internal/domain/teaching.go`：加 `Goal`（卡片列表，与 `Requirement`/`Intent` 同形）；旧类型留到收口
-- [ ] `internal/domain/course.go`：`Course.Goal`、`Lesson.Goal`（`json:"goal,omitempty"`）；旧 `Requirement`/`Intent` 注释标 deprecated
-- [ ] 归一化函数：读时旧两字段汇总成 `goal`（课程 `requirement.cards` + `intent.cards`，课时两张 Card 合一）；写 `goal` 同步落旧两字段，写旧字段汇总落 `goal`
-- [ ] `internal/handler/course.go`、`lesson.go`：读写走归一化；ETag 表快照口径不变
-- [ ] `internal/compose/compose.go`：`Prompt` / `Compose` 读 `lesson.Goal`，提示词文本与旧行为一致；缓存键按 `goal` 算
-- [ ] `internal/store`：`courses` / `lessons` 快照落 `goal`；`cmd/seed` 与 `tests/fixtures/*.json` 同步
-- [ ] 测试：`domain_test.go`、`handler_test.go`、`compose_test.go` 加双读双写等价断言；`go test ./... -count=1 -cover` 过
-- [ ] 出口：回读 `/courses`、`/lessons` 新旧字段并存、旧行为不变；需返工续 `0.3.1-alpha.2`，通过交用户定版 `provider/v0.3.1`
+- [x] `internal/domain/teaching.go`：加 `Goal`（卡片列表，与 `Requirement`/`Intent` 同形）；旧类型留到收口
+- [x] `internal/domain/course.go`：`Course.Goal`、`Lesson.Goal`（`json:"goal,omitempty"`）；旧 `Requirement`/`Intent` 注释标 deprecated
+- [x] 归一化函数：读时旧两字段汇总成 `goal`（课程 `requirement.cards` + `intent.cards`，课时两张 Card 合一）；写 `goal` 同步落旧两字段，写旧字段汇总落 `goal`
+- [x] `internal/handler/course.go`、`lesson.go`：读写走归一化；ETag 表快照口径不变
+- [x] `internal/compose/compose.go`：`Prompt` / `Compose` 读 `lesson.Goal`，提示词文本与旧行为一致；缓存键按 `goal` 算
+- [x] `internal/store`：`courses` / `lessons` 快照落 `goal`；`cmd/seed` 与 `tests/fixtures/*.json` 同步
+- [x] 测试：`domain_test.go`、`handler_test.go`、`compose_test.go` 加双读双写等价断言；`go test ./... -count=1 -cover` 过
+- [ ] 出口（待部署回读）：回读 `/courses`、`/lessons` 新旧字段并存、旧行为不变；需返工续 `0.3.1-alpha.2`，通过交用户定版 `provider/v0.3.1`
 
 ### provider 0.3.2-alpha.1 — 大纲 outline 与环节 section
 

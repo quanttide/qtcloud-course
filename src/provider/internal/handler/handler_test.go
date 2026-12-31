@@ -617,3 +617,55 @@ func TestCriterionMove(t *testing.T) {
 		t.Fatalf("被阻止的移动仍改了归属: %+v", c)
 	}
 }
+
+func TestGoalDualReadWrite(t *testing.T) {
+	mux, _, _, _ := setupMux()
+
+	// 只给旧字段建课：响应与回读都应带汇总出的 goal
+	w := request(t, mux, "POST", "/courses", `{"name":"goal-dual","title":"目标双写","requirement":{"cards":[{"content":"课程需求卡"}]},"intent":{"cards":[{"content":"课程意图卡"}]}}`)
+	assertStatus(t, w, 201)
+	id := decodeID(t, w)
+	data := assertJSON(t, w)
+	goal, ok := data["goal"].(map[string]any)
+	if !ok {
+		t.Fatalf("POST response missing goal: %v", data)
+	}
+	if cards, _ := goal["cards"].([]any); len(cards) != 2 {
+		t.Errorf("goal cards = %v, want 2", goal["cards"])
+	}
+	w = request(t, mux, "GET", "/courses/"+id, "")
+	assertStatus(t, w, 200)
+	if _, ok := assertJSON(t, w)["goal"]; !ok {
+		t.Errorf("GET response missing goal")
+	}
+
+	// 只给 goal 更新：旧 requirement 补齐，intent 留空
+	w = request(t, mux, "PUT", "/courses/"+id, `{"name":"goal-dual","title":"目标双写","goal":{"cards":[{"content":"目标卡一"},{"content":"目标卡二"}]}}`)
+	assertStatus(t, w, 200)
+	data = assertJSON(t, w)
+	req, ok := data["requirement"].(map[string]any)
+	if !ok || len(req["cards"].([]any)) != 2 {
+		t.Fatalf("requirement not derived from goal: %v", data)
+	}
+	if _, ok := data["intent"]; ok {
+		t.Errorf("intent should stay empty: %v", data)
+	}
+
+	// 课时：旧字段建课时，goal 汇总两张卡
+	w = request(t, mux, "POST", "/courses/"+id+"/lessons", `{"title":"目标课时","requirement":{"content":"课时需求"},"intent":{"content":"课时意图"}}`)
+	assertStatus(t, w, 201)
+	lid := decodeID(t, w)
+	if _, ok := assertJSON(t, w)["goal"]; !ok {
+		t.Errorf("lesson POST missing goal")
+	}
+	w = request(t, mux, "PUT", "/lessons/"+lid, `{"title":"目标课时","goal":{"cards":[{"content":"唯一目标"}]}}`)
+	assertStatus(t, w, 200)
+	data = assertJSON(t, w)
+	reqc, ok := data["requirement"].(map[string]any)
+	if !ok || reqc["content"] != "唯一目标" {
+		t.Fatalf("lesson requirement not derived: %v", data)
+	}
+	if _, ok := data["intent"]; ok {
+		t.Errorf("lesson intent should stay empty: %v", data)
+	}
+}

@@ -147,3 +147,54 @@ func TestMakeSlug_Empty(t *testing.T) {
 		t.Errorf("MakeSlug(empty) = %q, want %q", got, "slug-e-1")
 	}
 }
+
+func TestNormalizeCourseGoal_DeriveFromLegacy(t *testing.T) {
+	c := &Course{
+		Requirement: &Requirement{Cards: []Card{{Content: "课程需求卡"}}},
+		Intent:      &Intent{Cards: []Card{{Content: "课程意图卡"}}},
+	}
+	NormalizeCourseGoal(c)
+	if c.Goal == nil || len(c.Goal.Cards) != 2 {
+		t.Fatalf("goal = %+v, want 2 cards", c.Goal)
+	}
+	if c.Goal.Cards[0].Content != "课程需求卡" || c.Goal.Cards[1].Content != "课程意图卡" {
+		t.Errorf("goal cards = %+v", c.Goal.Cards)
+	}
+	if c.Requirement == nil || len(c.Requirement.Cards) != 1 || c.Intent == nil || len(c.Intent.Cards) != 1 {
+		t.Errorf("legacy fields must stay unchanged: %+v %+v", c.Requirement, c.Intent)
+	}
+}
+
+func TestNormalizeCourseGoal_DeriveLegacyFromGoal(t *testing.T) {
+	c := &Course{Goal: &Goal{Cards: []Card{{Content: "目标一"}, {Content: "目标二"}}}}
+	NormalizeCourseGoal(c)
+	if c.Requirement == nil || len(c.Requirement.Cards) != 2 {
+		t.Fatalf("requirement = %+v, want 2 cards", c.Requirement)
+	}
+	if c.Intent != nil {
+		t.Errorf("intent = %+v, want nil", c.Intent)
+	}
+}
+
+func TestNormalizeLessonGoal_BothDirections(t *testing.T) {
+	l := &Lesson{Requirement: &Card{Content: "课时需求"}, Intent: &Card{Content: "课时意图"}}
+	NormalizeLessonGoal(l)
+	if l.Goal == nil || len(l.Goal.Cards) != 2 {
+		t.Fatalf("goal = %+v, want 2 cards", l.Goal)
+	}
+	if l.Requirement.Content != "课时需求" || l.Intent.Content != "课时意图" {
+		t.Errorf("legacy fields changed: %+v %+v", l.Requirement, l.Intent)
+	}
+
+	l2 := &Lesson{Goal: &Goal{Cards: []Card{{Content: "一"}, {Content: "二"}}}}
+	NormalizeLessonGoal(l2)
+	if l2.Requirement == nil || l2.Requirement.Content != "一" || l2.Intent == nil || l2.Intent.Content != "二" {
+		t.Errorf("legacy not derived: %+v %+v", l2.Requirement, l2.Intent)
+	}
+
+	l3 := &Lesson{Goal: &Goal{Cards: []Card{{Content: "唯一目标"}}}}
+	NormalizeLessonGoal(l3)
+	if l3.Requirement == nil || l3.Requirement.Content != "唯一目标" || l3.Intent != nil {
+		t.Errorf("single card derive wrong: %+v %+v", l3.Requirement, l3.Intent)
+	}
+}

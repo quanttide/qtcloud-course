@@ -53,8 +53,8 @@ func TestPromptIncludesBlueprintAndFills(t *testing.T) {
 		"【课时蓝图】",
 		"课时标题：复用：换个壳，又是新作品",
 		"课时 ID：less-2",
-		"课时需求：换个壳复用上一个作品的核心，再做一遍。",
-		"课时意图：只换外壳、不动核心再做一遍，体会软件的核心被复用。",
+		"课时目标 1：换个壳复用上一个作品的核心，再做一遍。",
+		"课时目标 2：只换外壳、不动核心再做一遍，体会软件的核心被复用。",
 		"约束：玩具版必须是上一课的作品，不另起炉灶",
 		"场景（2 条）：",
 		"验收标准（1 条）：",
@@ -140,5 +140,22 @@ func TestParseModelJSON(t *testing.T) {
 func TestParseModelJSONInvalid(t *testing.T) {
 	if _, err := parseModelJSON(`{"title":"x"}`); err == nil {
 		t.Error("missing arrays should fail")
+	}
+}
+
+func TestPromptGoalMatchesLegacy(t *testing.T) {
+	c := New(nil)
+	ex := sampleExample()
+	legacy := sampleLesson()
+	modern := sampleLesson()
+	modern.Requirement = nil
+	modern.Intent = nil
+	modern.Goal = &domain.Goal{Cards: []domain.Card{
+		{Content: "换个壳复用上一个作品的核心，再做一遍。"},
+		{Content: "只换外壳、不动核心再做一遍，体会软件的核心被复用。"},
+	}}
+	got, want := c.Prompt(modern, ex, ex.Lessons["less-2"]), c.Prompt(legacy, ex, ex.Lessons["less-2"])
+	if got != want {
+		t.Errorf("goal prompt differs from legacy prompt\n--- goal ---\n%s\n--- legacy ---\n%s", got, want)
 	}
 }

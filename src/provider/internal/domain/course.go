@@ -25,14 +25,16 @@ type Course struct {
 	Online bool `json:"online"`
 	// 展示与编排元数据（原 qtclass 侧车 course-meta，现归课程实体）：
 	// 图标/徽章、学员画像、Lite 模块文案与 Studio 阶段编排。
-	Icon        string        `json:"icon,omitempty"`
-	Badge       string        `json:"badge,omitempty"`
-	BadgeClass  string        `json:"badgeClass,omitempty"`
-	Audience    string        `json:"audience,omitempty"`
-	Modules     []string      `json:"modules,omitempty"`
-	Stages      []CourseStage `json:"stages,omitempty"`
-	Requirement *Requirement  `json:"requirement,omitempty"`
-	Intent      *Intent       `json:"intent,omitempty"`
+	Icon       string        `json:"icon,omitempty"`
+	Badge      string        `json:"badge,omitempty"`
+	BadgeClass string        `json:"badgeClass,omitempty"`
+	Audience   string        `json:"audience,omitempty"`
+	Modules    []string      `json:"modules,omitempty"`
+	Stages     []CourseStage `json:"stages,omitempty"`
+	// Requirement / Intent 是旧字段（已弃用，收口后删）；写读双通见 NormalizeCourseGoal。
+	Requirement *Requirement `json:"requirement,omitempty"`
+	Intent      *Intent      `json:"intent,omitempty"`
+	Goal        *Goal        `json:"goal,omitempty"`
 	// 课程详情页示例（展示投影，原 qtclass 侧车 examples 归位课程实体）：
 	// 随课程实体读写，/content 装配时补上 course 键下发。
 	Examples []CourseExample `json:"examples,omitempty"`
@@ -64,18 +66,20 @@ type Lesson struct {
 	Status string `json:"status,omitempty"`
 	// 展示投影（原 qtclass 侧车 lesson-display，现归课时实体）：
 	// liteId 兼容旧 Lite 深链，steps 为课堂侧分步块结构。
-	LiteID      string           `json:"liteId,omitempty"`
-	Description string           `json:"description,omitempty"`
-	Kicker      string           `json:"kicker,omitempty"`
-	Phase       string           `json:"phase,omitempty"`
-	Lede        string           `json:"lede,omitempty"`
-	Steps       json.RawMessage  `json:"steps,omitempty"`
-	Tip         string           `json:"tip,omitempty"`
-	Foot        string           `json:"foot,omitempty"`
-	Type        string           `json:"type,omitempty"`
-	Duration    string           `json:"duration,omitempty"`
+	LiteID      string          `json:"liteId,omitempty"`
+	Description string          `json:"description,omitempty"`
+	Kicker      string          `json:"kicker,omitempty"`
+	Phase       string          `json:"phase,omitempty"`
+	Lede        string          `json:"lede,omitempty"`
+	Steps       json.RawMessage `json:"steps,omitempty"`
+	Tip         string          `json:"tip,omitempty"`
+	Foot        string          `json:"foot,omitempty"`
+	Type        string          `json:"type,omitempty"`
+	Duration    string          `json:"duration,omitempty"`
+	// Requirement / Intent 是旧字段（已弃用，收口后删）；写读双通见 NormalizeLessonGoal。
 	Requirement *Card            `json:"requirement,omitempty"`
 	Intent      *Card            `json:"intent,omitempty"`
+	Goal        *Goal            `json:"goal,omitempty"`
 	Blueprint   *LessonBlueprint `json:"blueprint,omitempty"`
 }
 

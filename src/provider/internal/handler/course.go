@@ -74,7 +74,7 @@ type courseRepo struct {
 }
 
 func (r courseRepo) List() ([]*domain.Course, error) {
-	return r.s.List(), nil
+	return normalizeCourseCopies(r.s.List()), nil
 }
 
 func (r courseRepo) Get(id string) (*domain.Course, error) {
@@ -82,10 +82,11 @@ func (r courseRepo) Get(id string) (*domain.Course, error) {
 	if !ok {
 		return nil, corestorage.ErrNotFound
 	}
-	return c, nil
+	return normalizeCourseCopy(c), nil
 }
 
 func (r courseRepo) Create(c *domain.Course) (*domain.Course, error) {
+	domain.NormalizeCourseGoal(c)
 	if r.s.NameExists(c.Name, func(x *domain.Course) string { return x.Name }) {
 		return nil, errNameExists
 	}
@@ -109,6 +110,7 @@ func (r courseRepo) Update(id string, c *domain.Course) (*domain.Course, error) 
 			return nil, err
 		}
 	}
+	domain.NormalizeCourseGoal(c)
 	c.ID = id
 	updated, ok := r.s.Update(c)
 	if !ok {

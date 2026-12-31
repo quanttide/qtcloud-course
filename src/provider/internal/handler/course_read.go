@@ -20,7 +20,7 @@ func NewCourseReadHandler(cs CourseStorer) *CourseReadHandler {
 // 固定 slug ID 的课程按字典序）。
 func (h *CourseReadHandler) List(w http.ResponseWriter, r *http.Request) {
 	setETag(w, h.courseStore.ETag())
-	writeJSON(w, http.StatusOK, sortedByID(h.courseStore.List()))
+	writeJSON(w, http.StatusOK, sortedByID(normalizeCourseCopies(h.courseStore.List())))
 }
 
 // Get GET /courses/{id}：单课详情（原始实体）。
@@ -32,5 +32,5 @@ func (h *CourseReadHandler) Get(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	setETag(w, h.courseStore.ETag())
-	writeJSON(w, http.StatusOK, course)
+	writeJSON(w, http.StatusOK, normalizeCourseCopy(course))
 }

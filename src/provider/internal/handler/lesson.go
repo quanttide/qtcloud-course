@@ -52,7 +52,7 @@ func (h *LessonHandler) blueprintOf(courseID string) []*domain.Blueprint {
 // List GET /lessons：全部课时，按课程分组、组内按课程蓝图摊平的顺序。
 func (h *LessonHandler) List(w http.ResponseWriter, r *http.Request) {
 	setETag(w, h.listETag())
-	writeJSON(w, http.StatusOK, sortedLessons(h.store.List(), h.allBlueprints()))
+	writeJSON(w, http.StatusOK, sortedLessons(normalizeLessonCopies(h.store.List()), h.allBlueprints()))
 }
 
 // Get GET /lessons/{id}
@@ -63,7 +63,7 @@ func (h *LessonHandler) Get(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	setETag(w, h.store.ETag())
-	writeJSON(w, http.StatusOK, l)
+	writeJSON(w, http.StatusOK, normalizeLessonCopy(l))
 }
 
 // Update PUT /lessons/{id}
@@ -91,6 +91,7 @@ func (h *LessonHandler) Update(w http.ResponseWriter, r *http.Request) {
 	if l.Status == "" {
 		l.Status = domain.LessonStatusDraft
 	}
+	domain.NormalizeLessonGoal(&l)
 	if msg := h.validateLesson(&l); msg != "" {
 		http.Error(w, `{"error":"`+msg+`"}`, http.StatusBadRequest)
 		return
@@ -159,7 +160,7 @@ func (h *LessonHandler) Delete(w http.ResponseWriter, r *http.Request) {
 func (h *LessonHandler) ListByCourse(w http.ResponseWriter, r *http.Request) {
 	courseID := r.PathValue("courseId")
 	setETag(w, h.listETag())
-	writeJSON(w, http.StatusOK, sortedLessons(h.store.ListWhere("courseId", courseID), h.blueprintOf(courseID)))
+	writeJSON(w, http.StatusOK, sortedLessons(normalizeLessonCopies(h.store.ListWhere("courseId", courseID)), h.blueprintOf(courseID)))
 }
 
 // CreateByCourse POST /courses/{courseId}/lessons：在指定课程下创建课时。
@@ -178,6 +179,7 @@ func (h *LessonHandler) CreateByCourse(w http.ResponseWriter, r *http.Request) {
 	if l.Status == "" {
 		l.Status = domain.LessonStatusDraft
 	}
+	domain.NormalizeLessonGoal(&l)
 	if msg := h.validateLesson(&l); msg != "" {
 		http.Error(w, `{"error":"`+msg+`"}`, http.StatusBadRequest)
 		return
@@ -201,6 +203,7 @@ func (h *LessonHandler) Create(w http.ResponseWriter, r *http.Request) {
 	if l.Status == "" {
 		l.Status = domain.LessonStatusDraft
 	}
+	domain.NormalizeLessonGoal(&l)
 	if msg := h.validateLesson(&l); msg != "" {
 		http.Error(w, `{"error":"`+msg+`"}`, http.StatusBadRequest)
 		return

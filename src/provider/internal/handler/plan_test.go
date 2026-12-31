@@ -145,7 +145,7 @@ func TestPromptPreview(t *testing.T) {
 	assertStatus(t, w, 200)
 	var out map[string]string
 	json.Unmarshal(w.Body.Bytes(), &out)
-	for _, want := range []string{"【课时蓝图】", "课时需求：", "课时意图：", "【例子填空】", "壳＝城市地图"} {
+	for _, want := range []string{"【课时蓝图】", "课时目标 1：", "课时目标 2：", "【例子填空】", "壳＝城市地图"} {
 		if !strings.Contains(out["user"], want) {
 			t.Errorf("prompt user missing %q", want)
 		}

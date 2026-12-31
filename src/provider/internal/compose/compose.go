@@ -18,13 +18,13 @@ import (
 )
 
 // SystemPrompt 是组装器的固定指令：槽位替换、条数守恒、只出 JSON。
-const SystemPrompt = `你是课程计划组装器。输入是某课时的“蓝图”（含课时需求、课时意图、场景骨架与验收文案，部分条目带“随例子”槽位标注）与“例子填空”。任务：把填空套进蓝图，产出该课时的计划（正式文本）。
+const SystemPrompt = `你是课程计划组装器。输入是某课时的“蓝图”（含课时目标、场景骨架与验收文案，部分条目带“随例子”槽位标注）与“例子填空”。任务：把填空套进蓝图，产出该课时的计划（正式文本）。
 
 规则：
 1. 没有槽位标注的条目原样保留，一个字都不改；
 2. 带“（××随例子）”标注的条目，按填空改写成通顺的正式文案，语义与语气与蓝图一致；
-3. 改写以“课时意图”为准：填进去之后要仍然服务这个意图；如果某个说法读起来顺但与意图相悖，换成合乎意图的说法，不要为迁就例子改变蓝图语义；
-4. 课时需求与课时意图是给你判断用的背景，帮助把握尺度，不要写进输出；
+3. 改写以“课时目标”为准：填进去之后要仍然服务这个意图；如果某个说法读起来顺但与意图相悖，换成合乎意图的说法，不要为迁就例子改变蓝图语义；
+4. 课时目标是给你判断用的背景，帮助把握尺度，不要写进输出；
 5. 填空给出的是具体名物，用来替换蓝图句里的泛指词（如“作品”“真实数据”“合计”“状态”“预警”），改写后的句子要读起来像原本就是这么写的，不得在原句后面追加括号说明——除非蓝图原文本身有括号；如果填空直接代入读起来别扭，可以微调语序或增删虚词，但不得改变语义；
 6. 改写后的文案里不得残留“随例子”“对象”“问法”“动作”“核心”“是什么”等槽位标注字样；
 7. 课时标题用填空给出的例子版标题；若填空没有给标题，沿用蓝图标题；
@@ -52,11 +52,19 @@ func (c *Composer) Prompt(lesson *domain.Lesson, example *domain.Example, ex *do
 	if lesson.ID != "" {
 		fmt.Fprintf(&b, "课时 ID：%s\n", lesson.ID)
 	}
-	if lesson.Requirement != nil && lesson.Requirement.Content != "" {
-		fmt.Fprintf(&b, "课时需求：%s\n", lesson.Requirement.Content)
-	}
-	if lesson.Intent != nil && lesson.Intent.Content != "" {
-		fmt.Fprintf(&b, "课时意图：%s\n", lesson.Intent.Content)
+	nl := *lesson
+	domain.NormalizeLessonGoal(&nl)
+	if nl.Goal != nil {
+		for i, card := range nl.Goal.Cards {
+			if card.Content == "" {
+				continue
+			}
+			label := "课时目标"
+			if len(nl.Goal.Cards) > 1 {
+				label = fmt.Sprintf("课时目标 %d", i+1)
+			}
+			fmt.Fprintf(&b, "%s：%s\n", label, card.Content)
+		}
 	}
 	if lesson.Blueprint != nil {
 		if len(lesson.Blueprint.Constraints) > 0 {
