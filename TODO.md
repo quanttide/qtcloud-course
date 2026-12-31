@@ -27,7 +27,7 @@
 - [x] 课时顺序仍由大纲摊平（`GET /lessons` 分组与顺序不变），加断言
 - [x] 测试：`domain_test.go`、`handler_test.go`、`cmd/server/main_test.go` 加新旧大纲路由与字段等价断言；`go test ./... -count=1 -cover`、`go vet ./...` 过
 - [x] 出口：部署后回读 `/courses/{id}/outline`、`/blueprint` 等价，`/lessons` 带 `outline` 与 `blueprint`；通过后开下一块
-- [ ] 出口（2026-12-31 部署回读）：Deploy Provider run `52933755390` success；`/lessons` 200（91 条，59 条带 `outline` 与 `blueprint`，新旧字段并存）；`/courses/{id}/outline` 经网关回 404 `API not found with GET /qtcloud-course/courses/{id}/outline`（API 网关未配该路径，待网关侧加路由）；`/outline` 路由与字段在本地测试通过
+- [x] 出口（2026-12-31 部署回读）：Deploy Provider run `52933755390` success；`/lessons` 200（91 条，59 条带 `outline` 与 `blueprint`，新旧字段并存）；网关补登 `/qtcloud-course/courses/{courseId}/outline` 路由（qtcloud-platform 提交 `c0870c1`）后回读 200，且与 `/blueprint` 响应一致（1170 字节，advanced-econometrics）
 
 ### provider 0.3.1-alpha.3 — 环节 section
 
