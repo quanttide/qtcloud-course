@@ -31,12 +31,13 @@
 
 ### provider 0.3.1-alpha.3 — 环节 section
 
-- [ ] `internal/domain/course.go`：`Section = course.Section` 别名与 `Scene` 并存
-- [ ] `internal/handler/scene.go`：加 `/lessons/{id}/sections`（GET / POST）、`/sections/{id}`（GET / PUT / DELETE），与 `/scenes` 同 `SceneStore` 同存储
-- [ ] 写入 / 读取：`sectionId` ↔ `sceneId`、`targetSectionId` ↔ `targetSceneId` 双写（选项与验收标准归属）
-- [ ] 归一化：`NormalizeSectionScene`（场景实体双写）与选项 / 归属字段的归一化
-- [ ] 测试：`scene_test.go`（新建或在 `handler_test.go` 内）加 `/sections` 与 `/scenes` 等价断言；`go test ./... -count=1 -cover` 过
-- [ ] 出口：部署后回读 `/lessons/{id}/sections` 与 `/scenes` 等价、`/lessons` 的验收标准归属字段双通
+- [x] `internal/domain/course.go`：`Section = course.Section` 别名与 `Scene` 并存
+- [x] `internal/handler/scene.go`：加 `/lessons/{id}/sections`（GET / POST）、`/sections/{id}`（GET / PUT / DELETE），与 `/scenes` 同 `SceneStore` 同存储
+- [x] 写入 / 读取：`sectionId` ↔ `sceneId`、`targetSectionId` ↔ `targetSceneId` 双写（选项与验收标准归属）
+- [x] 归一化：`NormalizeSectionScene`（场景实体双写）与选项 / 归属字段的归一化
+- [x] 测试：`scene_test.go`（新建或在 `handler_test.go` 内）加 `/sections` 与 `/scenes` 等价断言；`go test ./... -count=1 -cover` 过
+- [x] 出口：部署后回读 `/lessons/{id}/sections` 与 `/scenes` 等价、`/lessons` 的验收标准归属字段双通
+- [x] 出口（2026-12-31 部署回读）：Deploy Provider run `52936858640` success；`/lessons/{id}/sections` 与 `/lessons/{id}/scenes` 均 200 且结果相等（advanced-econometrics-00-workflow，3 条）；`/sections/{id}` 200；`/lessons/{id}/criteria` 的 `sceneId` 与 `sectionId` 双写相等
 
 ### provider 0.3.1-alpha.4 — 评分细则 rubric
 
