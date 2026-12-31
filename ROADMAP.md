@@ -6,11 +6,11 @@
 
 | Scope | 目录 | 当前正式版 | 下一正式版（建议） | 预发布（建议） |
 | :-- | :-- | :-- | :-- | :-- |
-| Provider | `src/provider` | `provider/v0.3.0` | `provider/v0.4.0` | patch 段 `0.3.1-alpha.1` 至 `0.3.5-alpha.1`；收口 `0.4.0-alpha.1 → beta.1 → rc.1` |
-| Lite | `src/lite` | `lite/v0.2.0` | `lite/v0.3.0` | `0.2.1-alpha.1`、`0.2.2-alpha.1`；收口 `0.3.0-alpha.1 → beta.1 → rc.1` |
-| Site | `src/site` | `site/v0.1.4` | `site/v0.2.0` | `0.1.5-alpha.1`；收口 `0.2.0-alpha.1 → beta.1 → rc.1` |
-| Studio | `src/studio` | `studio/v0.2.0` | `studio/v0.3.0` | `0.2.1-alpha.1`、`0.2.2-alpha.1`；收口 `0.3.0-alpha.1 → beta.1 → rc.1` |
-| CLI | `src/cli` | `cli/v0.3.0` | `cli/v0.4.0` | `0.3.1-alpha.1`、`0.3.2-alpha.1`；收口 `0.4.0-alpha.1 → beta.1 → rc.1` |
+| Provider | `src/provider` | `provider/v0.3.0` | `provider/v0.4.0` | 改名 `0.3.1-alpha.1 → … → alpha.6 → beta.1 → rc.1`；收口 `0.4.0-alpha.1 → beta.1 → rc.1` |
+| Lite | `src/lite` | `lite/v0.2.0` | `lite/v0.3.0` | 改名 `0.2.1-alpha.1 → beta.1 → rc.1`；收口 `0.3.0-alpha.1 → beta.1 → rc.1` |
+| Site | `src/site` | `site/v0.1.4` | `site/v0.2.0` | 改名 `0.1.5-alpha.1 → beta.1 → rc.1`；收口 `0.2.0-alpha.1 → beta.1 → rc.1` |
+| Studio | `src/studio` | `studio/v0.2.0` | `studio/v0.3.0` | 改名 `0.2.1-alpha.1 → beta.1 → rc.1`；收口 `0.3.0-alpha.1 → beta.1 → rc.1` |
+| CLI | `src/cli` | `cli/v0.3.0` | `cli/v0.4.0` | 改名 `0.3.1-alpha.1 → beta.1 → rc.1`；收口 `0.4.0-alpha.1 → beta.1 → rc.1` |
 | Docs | `docs/` | `docs/v0.2.0` | `docs/v0.3.0`（先 `docs/v0.2.1`） | 不排预发布，走发布闸门直接发 |
 | Tests | `tests/` | `tests/v0.1.0` | `tests/v0.3.0`（先 `tests/v0.2.0`） | 不排预发布 |
 | 主仓 | 根 | `v0.1.0` | `v0.2.0` | 不排预发布（主仓不部署；历史只有 `v0.1.0-beta.1`） |
@@ -58,7 +58,7 @@
 
 定案见软件工程档案里课程云的「术语与结构（待改 · 未落地）」节：需求 + 意图 → 目标；课程蓝图 → 课程大纲；课时蓝图 → 课时大纲；场景 → 环节；验收标准 → 评分细则（带分值）；例子 → 案例；计划 → 教案；组装 → 备课，提示词预览 → 备课预览。
 
-规则：**patch 只增不删**（新旧双读双写、旧词行为不变）；客户端 patch 逐段切到新词并换文案；**minor 才删旧词**，七端同批发。预发布拆分见 [TODO.md](TODO.md)。
+规则：**patch 只增不删**（新旧双读双写、旧词行为不变）；**一个 patch 把该端能上的新词一次上齐**（不按词拆成多个 patch 版本），客户端同一 patch 里切字段、路由与界面文案；**minor 才删旧词**，七端同批发。预发布拆分见 [TODO.md](TODO.md)。
 
 ## 预发布版本规划（alpha / beta / rc）
 
@@ -75,10 +75,10 @@
 
 | Scope | patch 段预发布 | 收口 minor 预发布 |
 | :-- | :-- | :-- |
-| Provider | `0.3.1`–`0.3.5` 各 `alpha.1` → `beta.1` → `rc.1` | `0.4.0-alpha.1`、`0.4.0-beta.1`、`0.4.0-rc.1` |
-| Studio | `0.2.1`、`0.2.2` 各 `alpha.1` → `beta.1` → `rc.1` | `0.3.0-alpha.1`、`0.3.0-beta.1`、`0.3.0-rc.1` |
-| Lite | `0.2.1`、`0.2.2` 各 `alpha.1` → `beta.1` → `rc.1` | `0.3.0-alpha.1`、`0.3.0-beta.1`、`0.3.0-rc.1` |
-| CLI | `0.3.1`、`0.3.2` 各 `alpha.1` → `beta.1` → `rc.1` | `0.4.0-alpha.1`、`0.4.0-beta.1`、`0.4.0-rc.1` |
+| Provider | `0.3.1-alpha.1` … `alpha.6` → `beta.1` → `rc.1`（一套全量改名） | `0.4.0-alpha.1`、`0.4.0-beta.1`、`0.4.0-rc.1` |
+| Studio | `0.2.1-alpha.1` → `beta.1` → `rc.1` | `0.3.0-alpha.1`、`0.3.0-beta.1`、`0.3.0-rc.1` |
+| Lite | `0.2.1-alpha.1` → `beta.1` → `rc.1` | `0.3.0-alpha.1`、`0.3.0-beta.1`、`0.3.0-rc.1` |
+| CLI | `0.3.1-alpha.1` → `beta.1` → `rc.1` | `0.4.0-alpha.1`、`0.4.0-beta.1`、`0.4.0-rc.1` |
 | Site | `0.1.5-alpha.1` → `beta.1` → `rc.1` | `0.2.0-alpha.1`、`0.2.0-beta.1`、`0.2.0-rc.1` |
 | Docs | 不排 | 不排（收口批次走发布闸门） |
 | Tests | 不排 | 不排 |
@@ -87,91 +87,32 @@
 **跨端门禁（后一个只能在前一个定版或退出条件达成后起）**
 
 1. `quanttide-course-toolkit` 共享类型（`Section` / `Rubric` 与字段）先落，或经用户明示与 provider patch 同步
-2. provider patch N-alpha.1（验完，定版 patch N 或继续 alpha）→ 客户端 patch N-alpha.1（studio / lite / cli / site 各自）→ 客户端定版 patch N
+2. provider 全量改名 `0.3.1-alpha.1`…`alpha.6`（验完）→ `beta.1` → `rc.1` → 定版 `provider/v0.3.1` → 客户端同一 patch（studio / lite / cli / site 各自 `alpha.1 → beta.1 → rc.1`）→ 定版客户端 patch
 3. provider 收口 alpha.1（删旧）定版 → 客户端收口 alpha.1（删回退）→ beta.1（联读新词、旧词不可用）→ rc.1（七端 + docs 联验，回读文档站路径）
 4. 用户定版七端收口 minor，同批切 CHANGELOG、推 tag、回填 `STATUS.md`
 
-### provider [0.3.1] — 目标 goal（兼容 patch，计划）
+### provider [0.3.1] — 术语与结构兼容改名（全套，计划）
+
+一个 patch 把全套新词一次上齐，新旧双读双写、旧行为不变；按 alpha 阶段逐个落地，每段在线可验，全部通过后定版 `provider/v0.3.1`。alpha 分解见 [TODO.md](TODO.md)。
 
 #### Added
 
-- [ ] `Goal` 与 `Course.Goal` / `Lesson.Goal`（卡片列表，合并原 `requirement` + `intent`）
-
-#### Changed
-
-- [ ] 课程 / 课时读写走归一化：读旧两字段汇总成 `goal`，写任一侧双向落
-- [ ] 组装与缓存键改读 `goal`，提示词文本与旧行为一致
-
-#### 验收
-
-- `go test ./... -count=1` 过；回读 `/courses`、`/lessons` 新旧字段并存
-
-### provider [0.3.2] — 大纲与环节（兼容 patch，计划）
-
-#### Added
-
-- [ ] 课程大纲 `GET / PUT /courses/{courseId}/outline`；课时 `Lesson.Outline`
-- [ ] 环节 `/lessons/{id}/sections`、`/sections/{id}`；`sectionId` / `targetSectionId`
-
-#### Changed
-
-- [ ] 与旧 `/blueprint`、`blueprint`、`/scenes`、`sceneId` / `targetSceneId` 同存储、双写
+- [ ] 目标 `goal`（`alpha.1`，已发 `0.3.1-alpha.1`）：`Goal` 与 `Course.Goal` / `Lesson.Goal`，合并原 `requirement` + `intent`
+- [ ] 大纲（`alpha.2`）：课程大纲 `GET / PUT /courses/{courseId}/outline`、课时 `Lesson.Outline`，与 `/blueprint`、`blueprint` 同存储双写
+- [ ] 环节（`alpha.3`）：`Lesson` 的环节 `/lessons/{id}/sections`、`/sections/{id}`；`sectionId` / `targetSectionId` 与 `sceneId` / `targetSceneId` 双写；toolkit 共享类型 `Section`（跨仓，须用户发令）
+- [ ] 评分细则（`alpha.4`）：`Rubric`（原 `Criterion`）+ `Points *int`（可空）；`/rubrics`、`/rubrics/{id}`、`/lessons/{id}/rubrics`、`/sections/{id}/rubrics`；`rubricIds` 与 `criteria` 双写；toolkit 共享类型 `Rubric`（跨仓，须用户发令）
+- [ ] 案例与教案（`alpha.5`）：`Case` / `CaseLesson`、`LessonPlan` / `LessonPlanLesson`；`/courses/{id}/cases`、`/cases/{version}`、`/courses/{id}/lesson-plans`，与 `/examples`、`/plans` 同存储双写；条数守恒 `checks` 沿用
+- [ ] 备课预览别名与弃用标记（`alpha.6`）：备课预览别名与 `/prompt/{example}/{lessonId}` 等价；旧字段 / 旧路由响应加 `Deprecation` 头，行为不变、不删
 
 #### Notes
 
-- 课时顺序仍由大纲摊平，`GET /lessons` 分组与顺序不变
-- toolkit 共享类型加 `Section` 跨仓，须用户发令
+- 课时顺序仍由大纲摊平，`GET /lessons` 分组与顺序不变，加断言
+- 两级评分归属（课时级总评、环节级分项）规则不变；`points` 缺省即原达标 / 不达标判定
+- toolkit 共享类型改名须用户发令，排在 `alpha.3` 起前
 
 #### 验收
 
-- `go test ./... -count=1` 过；新旧路由回读等价
-
-### provider [0.3.3] — 评分细则（兼容 patch，计划）
-
-#### Added
-
-- [ ] `Rubric`（原 `Criterion`）与 `Points *int`（可空）；`/rubrics` 及课时级 / 环节级路由
-
-#### Changed
-
-- [ ] `RubricIDs` 双写场景 `criteria`；`points` 缺省即原达标 / 不达标判定
-
-#### Notes
-
-- 两级归属（课时级总评、环节级分项）规则不变；toolkit 跨仓须用户发令
-
-#### 验收
-
-- `go test ./... -count=1` 过；新旧路由回读等价
-
-### provider [0.3.4] — 案例与教案（兼容 patch，计划）
-
-#### Added
-
-- [ ] `Case` / `CaseLesson`（原 `Example` / `ExampleLesson`）、`LessonPlan` / `LessonPlanLesson`（原 `Plan` / `PlanLesson`）
-- [ ] `/courses/{id}/cases`、`/cases/{version}`、`/courses/{id}/lesson-plans`
-
-#### Changed
-
-- [ ] 与旧 `/examples`、`/plans` 同存储、双写；条数守恒 `checks` 沿用
-
-#### 验收
-
-- `go test ./... -count=1` 过；新旧路由回读等价
-
-### provider [0.3.5] — 备课预览别名与弃用标记（兼容 patch，计划）
-
-#### Added
-
-- [ ] 备课预览别名（与 `/prompt/{example}/{lessonId}` 等价，路径名实现时定）；旧词响应加 `Deprecation` 头
-
-#### Changed
-
-- [ ] 旧字段 / 旧路由标弃用，行为不变、不删
-
-#### 验收
-
-- `go test ./... -count=1` 过；旧词仍 200 且带弃用头
+- `go test ./... -count=1`、`go vet ./...` 过；每个 alpha 部署后回读新旧字段 / 新旧路由等价、旧行为不变；`beta.1` 生产数据核对、`rc.1` 字段冻结与发布前回读；交用户定版 `provider/v0.3.1`
 
 ### provider [0.4.0] — 收口破坏（minor，计划）
 
@@ -188,21 +129,12 @@
 
 - `go test ./... -count=1` 过；只留 `goal` / `outline` / `lessonOutline` / `section` / `sectionId` / `targetSectionId` / `rubric` / `rubricIds` / `case` / `lessonPlan`；旧词 404 / 400；同批 `studio/v0.3.0`、`lite/v0.3.0`、`site/v0.2.0`、`cli/v0.4.0`、`tests/v0.3.0`、`docs/v0.3.0` 与 `STATUS.md` 回填
 
-### studio [0.2.1] — 新字段与新路由（兼容 patch，计划）
+### studio [0.2.1] — 改名跟随（兼容 patch，计划）
 
 #### Changed
 
 - [ ] `lib/models/studio_models.dart`、`lib/services/course_api.dart` 写走新路由、读新路由回退旧；模型与 `widgets/`、`screens/` 调用换新
-
-#### 验收
-
-- Flutter 测试过；对 `provider 0.3.1–0.3.4` 回读
-
-### studio [0.2.2] — 界面文案换新（兼容 patch，计划）
-
-#### Changed
-
-- [ ] 文案换新：环节编辑器、环节展示页、评分细则、课程大纲、教案、备课；`tests/test_studio.py` 关键字对齐
+- [ ] 界面文案换新：环节编辑器、环节展示页、评分细则、课程大纲、教案、备课；`tests/test_studio.py` 关键字对齐
 
 ### studio [0.3.0] — 收口（minor，计划）
 
@@ -214,17 +146,11 @@
 
 - 预发布 `0.3.0-alpha.1` → `0.3.0-beta.1` → `0.3.0-rc.1` → 定版
 
-### lite [0.2.1] — 读新字段回退旧（兼容 patch，计划）
+### lite [0.2.1] — 改名跟随（兼容 patch，计划）
 
 #### Changed
 
-- [ ] `src/lite/src/api.ts` 读 `goal` / `rubric` / `section` 并回退旧；`App.tsx` 同步；`App.test.tsx` 双通断言
-
-### lite [0.2.2] — 文案换新（兼容 patch，计划）
-
-#### Changed
-
-- [ ] 课时页文案随新词
+- [ ] `src/lite/src/api.ts` 读 `goal` / `rubric` / `section` 并回退旧字段；`App.tsx` 同步；文案随新词；`App.test.tsx` 双通断言
 
 ### lite [0.3.0] — 收口（minor，计划）
 
@@ -236,17 +162,11 @@
 
 - 预发布 `0.3.0-alpha.1` → `0.3.0-beta.1` → `0.3.0-rc.1` → 定版
 
-### cli [0.3.1] — 新资源名（兼容 patch，计划）
+### cli [0.3.1] — 改名跟随（兼容 patch，计划）
 
 #### Added
 
-- [ ] `section` / `rubric` / `case` / `lesson-plan` 子命令与 `goal` 字段读写；旧子命令保留
-
-### cli [0.3.2] — 默认输出新词（兼容 patch，计划）
-
-#### Changed
-
-- [ ] 输出默认新词
+- [ ] `section` / `rubric` / `case` / `lesson-plan` 子命令与 `goal` 字段读写；旧子命令保留，输出默认新词
 
 ### cli [0.4.0] — 收口（minor，计划）
 
@@ -258,7 +178,7 @@
 
 - 预发布 `0.4.0-alpha.1` → `0.4.0-beta.1` → `0.4.0-rc.1` → 定版
 
-### site [0.1.5] — 文案换新（兼容 patch，计划）
+### site [0.1.5] — 改名跟随（兼容 patch，计划）
 
 #### Changed
 
