@@ -212,6 +212,8 @@ func buildMux(auth *identity.Client, ch *handler.CourseHandler, crh *handler.Cou
 	// Blueprint / Example / Plan（方案组装：蓝图 + 例子 → 计划）
 	mux.HandleFunc(http.MethodGet+" /courses/{courseId}/blueprint", bph.Get)
 	mux.HandleFunc(http.MethodPut+" /courses/{courseId}/blueprint", admin(bph.Put))
+	mux.HandleFunc(http.MethodGet+" /courses/{courseId}/outline", bph.GetOutline)
+	mux.HandleFunc(http.MethodPut+" /courses/{courseId}/outline", admin(bph.PutOutline))
 	mux.HandleFunc(http.MethodGet+" /courses/{courseId}/examples", exh.List)
 	mux.HandleFunc(http.MethodGet+" /courses/{courseId}/examples/{version}", exh.Get)
 	mux.HandleFunc(http.MethodPut+" /courses/{courseId}/examples/{version}", admin(exh.Put))

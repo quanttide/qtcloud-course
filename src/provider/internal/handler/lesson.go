@@ -92,6 +92,7 @@ func (h *LessonHandler) Update(w http.ResponseWriter, r *http.Request) {
 		l.Status = domain.LessonStatusDraft
 	}
 	domain.NormalizeLessonGoal(&l)
+	domain.NormalizeLessonOutline(&l)
 	if msg := h.validateLesson(&l); msg != "" {
 		http.Error(w, `{"error":"`+msg+`"}`, http.StatusBadRequest)
 		return
@@ -180,6 +181,7 @@ func (h *LessonHandler) CreateByCourse(w http.ResponseWriter, r *http.Request) {
 		l.Status = domain.LessonStatusDraft
 	}
 	domain.NormalizeLessonGoal(&l)
+	domain.NormalizeLessonOutline(&l)
 	if msg := h.validateLesson(&l); msg != "" {
 		http.Error(w, `{"error":"`+msg+`"}`, http.StatusBadRequest)
 		return
@@ -204,6 +206,7 @@ func (h *LessonHandler) Create(w http.ResponseWriter, r *http.Request) {
 		l.Status = domain.LessonStatusDraft
 	}
 	domain.NormalizeLessonGoal(&l)
+	domain.NormalizeLessonOutline(&l)
 	if msg := h.validateLesson(&l); msg != "" {
 		http.Error(w, `{"error":"`+msg+`"}`, http.StatusBadRequest)
 		return

@@ -366,6 +366,16 @@ func TestNewRouter_TeachingPlanFlow(t *testing.T) {
 	if w.Code != 200 || !strings.Contains(w.Body.String(), lessonID) {
 		t.Fatalf("get blueprint: status=%d body=%s", w.Code, w.Body.String())
 	}
+	w = httptest.NewRecorder()
+	mux.ServeHTTP(w, httptest.NewRequest("GET", "/courses/"+courseID+"/outline", nil))
+	if w.Code != 200 || !strings.Contains(w.Body.String(), lessonID) {
+		t.Fatalf("get outline: status=%d body=%s", w.Code, w.Body.String())
+	}
+	w = httptest.NewRecorder()
+	mux.ServeHTTP(w, adminRequest("PUT", "/courses/"+courseID+"/outline", bpBody))
+	if w.Code != 200 && w.Code != 201 {
+		t.Fatalf("put outline status = %d; body=%s", w.Code, w.Body.String())
+	}
 
 	// 例子（计划输入）
 	exBody := `{"label":"门店中心版","workForm":"门店主页与城市地图","lessons":{"` + lessonID + `":{"title":"做出你的城市地图","fills":["壳＝城市地图"]}}}`

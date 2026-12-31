@@ -198,3 +198,34 @@ func TestNormalizeLessonGoal_BothDirections(t *testing.T) {
 		t.Errorf("single card derive wrong: %+v %+v", l3.Requirement, l3.Intent)
 	}
 }
+
+func TestNormalizeLessonOutline_BothDirections(t *testing.T) {
+	l := &Lesson{Blueprint: &LessonBlueprint{Scenes: []string{"一"}, Criteria: []string{"甲"}, Constraints: []string{"约束"}}}
+	NormalizeLessonOutline(l)
+	if l.Outline == nil || len(l.Outline.Scenes) != 1 || l.Outline.Scenes[0] != "一" || l.Outline.Criteria[0] != "甲" {
+		t.Fatalf("outline not derived: %+v", l.Outline)
+	}
+	if l.Blueprint == nil || l.Blueprint.Criteria[0] != "甲" {
+		t.Errorf("legacy blueprint changed: %+v", l.Blueprint)
+	}
+
+	l2 := &Lesson{Outline: &LessonOutline{Scenes: []string{"二"}, Criteria: []string{"乙"}}}
+	NormalizeLessonOutline(l2)
+	if l2.Blueprint == nil || l2.Blueprint.Scenes[0] != "二" || l2.Blueprint.Criteria[0] != "乙" {
+		t.Errorf("legacy not derived: %+v", l2.Blueprint)
+	}
+
+	l3 := &Lesson{}
+	NormalizeLessonOutline(l3)
+	if l3.Outline != nil || l3.Blueprint != nil {
+		t.Errorf("empty lesson got outline: %+v %+v", l3.Outline, l3.Blueprint)
+	}
+}
+
+func TestOutlineAliasShape(t *testing.T) {
+	bp := &Blueprint{ID: "cour-1", Chapters: []Chapter{{Name: "第一章", Lessons: []string{"less-1"}}}}
+	var o *Outline = bp
+	if o.ID != "cour-1" || len(o.Chapters) != 1 || o.Chapters[0].Lessons[0] != "less-1" {
+		t.Errorf("outline alias shape mismatch: %+v", o)
+	}
+}

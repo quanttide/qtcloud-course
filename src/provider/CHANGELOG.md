@@ -2,9 +2,19 @@
 
 ## [Unreleased]
 
+## [0.3.1-alpha.2] - 2026-12-31
+
+### Added
+
+- 课程大纲 `Outline`（原 `Blueprint` 实体改名，字段 `chapters[]` 与主键 `courseId` 不变；`Blueprint` 留别名到收口）与课时大纲 `Lesson.Outline`（`json:"outline,omitempty"`，与 `blueprint` 同形）
+
 ### Changed
 
-- 解除对 `quanttide-course-toolkit` 的依赖：`Scene` / `Criterion` / `Step` / `Choice` / `Fallback` 与路由模板改由本仓 `internal/domain` 定义（字段与 JSON 标签不变），`go.mod` 去掉该依赖；场景、验收标准的改名与字段调整不再需要跨仓发版
+- 新增 `GET / PUT /courses/{courseId}/outline`，与 `/blueprint` 同 `BlueprintStore` 同存储、同响应
+- 课时读写 `outline` ↔ `blueprint` 双读双写（`NormalizeLessonOutline`，只补缺的一侧、不改写已给的字段）；课时列表 `GET /lessons`、`GET /lessons/{id}` 返回均带 `outline`
+- 计划组装的提示词与条数核对 `checks` 改按 `outline` 读（新旧等价）；课时顺序仍由大纲摊平，分组与顺序不变
+- 解除对 `quanttide-course-toolkit` 的依赖：`Scene` / `Criterion` / `Step` / `Choice` / `Fallback` 与路由模板改由本仓 `internal/domain` 定义（字段与 JSON 标签不变），`go.mod` 去掉该依赖
+- 单测与集成：`domain_test.go`、`handler_test.go`、`cmd/server/main_test.go` 补大纲新旧字段与新旧路由等价断言
 
 ## [0.3.1-alpha.1] - 2026-12-31
 

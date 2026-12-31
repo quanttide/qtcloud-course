@@ -54,6 +54,7 @@ func (c *Composer) Prompt(lesson *domain.Lesson, example *domain.Example, ex *do
 	}
 	nl := *lesson
 	domain.NormalizeLessonGoal(&nl)
+	domain.NormalizeLessonOutline(&nl)
 	if nl.Goal != nil {
 		for i, card := range nl.Goal.Cards {
 			if card.Content == "" {
@@ -66,16 +67,16 @@ func (c *Composer) Prompt(lesson *domain.Lesson, example *domain.Example, ex *do
 			fmt.Fprintf(&b, "%s：%s\n", label, card.Content)
 		}
 	}
-	if lesson.Blueprint != nil {
-		if len(lesson.Blueprint.Constraints) > 0 {
-			fmt.Fprintf(&b, "约束：%s\n", strings.Join(lesson.Blueprint.Constraints, "；"))
+	if nl.Outline != nil {
+		if len(nl.Outline.Constraints) > 0 {
+			fmt.Fprintf(&b, "约束：%s\n", strings.Join(nl.Outline.Constraints, "；"))
 		}
-		fmt.Fprintf(&b, "场景（%d 条）：\n", len(lesson.Blueprint.Scenes))
-		for i, scene := range lesson.Blueprint.Scenes {
+		fmt.Fprintf(&b, "场景（%d 条）：\n", len(nl.Outline.Scenes))
+		for i, scene := range nl.Outline.Scenes {
 			fmt.Fprintf(&b, "%d. %s\n", i+1, scene)
 		}
-		fmt.Fprintf(&b, "验收标准（%d 条）：\n", len(lesson.Blueprint.Criteria))
-		for i, criterion := range lesson.Blueprint.Criteria {
+		fmt.Fprintf(&b, "验收标准（%d 条）：\n", len(nl.Outline.Criteria))
+		for i, criterion := range nl.Outline.Criteria {
 			fmt.Fprintf(&b, "%d. %s\n", i+1, criterion)
 		}
 	}
@@ -101,8 +102,9 @@ func (c *Composer) Prompt(lesson *domain.Lesson, example *domain.Example, ex *do
 
 // Compose 组装单课时，命中缓存直接返回（同一提示词不重复调用大模型）。
 func (c *Composer) Compose(lesson *domain.Lesson, example *domain.Example, ex *domain.ExampleLesson) (*domain.PlanLesson, error) {
-	if lesson.Blueprint == nil {
-		return nil, fmt.Errorf("lesson %s has no blueprint", lesson.ID)
+	domain.NormalizeLessonOutline(lesson)
+	if lesson.Outline == nil {
+		return nil, fmt.Errorf("lesson %s has no outline", lesson.ID)
 	}
 	user := c.Prompt(lesson, example, ex)
 	key := hashKey(SystemPrompt, user)
@@ -132,8 +134,8 @@ func (c *Composer) Compose(lesson *domain.Lesson, example *domain.Example, ex *d
 		Scenes:   parsed.Scenes,
 		Criteria: parsed.Criteria,
 		Checks: domain.PlanChecks{
-			Scenes:   fmt.Sprintf("%d/%d", len(parsed.Scenes), len(lesson.Blueprint.Scenes)),
-			Criteria: fmt.Sprintf("%d/%d", len(parsed.Criteria), len(lesson.Blueprint.Criteria)),
+			Scenes:   fmt.Sprintf("%d/%d", len(parsed.Scenes), len(lesson.Outline.Scenes)),
+			Criteria: fmt.Sprintf("%d/%d", len(parsed.Criteria), len(lesson.Outline.Criteria)),
 		},
 	}
 	c.mu.Lock()

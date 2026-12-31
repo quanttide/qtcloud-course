@@ -74,19 +74,53 @@ func NormalizeLessonGoal(l *Lesson) {
 	}
 }
 
-// LessonBlueprint 是课时蓝图：场景骨架、验收文案与承接约束。
+// LessonOutline 是课时大纲：场景骨架、验收文案与承接约束。
 // 不含例子名物；带「（××随例子）」槽位的条目由例子填空改写。
-type LessonBlueprint struct {
+// 原名 LessonBlueprint，兼容期保留别名，收口后删别名。
+type LessonOutline struct {
 	Scenes      []string `json:"scenes"`
 	Criteria    []string `json:"criteria"`
 	Constraints []string `json:"constraints,omitempty"`
 }
 
-// Blueprint 是课程蓝图：章与章内课时 ID 顺序。
-// 存储实体主键 ID = courseId（一门课一份蓝图）；课时 ID 是挂载锚点。
-type Blueprint struct {
+// LessonBlueprint 是 LessonOutline 的旧名别名（已弃用，收口后删）。
+type LessonBlueprint = LessonOutline
+
+// Outline 是课程大纲：章与章内课时 ID 顺序。
+// 存储实体主键 ID = courseId（一门课一份大纲）；课时 ID 是挂载锚点。
+// 原名 Blueprint，兼容期保留别名，收口后删别名。
+type Outline struct {
 	ID       string    `json:"id"`
 	Chapters []Chapter `json:"chapters"`
+}
+
+// Blueprint 是 Outline 的旧名别名（已弃用，收口后删）。
+type Blueprint = Outline
+
+// NormalizeLessonOutline 归一化课时大纲与旧字段（课时级 outline / blueprint），
+// 只补缺的一侧、不改写已给的字段。
+func NormalizeLessonOutline(l *Lesson) {
+	if l == nil {
+		return
+	}
+	if l.Outline == nil && l.Blueprint != nil {
+		cp := *l.Blueprint
+		l.Outline = &cp
+	}
+	if l.Blueprint == nil && l.Outline != nil {
+		cp := *l.Outline
+		l.Blueprint = &cp
+	}
+}
+
+// NormalizeOutline 归一化课程大纲实体：只在大纲与旧蓝图别名之间保持一致（同实体，无需转换）。
+// 保留此函数以便 handler 显式调用，与其余新旧字段归一化口径一致。
+func NormalizeOutline(o *Outline) *Outline {
+	if o == nil {
+		return nil
+	}
+	cp := *o
+	return &cp
 }
 
 // Chapter 是蓝图里的一章：章名与章内课时 ID 列表（按序）。

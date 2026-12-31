@@ -28,7 +28,7 @@ func (h *BlueprintHandler) Get(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	setETag(w, h.store.ETag())
-	writeJSON(w, http.StatusOK, bp)
+	writeJSON(w, http.StatusOK, domain.NormalizeOutline(bp))
 }
 
 // Put PUT /courses/{courseId}/blueprint：更新课程蓝图（不存在则创建）。
@@ -70,6 +70,12 @@ func (h *BlueprintHandler) Put(w http.ResponseWriter, r *http.Request) {
 	setETag(w, h.store.ETag())
 	writeJSON(w, http.StatusCreated, created)
 }
+
+// GetOutline GET /courses/{courseId}/outline：课程大纲（与 /blueprint 同存储、同响应）。
+func (h *BlueprintHandler) GetOutline(w http.ResponseWriter, r *http.Request) { h.Get(w, r) }
+
+// PutOutline PUT /courses/{courseId}/outline：更新课程大纲（与 /blueprint 同存储）。
+func (h *BlueprintHandler) PutOutline(w http.ResponseWriter, r *http.Request) { h.Put(w, r) }
 
 // validate 校验蓝图引用的课时存在且属于本课程。
 func (h *BlueprintHandler) validate(bp *domain.Blueprint, courseID string) string {

@@ -75,6 +75,9 @@ func setupMuxWithBlueprint() (*http.ServeMux, *store.CourseStore, *store.LessonS
 	// Blueprint（课时顺序的正本）
 	mux.HandleFunc("GET /courses/{courseId}/blueprint", bph.Get)
 	mux.HandleFunc("PUT /courses/{courseId}/blueprint", bph.Put)
+	// Outline（新名，与 blueprint 同存储）
+	mux.HandleFunc("GET /courses/{courseId}/outline", bph.GetOutline)
+	mux.HandleFunc("PUT /courses/{courseId}/outline", bph.PutOutline)
 	return mux, cs, ls, ss, crs, bps
 }
 
@@ -667,5 +670,65 @@ func TestGoalDualReadWrite(t *testing.T) {
 	}
 	if _, ok := data["intent"]; ok {
 		t.Errorf("lesson intent should stay empty: %v", data)
+	}
+}
+
+func TestOutlineDualReadWrite(t *testing.T) {
+	mux, _, _, _ := setupMux()
+
+	// 建课与课时，只给旧字段 blueprint
+	w := request(t, mux, "POST", "/courses", `{"name":"outline-dual","title":"大纲双写","online":true}`)
+	assertStatus(t, w, 201)
+	cid := decodeID(t, w)
+	w = request(t, mux, "POST", "/courses/"+cid+"/lessons", `{"title":"大纲课时","blueprint":{"scenes":["一"],"criteria":["甲"],"constraints":["约束"]}}`)
+	assertStatus(t, w, 201)
+	lid := decodeID(t, w)
+	data := assertJSON(t, w)
+	if _, ok := data["outline"]; !ok {
+		t.Fatalf("lesson POST missing outline: %v", data)
+	}
+	if bp, _ := data["blueprint"].(map[string]any); bp == nil || bp["scenes"] == nil {
+		t.Fatalf("lesson POST lost blueprint: %v", data)
+	}
+
+	// GET 课时带 outline 与 blueprint
+	w = request(t, mux, "GET", "/lessons/"+lid, "")
+	assertStatus(t, w, 200)
+	data = assertJSON(t, w)
+	ol, _ := data["outline"].(map[string]any)
+	if ol == nil || ol["scenes"].([]any)[0] != "一" {
+		t.Fatalf("lesson GET outline mismatch: %v", data)
+	}
+
+	// 只给 outline 更新课时：旧 blueprint 被补齐
+	w = request(t, mux, "PUT", "/lessons/"+lid, `{"title":"大纲课时","outline":{"scenes":["二"],"criteria":["乙"]}}`)
+	assertStatus(t, w, 200)
+	data = assertJSON(t, w)
+	bp, _ := data["blueprint"].(map[string]any)
+	if bp == nil || bp["scenes"].([]any)[0] != "二" {
+		t.Fatalf("lesson PUT blueprint not derived: %v", data)
+	}
+
+	// 课程大纲：PUT /outline 与 /blueprint 等价（同存储）
+	w = request(t, mux, "PUT", "/courses/"+cid+"/outline", `{"chapters":[{"name":"第一章","lessons":["`+lid+`"]}]}`)
+	if w.Code != 200 && w.Code != 201 {
+		t.Fatalf("put outline status = %d body=%s", w.Code, w.Body.String())
+	}
+	w = request(t, mux, "GET", "/courses/"+cid+"/blueprint", "")
+	assertStatus(t, w, 200)
+	if !strings.Contains(w.Body.String(), lid) {
+		t.Fatalf("GET /blueprint after PUT /outline: %s", w.Body.String())
+	}
+	w = request(t, mux, "GET", "/courses/"+cid+"/outline", "")
+	assertStatus(t, w, 200)
+	if !strings.Contains(w.Body.String(), lid) {
+		t.Fatalf("GET /outline after PUT /outline: %s", w.Body.String())
+	}
+	// 课时列表顺序仍按大纲摊平
+	w = request(t, mux, "GET", "/courses/"+cid+"/lessons", "")
+	assertStatus(t, w, 200)
+	arr := assertJSONArray(t, w)
+	if len(arr) != 1 || arr[0].(map[string]any)["id"] != lid {
+		t.Fatalf("lesson order after outline: %v", arr)
 	}
 }

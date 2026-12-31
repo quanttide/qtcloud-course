@@ -73,10 +73,12 @@ type Lesson struct {
 	Type        string          `json:"type,omitempty"`
 	Duration    string          `json:"duration,omitempty"`
 	// Requirement / Intent 是旧字段（已弃用，收口后删）；写读双通见 NormalizeLessonGoal。
-	Requirement *Card            `json:"requirement,omitempty"`
-	Intent      *Card            `json:"intent,omitempty"`
-	Goal        *Goal            `json:"goal,omitempty"`
-	Blueprint   *LessonBlueprint `json:"blueprint,omitempty"`
+	Requirement *Card `json:"requirement,omitempty"`
+	Intent      *Card `json:"intent,omitempty"`
+	Goal        *Goal `json:"goal,omitempty"`
+	// Blueprint 是旧字段（已弃用，收口后删）；写读双通见 NormalizeLessonOutline。
+	Blueprint *LessonBlueprint `json:"blueprint,omitempty"`
+	Outline   *LessonOutline   `json:"outline,omitempty"`
 }
 
 // 课时上架状态取值。

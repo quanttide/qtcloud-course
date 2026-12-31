@@ -149,6 +149,7 @@ func normalizeLessonCopy(l *domain.Lesson) *domain.Lesson {
 	}
 	ll := *l
 	domain.NormalizeLessonGoal(&ll)
+	domain.NormalizeLessonOutline(&ll)
 	return &ll
 }
 
