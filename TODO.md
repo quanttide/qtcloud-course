@@ -46,7 +46,7 @@
 - [ ] 写入 / 读取：`rubricIds` ↔ 环节的 `criteria` 双写；`points` 缺省保留、不强制
 - [ ] 归属规则不变：课时级（无 `sceneId` / `sectionId`）为总评，环节级为分项；移动归属只改 `sceneId` / `sectionId`
 - [ ] 测试：评分细则 CRUD、`points` 可空与有值、归属移动、级联删除（删课程 / 课时）断言；`go test ./... -count=1 -cover` 过
-- [ ] 出口：部署后回读 `/rubrics`、`/lessons/{id}/rubrics`、`/sections/{id}/sections 归属` 与旧 `/criteria` 等价
+- [ ] 出口：部署后回读 `/rubrics`、`/lessons/{id}/rubrics`、`/sections/{id}/rubrics` 与旧 `/criteria` 等价
 
 ### provider 0.3.1-alpha.5 — 案例 case 与教案 lessonPlan
 
