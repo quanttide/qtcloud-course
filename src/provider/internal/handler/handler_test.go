@@ -67,6 +67,12 @@ func setupMuxWithBlueprint() (*http.ServeMux, *store.CourseStore, *store.LessonS
 	mux.HandleFunc("DELETE /scenes/{id}", sh.Delete)
 	mux.HandleFunc("GET /lessons/{lessonId}/scenes", sh.ListByLesson)
 	mux.HandleFunc("POST /lessons/{lessonId}/scenes", sh.CreateByLesson)
+	// Section（新名，与 /scenes 同存储）
+	mux.HandleFunc("GET /sections/{id}", sh.GetSection)
+	mux.HandleFunc("PUT /sections/{id}", sh.UpdateSection)
+	mux.HandleFunc("DELETE /sections/{id}", sh.DeleteSection)
+	mux.HandleFunc("GET /lessons/{lessonId}/sections", sh.ListSectionsByLesson)
+	mux.HandleFunc("POST /lessons/{lessonId}/sections", sh.CreateSectionByLesson)
 	// Criterion
 	mux.HandleFunc("GET /lessons/{lessonId}/criteria", crith.ListByLesson)
 	mux.HandleFunc("POST /lessons/{lessonId}/criteria", crith.CreateByLesson)
@@ -730,5 +736,82 @@ func TestOutlineDualReadWrite(t *testing.T) {
 	arr := assertJSONArray(t, w)
 	if len(arr) != 1 || arr[0].(map[string]any)["id"] != lid {
 		t.Fatalf("lesson order after outline: %v", arr)
+	}
+}
+
+func TestSectionsDualReadWrite(t *testing.T) {
+	mux, _, _, _ := setupMux()
+
+	w := request(t, mux, "POST", "/courses", `{"name":"section-dual","title":"环节双写"}`)
+	assertStatus(t, w, 201)
+	cid := decodeID(t, w)
+	w = request(t, mux, "POST", "/courses/"+cid+"/lessons", `{"title":"环节课时"}`)
+	assertStatus(t, w, 201)
+	lid := decodeID(t, w)
+
+	// 用新路径建环节，选项只给 targetSectionId：返回同时带 targetSceneId
+	body := `{"title":"开场","videoUrl":"intro.mp4","choices":[{"label":"继续","targetSectionId":"sec-2"}]}`
+	w = request(t, mux, "POST", "/lessons/"+lid+"/sections", body)
+	assertStatus(t, w, 201)
+	sid := decodeID(t, w)
+	data := assertJSON(t, w)
+	ch := data["choices"].([]any)[0].(map[string]any)
+	if ch["targetSectionId"] != "sec-2" || ch["targetSceneId"] != "sec-2" {
+		t.Fatalf("choice dual write mismatch: %v", ch)
+	}
+
+	// 旧路径 /scenes 读到同一实体与同一双写字段
+	w = request(t, mux, "GET", "/lessons/"+lid+"/scenes", "")
+	assertStatus(t, w, 200)
+	arr := assertJSONArray(t, w)
+	if len(arr) != 1 || arr[0].(map[string]any)["id"] != sid {
+		t.Fatalf("GET /scenes mismatch: %v", arr)
+	}
+	ch = arr[0].(map[string]any)["choices"].([]any)[0].(map[string]any)
+	if ch["targetSceneId"] != "sec-2" || ch["targetSectionId"] != "sec-2" {
+		t.Fatalf("GET /scenes choice dual missing: %v", ch)
+	}
+	w = request(t, mux, "GET", "/sections/"+sid, "")
+	assertStatus(t, w, 200)
+	if assertJSON(t, w)["id"] != sid {
+		t.Fatalf("GET /sections mismatch")
+	}
+
+	// 旧路径建环节（只给 targetSceneId），新路径读回也带 targetSectionId
+	w = request(t, mux, "POST", "/lessons/"+lid+"/scenes", `{"title":"第二步","choices":[{"label":"跳","targetSceneId":"`+sid+`"}]}`)
+	assertStatus(t, w, 201)
+	sid2 := decodeID(t, w)
+	w = request(t, mux, "GET", "/sections/"+sid2, "")
+	assertStatus(t, w, 200)
+	ch = assertJSON(t, w)["choices"].([]any)[0].(map[string]any)
+	if ch["targetSceneId"] != sid || ch["targetSectionId"] != sid {
+		t.Fatalf("GET /sections choice not dual: %v", ch)
+	}
+
+	// 验收标准归属：PUT 用 sectionId 设归属，返回与回读同时带 sceneId / sectionId
+	w = request(t, mux, "POST", "/lessons/"+lid+"/criteria", `{"title":"标准一","description":"判定"}`)
+	assertStatus(t, w, 201)
+	crid := decodeID(t, w)
+	w = request(t, mux, "PUT", "/criteria/"+crid, `{"id":"`+crid+`","lessonId":"`+lid+`","sectionId":"`+sid+`","title":"标准一","description":"判定"}`)
+	assertStatus(t, w, 200)
+	data = assertJSON(t, w)
+	if data["sceneId"] != sid || data["sectionId"] != sid {
+		t.Fatalf("criterion sectionId not dual: %v", data)
+	}
+	w = request(t, mux, "GET", "/lessons/"+lid+"/criteria", "")
+	assertStatus(t, w, 200)
+	cr := assertJSONArray(t, w)[0].(map[string]any)
+	if cr["sceneId"] != sid || cr["sectionId"] != sid {
+		t.Fatalf("criterion list not dual: %v", cr)
+	}
+	// 用 sectionId 空串移回课时级（总评）
+	w = request(t, mux, "PUT", "/criteria/"+crid, `{"id":"`+crid+`","lessonId":"`+lid+`","sectionId":"","title":"标准一","description":"判定"}`)
+	assertStatus(t, w, 200)
+	data = assertJSON(t, w)
+	if _, ok := data["sceneId"]; ok {
+		t.Fatalf("criterion should move to lesson-level: %v", data)
+	}
+	if _, ok := data["sectionId"]; ok {
+		t.Fatalf("criterion should move to lesson-level: %v", data)
 	}
 }

@@ -2,6 +2,19 @@
 
 ## [Unreleased]
 
+## [0.3.1-alpha.3] - 2026-12-31
+
+### Added
+
+- 环节 `Section`（原 `Scene` 新名；`Section = Scene` 别名并存到收口）；`Criterion.SectionID`（`json:"sectionId,omitempty"`）与 `Choice.TargetSectionID`（`json:"targetSectionId,omitempty"`）
+- 环节路由 `GET / POST /lessons/{lessonId}/sections`、`GET / PUT / DELETE /sections/{id}`，与 `/scenes` 路由同 `SceneStore` 同存储
+
+### Changed
+
+- 验收标准归属与分支选项双读双写（`NormalizeCriterion`、`NormalizeScene`，只补缺的一侧、不改写已给的字段）：`sectionId` ↔ `sceneId`、`targetSectionId` ↔ `targetSceneId`；接口返回与写入均带新旧字段
+- 验收标准更新时归属移动同时认 `sceneId` 与 `sectionId`（给其一即按新归属走，含空串移回课时级）
+- 单测与集成：`domain_test.go`、`handler_test.go` 补环节新旧路由等价与字段双写断言
+
 ## [0.3.1-alpha.2] - 2026-12-31
 
 ### Added

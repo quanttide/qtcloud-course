@@ -2,8 +2,9 @@ package domain
 
 // 场景与验收标准是课程云自己的领域类型（原先复用 quanttide-course-toolkit 的 Go 包，
 // 现改由本包定义，改名与字段调整不再依赖跨仓发版）。
+// 场景的新名是「环节 Section」：兼容期 Section 与 Scene 并存、双读双写，收口后删旧名。
 
-// Scene 是课时里的一段内容，互动课时的基本单元。
+// Scene 是课时里的一段内容，互动课时的基本单元；新名 Section（环节）。
 //
 // 两种填充同构：视频场景填 VideoURL + Steps，图文场景填 Body；
 // 两种都给 VerifyTip（怎么确认做完）与 Fallback（做不下去怎么救）。
@@ -24,14 +25,19 @@ type Scene struct {
 	Criteria []string `json:"criteria,omitempty"`
 }
 
+// Section 是 Scene 的新名（环节）；兼容期两者是同一类型，收口后删 Scene。
+type Section = Scene
+
 // Criterion 是验收标准：课程研发阶段定义的原子单元。
 // 两级归属：SceneID 为空即课时级（总验收），否则是场景级（每步判定）。
 type Criterion struct {
-	ID          string `json:"id"`
-	LessonID    string `json:"lessonId"`          // 所属课时
-	SceneID     string `json:"sceneId,omitempty"` // 所属场景（场景级验收标准；空表示课时级）
-	Title       string `json:"title"`             // 标准名称（人类可读，用于展示与检索）
-	Description string `json:"description"`       // 判定规则（什么算做对）
+	ID       string `json:"id"`
+	LessonID string `json:"lessonId"` // 所属课时
+	// SceneID 是旧字段（已弃用，收口后删）；SectionID 是新名，双读双写见 NormalizeCriterion。
+	SceneID     string `json:"sceneId,omitempty"`   // 所属场景（场景级验收标准；空表示课时级）
+	SectionID   string `json:"sectionId,omitempty"` // 所属环节（新名，与 sceneId 同义）
+	Title       string `json:"title"`               // 标准名称（人类可读，用于展示与检索）
+	Description string `json:"description"`         // 判定规则（什么算做对）
 }
 
 // Fallback 是场景做不下去时的救援方案：什么情况、怎么救。
@@ -48,6 +54,39 @@ type Step struct {
 
 // Choice 是场景内的分支选项，用户选择后跳转到目标场景。
 type Choice struct {
-	Label         string `json:"label"`
-	TargetSceneID string `json:"targetSceneId"`
+	Label string `json:"label"`
+	// TargetSceneID 是旧字段（已弃用，收口后删）；TargetSectionID 是新名，双读双写见 NormalizeScene。
+	TargetSceneID   string `json:"targetSceneId"`
+	TargetSectionID string `json:"targetSectionId,omitempty"`
+}
+
+// NormalizeScene 归一化场景实体与旧字段：每个分支选项的 targetSectionId ↔ targetSceneId 双写，
+// 只补缺的一侧、不改写已给的字段。
+func NormalizeScene(sc *Scene) {
+	if sc == nil {
+		return
+	}
+	for i := range sc.Choices {
+		ch := &sc.Choices[i]
+		if ch.TargetSectionID == "" && ch.TargetSceneID != "" {
+			ch.TargetSectionID = ch.TargetSceneID
+		}
+		if ch.TargetSceneID == "" && ch.TargetSectionID != "" {
+			ch.TargetSceneID = ch.TargetSectionID
+		}
+	}
+}
+
+// NormalizeCriterion 归一化验收标准归属字段的 sectionId ↔ sceneId 双写，
+// 只补缺的一侧、不改写已给的字段。
+func NormalizeCriterion(c *Criterion) {
+	if c == nil {
+		return
+	}
+	if c.SectionID == "" && c.SceneID != "" {
+		c.SectionID = c.SceneID
+	}
+	if c.SceneID == "" && c.SectionID != "" {
+		c.SceneID = c.SectionID
+	}
 }

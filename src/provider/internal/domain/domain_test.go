@@ -229,3 +229,24 @@ func TestOutlineAliasShape(t *testing.T) {
 		t.Errorf("outline alias shape mismatch: %+v", o)
 	}
 }
+
+func TestNormalizeScene_DualTargetSection(t *testing.T) {
+	sc := &Scene{Choices: []Choice{{Label: "a", TargetSceneID: "s-1"}, {Label: "b", TargetSectionID: "s-2"}}}
+	NormalizeScene(sc)
+	if sc.Choices[0].TargetSectionID != "s-1" || sc.Choices[1].TargetSceneID != "s-2" {
+		t.Errorf("choice dual normalize failed: %+v", sc.Choices)
+	}
+}
+
+func TestNormalizeCriterion_DualSection(t *testing.T) {
+	c := &Criterion{SceneID: "s-1"}
+	NormalizeCriterion(c)
+	if c.SectionID != "s-1" || c.SceneID != "s-1" {
+		t.Errorf("criterion dual normalize failed: %+v", c)
+	}
+	c2 := &Criterion{SectionID: "s-2"}
+	NormalizeCriterion(c2)
+	if c2.SceneID != "s-2" || c2.SectionID != "s-2" {
+		t.Errorf("criterion dual normalize failed: %+v", c2)
+	}
+}

@@ -7,6 +7,7 @@ import (
 	"github.com/quanttide/qtcloud-course-provider/internal/domain"
 )
 
+// SceneHandler 提供 Scene / Section（场景 / 环节）的 CRUD：新旧两份路由共用同一存储。
 type SceneHandler struct {
 	store       SceneStorer
 	lessonStore LessonStorer
@@ -25,7 +26,7 @@ func (h *SceneHandler) ListByLesson(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	setETag(w, h.store.ETag())
-	writeJSON(w, http.StatusOK, sortedBySortOrder(h.store.ListWhere("lessonId", lessonID)))
+	writeJSON(w, http.StatusOK, normalizeSceneCopies(sortedBySortOrder(h.store.ListWhere("lessonId", lessonID))))
 }
 
 // CreateByLesson 在指定课时下创建场景。
@@ -42,6 +43,7 @@ func (h *SceneHandler) CreateByLesson(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	sc.LessonID = lessonID
+	domain.NormalizeScene(&sc)
 	created := h.store.Create(&sc)
 	setETag(w, h.store.ETag())
 	writeJSON(w, http.StatusCreated, created)
@@ -55,7 +57,7 @@ func (h *SceneHandler) Get(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	setETag(w, h.store.ETag())
-	writeJSON(w, http.StatusOK, sc)
+	writeJSON(w, http.StatusOK, normalizeSceneCopy(sc))
 }
 
 func (h *SceneHandler) Update(w http.ResponseWriter, r *http.Request) {
@@ -80,6 +82,7 @@ func (h *SceneHandler) Update(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, `{"error":"lesson not found"}`, http.StatusBadRequest)
 		return
 	}
+	domain.NormalizeScene(&sc)
 	sc.ID = id
 	updated, ok := h.store.Update(&sc)
 	if !ok {
@@ -87,7 +90,7 @@ func (h *SceneHandler) Update(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	setETag(w, h.store.ETag())
-	writeJSON(w, http.StatusOK, updated)
+	writeJSON(w, http.StatusOK, normalizeSceneCopy(updated))
 }
 
 func (h *SceneHandler) Delete(w http.ResponseWriter, r *http.Request) {
@@ -100,3 +103,22 @@ func (h *SceneHandler) Delete(w http.ResponseWriter, r *http.Request) {
 	setETag(w, h.store.ETag())
 	w.WriteHeader(http.StatusNoContent)
 }
+
+// ListSectionsByLesson GET /lessons/{lessonId}/sections（环节，新名；与 /scenes 同存储）。
+func (h *SceneHandler) ListSectionsByLesson(w http.ResponseWriter, r *http.Request) {
+	h.ListByLesson(w, r)
+}
+
+// CreateSectionByLesson POST /lessons/{lessonId}/sections（环节，新名；与 /scenes 同存储）。
+func (h *SceneHandler) CreateSectionByLesson(w http.ResponseWriter, r *http.Request) {
+	h.CreateByLesson(w, r)
+}
+
+// GetSection GET /sections/{id}（环节，新名；与 /scenes/{id} 同存储）。
+func (h *SceneHandler) GetSection(w http.ResponseWriter, r *http.Request) { h.Get(w, r) }
+
+// UpdateSection PUT /sections/{id}（环节，新名；与 /scenes/{id} 同存储）。
+func (h *SceneHandler) UpdateSection(w http.ResponseWriter, r *http.Request) { h.Update(w, r) }
+
+// DeleteSection DELETE /sections/{id}（环节，新名；与 /scenes/{id} 同存储）。
+func (h *SceneHandler) DeleteSection(w http.ResponseWriter, r *http.Request) { h.Delete(w, r) }

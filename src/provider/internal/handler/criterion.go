@@ -32,7 +32,7 @@ func validateCri(c *domain.Criterion) string {
 // GET /criteria
 func (h *CriterionHandler) ListAll(w http.ResponseWriter, r *http.Request) {
 	setETag(w, h.store.ETag())
-	writeJSON(w, http.StatusOK, h.store.List())
+	writeJSON(w, http.StatusOK, normalizeCriterionCopies(h.store.List()))
 }
 
 // ListByLesson 列出指定课时的所有验收标准。
@@ -48,7 +48,7 @@ func (h *CriterionHandler) ListByLesson(w http.ResponseWriter, r *http.Request) 
 		out = []*domain.Criterion{}
 	}
 	setETag(w, h.store.ETag())
-	writeJSON(w, http.StatusOK, out)
+	writeJSON(w, http.StatusOK, normalizeCriterionCopies(out))
 }
 
 // CreateByLesson 在指定课时下创建验收标准。title 全局唯一。
@@ -67,7 +67,7 @@ func (h *CriterionHandler) CreateByLesson(w http.ResponseWriter, r *http.Request
 func (h *CriterionHandler) ListByScene(w http.ResponseWriter, r *http.Request) {
 	sceneID := r.PathValue("sceneId")
 	setETag(w, h.store.ETag())
-	writeJSON(w, http.StatusOK, h.store.ListWhere("sceneId", sceneID))
+	writeJSON(w, http.StatusOK, normalizeCriterionCopies(h.store.ListWhere("sceneId", sceneID)))
 }
 
 // CreateByScene 在指定场景下创建验收标准（场景级）：自动回填所属课时。
@@ -99,6 +99,7 @@ func (h *CriterionHandler) create(w http.ResponseWriter, r *http.Request, lesson
 	}
 	c.LessonID = lessonID
 	c.SceneID = sceneID
+	domain.NormalizeCriterion(&c)
 	created := h.store.Create(&c)
 	// 回填场景侧的 criteria 引用：Criterion 指向归属，场景也要指回标准（引用两端闭合）。
 	// 课时侧的验收标准按 lessonId 现查现得，不再在课时上存副本。
@@ -130,7 +131,7 @@ func (h *CriterionHandler) Get(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	setETag(w, h.store.ETag())
-	writeJSON(w, http.StatusOK, c)
+	writeJSON(w, http.StatusOK, normalizeCriterionCopy(c))
 }
 
 func (h *CriterionHandler) Update(w http.ResponseWriter, r *http.Request) {
@@ -148,11 +149,12 @@ func (h *CriterionHandler) Update(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, `{"error":"invalid request body"}`, http.StatusBadRequest)
 		return
 	}
-	// sceneId 是否显式给出决定归属是否移动：给了（含空串表示移到课时级）就按新归属走，
-	// 没给就沿用原归属。移动只改归属（sceneId），不改 ID，也不动已有引用。
+	// sceneId / sectionId 是否显式给出决定归属是否移动：给了（含空串表示移到课时级）就按新归属走，
+	// 没给就沿用原归属。移动只改归属（sceneId / sectionId），不改 ID，也不动已有引用。
 	var raw map[string]json.RawMessage
 	_ = json.Unmarshal(body, &raw)
 	_, sceneProvided := raw["sceneId"]
+	_, sectionProvided := raw["sectionId"]
 	existing, ok := h.store.Get(id)
 	if !ok {
 		http.Error(w, `{"error":"criterion not found"}`, http.StatusNotFound)
@@ -161,9 +163,16 @@ func (h *CriterionHandler) Update(w http.ResponseWriter, r *http.Request) {
 	if c.LessonID == "" {
 		c.LessonID = existing.LessonID
 	}
-	if !sceneProvided {
+	switch {
+	case sectionProvided:
+		c.SceneID = c.SectionID
+	case sceneProvided:
+		c.SectionID = c.SceneID
+	default:
 		c.SceneID = existing.SceneID
+		c.SectionID = existing.SectionID
 	}
+	domain.NormalizeCriterion(&c)
 	if msg := validateCri(&c); msg != "" {
 		http.Error(w, `{"error":"`+msg+`"}`, http.StatusBadRequest)
 		return
@@ -195,7 +204,7 @@ func (h *CriterionHandler) Update(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	setETag(w, h.store.ETag())
-	writeJSON(w, http.StatusOK, updated)
+	writeJSON(w, http.StatusOK, normalizeCriterionCopy(updated))
 }
 
 func (h *CriterionHandler) Delete(w http.ResponseWriter, r *http.Request) {

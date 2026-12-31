@@ -5,4 +5,4 @@ package version
 const Version = "0.3.1"
 
 // PreRelease 描述当前阶段（稳定版为空）。
-const PreRelease = "alpha.2"
+const PreRelease = "alpha.3"

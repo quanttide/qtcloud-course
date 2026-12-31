@@ -198,6 +198,12 @@ func buildMux(auth *identity.Client, ch *handler.CourseHandler, crh *handler.Cou
 	mux.HandleFunc(http.MethodDelete+" "+domain.RouteScene, admin(sh.Delete))
 	mux.HandleFunc(http.MethodGet+" "+domain.RouteLessonScenes, sh.ListByLesson)
 	mux.HandleFunc(http.MethodPost+" "+domain.RouteLessonScenes, admin(sh.CreateByLesson))
+	// 环节（Section，新名；与 /scenes 同存储）
+	mux.HandleFunc(http.MethodGet+" /sections/{id}", sh.GetSection)
+	mux.HandleFunc(http.MethodPut+" /sections/{id}", admin(sh.UpdateSection))
+	mux.HandleFunc(http.MethodDelete+" /sections/{id}", admin(sh.DeleteSection))
+	mux.HandleFunc(http.MethodGet+" /lessons/{lessonId}/sections", sh.ListSectionsByLesson)
+	mux.HandleFunc(http.MethodPost+" /lessons/{lessonId}/sections", admin(sh.CreateSectionByLesson))
 
 	// Criterion（验收标准：课时级与场景级子路由 + 全局清单）
 	mux.HandleFunc(http.MethodGet+" "+domain.RouteCriteria, crith.ListAll)

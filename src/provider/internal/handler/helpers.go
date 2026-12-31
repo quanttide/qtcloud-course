@@ -165,6 +165,53 @@ func normalizeLessonCopies(items []*domain.Lesson) []*domain.Lesson {
 	return out
 }
 
+// normalizeSceneCopy 返回归一化后的场景 / 环节浅拷贝（不改存储对象）。
+func normalizeSceneCopy(sc *domain.Scene) *domain.Scene {
+	if sc == nil {
+		return nil
+	}
+	cp := *sc
+	if sc.Choices != nil {
+		cp.Choices = append([]domain.Choice(nil), sc.Choices...)
+	}
+	domain.NormalizeScene(&cp)
+	return &cp
+}
+
+// normalizeSceneCopies 批量归一化场景 / 环节浅拷贝，不改存储对象。
+func normalizeSceneCopies(items []*domain.Scene) []*domain.Scene {
+	out := make([]*domain.Scene, 0, len(items))
+	for _, sc := range items {
+		if sc == nil {
+			continue
+		}
+		out = append(out, normalizeSceneCopy(sc))
+	}
+	return out
+}
+
+// normalizeCriterionCopy 返回归一化后的验收标准浅拷贝（不改存储对象）。
+func normalizeCriterionCopy(c *domain.Criterion) *domain.Criterion {
+	if c == nil {
+		return nil
+	}
+	cp := *c
+	domain.NormalizeCriterion(&cp)
+	return &cp
+}
+
+// normalizeCriterionCopies 批量归一化验收标准浅拷贝，不改存储对象。
+func normalizeCriterionCopies(items []*domain.Criterion) []*domain.Criterion {
+	out := make([]*domain.Criterion, 0, len(items))
+	for _, c := range items {
+		if c == nil {
+			continue
+		}
+		out = append(out, normalizeCriterionCopy(c))
+	}
+	return out
+}
+
 func sortedLessons(items []*domain.Lesson, blueprints []*domain.Blueprint) []*domain.Lesson {
 	pos := map[string]int{}
 	for _, bp := range blueprints {
