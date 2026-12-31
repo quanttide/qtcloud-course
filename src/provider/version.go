@@ -2,7 +2,7 @@
 package version
 
 // Version 是当前发布版本。
-const Version = "0.3.0"
+const Version = "0.3.1"
 
 // PreRelease 描述当前阶段（稳定版为空）。
-const PreRelease = ""
+const PreRelease = "alpha.1"

@@ -1,5 +1,21 @@
 # CHANGELOG
 
+## [0.3.1-alpha.1] - 2026-12-31
+
+### Added
+
+- 目标 `goal`（卡片列表）：课程 `Course.Goal` 与课时 `Lesson.Goal`，收编原课程 / 课时的需求（`requirement`）与意图（`intent`）
+
+### Changed
+
+- 归一化双读双写（`NormalizeCourseGoal` / `NormalizeLessonGoal`，只补缺的一侧、不改写已给的字段）：读旧字段汇总成 `goal`；写 `goal` 回落旧字段（课程 `requirement` 收下全部卡片、`intent` 留空；课时第 1 张卡落 `requirement`、第 2 张落 `intent`）。课程与课时的读接口返回均带 `goal`
+- 计划组装的提示词改按 `goal` 输出「课时目标」（多张标 `课时目标 1 / 2`），`SystemPrompt` 口径同步改为课时目标；缓存键仍按提示词 SHA-256
+- 单测与集成：`domain_test.go`、`handler_test.go`、`compose_test.go` 补双读双写等价与新旧提示词一致的断言
+
+### Notes
+
+- 兼容 patch 段：旧字段 `requirement` / `intent` 保留、行为不变，收口 minor 才删；预发布拆分见根 `TODO.md`、正式发布计划见根 `ROADMAP.md`
+
 ## [0.3.0] - 2026-12-23
 
 ### Added
