@@ -6,6 +6,12 @@
 
 ## [Unreleased]
 
+### Changed
+
+- 文档站只留读者要读的内容：删除 `docs/dev-guide/domain.md`（领域模型、研发循环、端位与边界、术语改名前案）并从站点目录注销，这些工程认识改由软件工程档案承载；其余页对它的入链已改指 API 参考
+- `docs/dev-guide/index.md` 只留端位分工、仓库结构与本地验证；`docs/dev-guide/ui/lite.md` 与 `site.md` 删除本地运行与构建发布节（含内部路径、本地端口与发布链）
+- `docs/api-references/provider/` 去掉实现细节（路由装配与内部路径、ETag 背后的摘要算法、存储后端开关、上模型接口与密钥变量、实验室验证路径与内存缓存），只留接口契约
+
 ### Added
 
 - 新增 `docs/dev-guide/domain.md` 的「术语与结构（待改 · 未落地）」节，记录术语与结构改名定案（课程目标 / 课程大纲 / 课时目标 / 课时大纲 / 环节 / 评分细则 / 案例 / 教案、英文名与连带改动面）；排期见根 `ROADMAP.md`。

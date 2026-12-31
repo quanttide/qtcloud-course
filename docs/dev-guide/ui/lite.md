@@ -176,14 +176,3 @@
 | 就绪 | 渲染 `LessonContentView` 分步内容 |
 
 找不到课程或课时时显示 404 页：`没有这个页面。`、`回课程清单 →`。旧的课件落位（如 `/lessons/<课程>/<课件名>`）不再匹配课时，同样进入 404。
-
-## 本地运行
-
-```bash
-cd src/lite
-npm install
-npm test
-npm run dev
-```
-
-本地开发连 `http://localhost:8080`（或通过 `QTCLOUD_COURSE_API_BASE` 指定课程服务基址），无需准备静态课程清单或课件文件。

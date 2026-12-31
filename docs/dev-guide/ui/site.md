@@ -60,17 +60,3 @@
 
 - 纯静态页面：没有加载态、错误态、登录态，也不取课程清单或 provider 数据；
 - 不列具体课程、不摆平台组件与版本；具体课程在学员站（见 [Lite 页面参考](lite.md)）。
-
-## 本地运行
-
-```bash
-cd src/site
-npm install
-npm run dev
-```
-
-## 构建与发布契约
-
-- 源码在 `src/site`（React + TypeScript + Vite）；页面不取课程服务数据，没有生成脚本。
-- 发布以 `site/*` tag 为版本事实源：发版时同步 `package.json`（含 `package-lock.json`）与 `CHANGELOG.md` 再打同名 tag，CI 校验 tag 与 `package.json` 版本一致。
-- 推送 `site/*` tag 触发 `deploy-site.yml`：lint + test → 构建 → 上传 OSS 桶 `qtcloud-course-site` → 刷新 CDN `course.cloud.quanttide.com`。

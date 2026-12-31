@@ -22,7 +22,6 @@ project:
     - title: 开发指南
       children:
         - file: dev-guide/index.md
-        - file: dev-guide/domain.md
         - file: dev-guide/studio.md
         - file: dev-guide/ui/index.md
         - file: dev-guide/ui/studio/index.md

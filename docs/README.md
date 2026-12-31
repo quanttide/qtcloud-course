@@ -6,7 +6,7 @@ qtcloud-course 的文档源文件，用 MyST Markdown 写，发布到 [docs.cour
 
 - `intro/` — 产品介绍：为什么要有课程云、围着什么转、对外交付什么、与其它云的边界。
 - `user-guide/` — 用户指南：按角色与动作线写怎么把事情做成（入口 `index.md`）。
-- `dev-guide/` — 开发指南：领域模型与研发循环（`domain.md`）、界面行为契约（`ui/`）、Studio 视觉设计规范（`studio.md`）；入口 `index.md`。
+- `dev-guide/` — 开发指南：各端分工与本地验证（`index.md`）、界面行为契约（`ui/`）、Studio 视觉设计规范（`studio.md`）。
 - `api-references/` — API 参考：只放机器契约（provider HTTP 接口与命令行）。
 - `README.md` — 站点首页与入口导航。
 - `myst.yml` — 站点标题、描述与目录配置。
@@ -26,8 +26,7 @@ qtcloud-course 的文档源文件，用 MyST Markdown 写，发布到 [docs.cour
 
 ### 开发指南
 
-- [开发指南入口](dev-guide/index.md) — 本分区读什么。
-- [领域模型与研发循环](dev-guide/domain.md) — 领域对象与关系（课程、课时、场景、验收标准、学年字典与教学层）、需求/事例 → 蓝图 → 课程与课时 → 上架 → 反馈回流、端位与边界。
+- [开发指南入口](dev-guide/index.md) — 各端分工、仓库结构与本地验证。
 - [Studio 视觉设计规范](dev-guide/studio.md) — Studio 编辑工作室与创作工作台方向的视觉语言、设计令牌、排版与组件视觉规范、骨架尺寸与页面连续性。
 - [界面行为契约总览](dev-guide/ui/index.md) — 页面实现要守的约束。
   - [Studio 界面行为契约](dev-guide/ui/studio/index.md) — [课程首页](dev-guide/ui/studio/course-home.md) · [课程详情](dev-guide/ui/studio/course-detail.md) · [课时操作](dev-guide/ui/studio/lesson.md) · [场景展示页](dev-guide/ui/studio/scene-view.md) · [场景编辑器](dev-guide/ui/studio/scene-editor.md) · [验收标准操作](dev-guide/ui/studio/criterion.md) · [教学层与计划组装](dev-guide/ui/studio/teaching-plan.md) · [登录](dev-guide/ui/studio/login.md)
