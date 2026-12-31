@@ -46,6 +46,36 @@
 
 规则：**patch 只增不删**（新旧双读双写、旧词行为不变）；客户端 patch 逐段切到新词并换文案；**minor 才删旧词**，七端同批发。预发布拆分见 [TODO.md](TODO.md)。
 
+## 预发布版本规划（alpha / beta / rc）
+
+预发布版本形态 `<scope>/vX.Y.Z-alpha.N`、`-beta.N`、`-rc.N`，N 从 1 起；预发布版本号与定版由用户拍板，AI 不改版本字段、不打 tag、不部署。预发布只用于验，不写进 `STATUS.md` 现状行，定版后回填。
+
+**阶段规则**
+
+- **兼容 patch**：`alpha.1` 起（验新词、双读双写与旧行为不变）→ 可迭代 `alpha.2`、`alpha.3`… → 交用户定版 patch；不设 beta / rc。alpha 期间每版都要能回滚，旧路径 / 旧字段行为不变。
+- **收口 minor**：`alpha.1`（删旧字段与旧路由、单测全绿）→ `beta.1`（生产数据核对、旧词 404 / 400 回读，先备份）→ `rc.1`（七端收口联验）→ 交用户定版。任一阶段可跳，但须用户明示（旧例 `provider/v0.3.0-beta.1` 跳 rc）。
+- **不排预发布**：`docs`（走 [`docs/CONTRIBUTING.md`](docs/CONTRIBUTING.md) 第 8 节发布闸门直接发）、`tests`、主仓（都不单独部署）；其版本随同批收口后定版。
+
+**预发布版本清单（建议，版本号待用户定）**
+
+| Scope | patch 段预发布 | 收口 minor 预发布 |
+| :-- | :-- | :-- |
+| Provider | `0.3.1-alpha.1`、`0.3.2-alpha.1`、`0.3.3-alpha.1`、`0.3.4-alpha.1`、`0.3.5-alpha.1` | `0.4.0-alpha.1`、`0.4.0-beta.1`、`0.4.0-rc.1` |
+| Studio | `0.2.1-alpha.1`、`0.2.2-alpha.1` | `0.3.0-alpha.1`、`0.3.0-beta.1`、`0.3.0-rc.1` |
+| Lite | `0.2.1-alpha.1`、`0.2.2-alpha.1` | `0.3.0-alpha.1`、`0.3.0-beta.1`、`0.3.0-rc.1` |
+| CLI | `0.3.1-alpha.1`、`0.3.2-alpha.1` | `0.4.0-alpha.1`、`0.4.0-beta.1`、`0.4.0-rc.1` |
+| Site | `0.1.5-alpha.1` | `0.2.0-alpha.1`、`0.2.0-beta.1`、`0.2.0-rc.1` |
+| Docs | 不排 | 不排（收口批次走发布闸门） |
+| Tests | 不排 | 不排 |
+| 主仓 | 批次一不排 | 不排（跨端收口人读） |
+
+**跨端门禁（后一个只能在前一个定版或退出条件达成后起）**
+
+1. `quanttide-course-toolkit` 共享类型（`Section` / `Rubric` 与字段）先落，或经用户明示与 provider patch 同步
+2. provider patch N-alpha.1（验完，定版 patch N 或继续 alpha）→ 客户端 patch N-alpha.1（studio / lite / cli / site 各自）→ 客户端定版 patch N
+3. provider 收口 alpha.1（删旧）定版 → 客户端收口 alpha.1（删回退）→ beta.1（联读新词、旧词不可用）→ rc.1（七端 + docs 联验，回读文档站路径）
+4. 用户定版七端收口 minor，同批切 CHANGELOG、推 tag、回填 `STATUS.md`
+
 ### provider [0.3.1] — 目标 goal（兼容 patch，计划）
 
 #### Added
@@ -165,6 +195,10 @@
 
 - [ ] 旧字段回退读与旧模型；随 `provider/v0.4.0` 同批
 
+#### Notes
+
+- 预发布 `0.3.0-alpha.1` → `0.3.0-beta.1` → `0.3.0-rc.1` → 定版
+
 ### lite [0.2.1] — 读新字段回退旧（兼容 patch，计划）
 
 #### Changed
@@ -182,6 +216,10 @@
 #### Removed
 
 - [ ] 旧字段回退；随 `provider/v0.4.0` 同批
+
+#### Notes
+
+- 预发布 `0.3.0-alpha.1` → `0.3.0-beta.1` → `0.3.0-rc.1` → 定版
 
 ### cli [0.3.1] — 新资源名（兼容 patch，计划）
 
@@ -201,6 +239,10 @@
 
 - [ ] 旧子命令与旧资源名；随 `provider/v0.4.0` 同批
 
+#### Notes
+
+- 预发布 `0.4.0-alpha.1` → `0.4.0-beta.1` → `0.4.0-rc.1` → 定版
+
 ### site [0.1.5] — 文案换新（兼容 patch，计划）
 
 #### Changed
@@ -209,7 +251,9 @@
 
 ### site [0.2.0] — 收口（minor，计划）
 
-- 随 `provider/v0.4.0` 同批
+#### Notes
+
+- 预发布 `0.2.0-alpha.1` → `0.2.0-beta.1` → `0.2.0-rc.1` → 定版，随 `provider/v0.4.0` 同批
 
 ### tests [0.2.1] — 双通断言（计划）
 
