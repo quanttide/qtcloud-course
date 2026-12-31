@@ -19,6 +19,11 @@
 
 ### [0.2.0] — 主仓跨端收口（计划）
 
+#### 步骤
+
+- [ ] 切根 `CHANGELOG.md` `[Unreleased]` 出 `[0.2.0] - 日期`；提交推 main 后打 `v0.2.0` tag
+- [ ] 回填 `STATUS.md` 主仓（root）行
+
 #### Added
 
 - 新增根 `ROADMAP.md` 规划正本与根 `TODO.md`；特殊文件整理（`AGENTS.md`、`STATUS.md`、`docs/CONTRIBUTING.md`、`tests/CONTRIBUTING.md` 与各 README 指针）
@@ -34,11 +39,20 @@
 
 ### [0.2.0] — tests 收口（计划）
 
-- 切 `tests/CHANGELOG.md` `[Unreleased]`；发前 `uv run pytest -v` 全绿；tag `tests/v0.2.0`
+#### 步骤
+
+- [ ] 跑 `uv run pytest -v` 全绿
+- [ ] 切 `tests/CHANGELOG.md` `[Unreleased]` 出 `[0.2.0] - 日期`；tag `tests/v0.2.0`（无部署线）
+- [ ] 回填 `STATUS.md` Tests 行
 
 ### [0.2.1] — docs 定案节（计划）
 
-- 切 `docs/CHANGELOG.md` `[Unreleased]`（`domain.md`「术语与结构（待改 · 未落地）」节）；走 [`docs/CONTRIBUTING.md`](docs/CONTRIBUTING.md) 第 8 节发布闸门与线上回读
+#### 步骤
+
+- [ ] 切 `docs/CHANGELOG.md` `[Unreleased]`（`domain.md`「术语与结构（待改 · 未落地）」节）出 `[0.2.1] - 日期`
+- [ ] `cd docs && myst build --html`；`check-doc-links.py docs tests README.md` 过
+- [ ] 提交推 main 后推 `docs/v0.2.1` tag；盯 Deploy Docs 逐 job 到 success；线上回读 `/`、`/dev-guide/domain/`
+- [ ] 回填 `STATUS.md` Docs 行与 `docs/CHANGELOG.md` 发布证据
 
 ## 当前主线：术语与结构改名（0.4.0 线）
 
