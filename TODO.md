@@ -1,98 +1,104 @@
-# TODO
+# TODO — qtcloud-course
 
-本仓预发布记录与可直接动手的条目，从 [ROADMAP.md](ROADMAP.md) 分解；正式发布范围、验收与版本规划见 ROADMAP，现状只看 [STATUS.md](STATUS.md)。版本号是建议，由用户拍板；AI 不改版本字段、不打 tag、不部署。
+可直接动手的条目，从 [ROADMAP.md](ROADMAP.md) 分解；正式发布范围与验收见 ROADMAP，现状只看 [STATUS.md](STATUS.md)。版本号是建议，由用户拍板；AI 不改版本字段、不打 tag、不部署。
 
 ## 批次一：收口在途
 
-- [ ] 主仓 `v0.2.0`：切根 `CHANGELOG.md` 的 `[Unreleased]`（特殊文件整理、规划正本回本仓、provider 课时顺序与上架开关、lite 淘汰成品课件）
-- [ ] `tests/v0.2.0`：切 `tests/CHANGELOG.md` 的 `[Unreleased]`；发前复跑 `uv run pytest -v`
-- [ ] `docs/v0.2.1`：切 `docs/CHANGELOG.md` 的 `[Unreleased]`（`domain.md` 定案节）；走 [`docs/CONTRIBUTING.md`](docs/CONTRIBUTING.md) 第 8 节的发布闸门与线上回读
+- [ ] 主仓 `v0.2.0`：切根 `CHANGELOG.md` 的 `[Unreleased]` 出 `[0.2.0] - 日期`，提交推 main 后打 `v0.2.0` tag
+- [ ] `tests/v0.2.0`：跑 `uv run pytest -v` 全绿 → 切 `tests/CHANGELOG.md` `[Unreleased]` 出 `[0.2.0] - 日期` → tag `tests/v0.2.0`（无部署线）
+- [ ] `docs/v0.2.1`：切 `docs/CHANGELOG.md` `[Unreleased]` 出 `[0.2.1] - 日期` → `cd docs && myst build --html` → `check-doc-links.py docs tests README.md` → 推 `docs/v0.2.1` tag → 盯 Deploy Docs 逐 job 到 success → 线上回读 `/`、`/dev-guide/domain/` → 回填 `STATUS.md` Docs 行
 
 ## 术语与结构改名预发布（0.4.0 线）
 
-正式发布计划见 ROADMAP「批次二」。patch 阶段每段先 alpha 再定 patch，只增不删、新旧双读双写；破坏只在 `0.4.0` 收口。
+patch 阶段每段只增不删、新旧双读双写；破坏只在 `0.4.0` 收口。
 
-### provider 0.3.1-alpha.1 → `provider/v0.3.1` — 目标
+### 0.3.1-alpha.1 — 目标 `goal`
 
-- [ ] `Goal` 类型与 `Course.Goal` / `Lesson.Goal` 字段：合并原 `Requirement` + `Intent` 卡片列表
-- [ ] 双读双写：读旧 `requirement` / `intent` 汇总为 `goal`；写 `goal` 同步落旧两字段；写旧字段同步落 `goal`
-- [ ] 计划组装与缓存键改用 `goal`（旧字段输入等价）
-- [ ] 单测 / 集成：双读双写等价，旧字段行为不变
-- [ ] 回读 `/courses`、`/lessons`：`goal` 与旧字段并存
-- [ ] 定版 `provider/v0.3.1`（用户拍板）
+- [ ] `internal/domain/teaching.go`：加 `Goal`（卡片列表，与 `Requirement`/`Intent` 同形）；旧类型留到 0.4.0
+- [ ] `internal/domain/course.go`：`Course.Goal`、`Lesson.Goal`（`json:"goal,omitempty"`）；旧 `Requirement`/`Intent` 注释标 deprecated
+- [ ] 归一化函数：读时旧两字段汇总成 `goal`（课程 `requirement.cards` + `intent.cards`，课时两张 Card 合一）；写 `goal` 时同步落旧两字段，写旧字段时汇总落 `goal`
+- [ ] `internal/handler/course.go`、`lesson.go`：读写走归一化；ETag 表快照口径不变
+- [ ] `internal/compose/compose.go`：`Prompt` / `Compose` 读 `lesson.Goal`，提示词文本与旧行为一致；缓存键按 `goal` 算
+- [ ] `internal/store`：`courses` / `lessons` 快照落 `goal`；`cmd/seed` 与 `tests/fixtures/*.json` 同步
+- [ ] 测试：`domain_test.go`、`handler_test.go`、`compose_test.go` 加双读双写等价断言；`go test ./... -count=1 -cover` 过
+- [ ] 回读 `/courses`、`/lessons` 新旧字段并存 → 定版 `provider/v0.3.1`
 
-### provider 0.3.2-alpha.1 → `provider/v0.3.2` — 大纲与环节
+### 0.3.2-alpha.1 — 大纲 `outline` 与环节 `section`
 
-- [ ] `GET / PUT /courses/{courseId}/outline`，与 `/blueprint` 共存储
-- [ ] 课时字段 `outline` 双写 `blueprint`
-- [ ] `/lessons/{id}/sections`、`/sections/{id}`，与 `/scenes`、`/scenes/{id}` 共存储
-- [ ] `sectionId` / `targetSectionId` 双写 `sceneId` / `targetSceneId`
-- [ ] 课时顺序（大纲摊平）不变；旧路径行为不变
-- [ ] 单测 / 集成、回读、定版 `provider/v0.3.2`（用户拍板）
+- [ ] `internal/domain/course.go`：`Lesson.Outline`（`json:"outline"`）与旧 `Blueprint` 双写；`Blueprint` 实体改名 `Outline` 并存（主键仍 `courseId`）
+- [ ] `internal/handler/blueprint.go`：加 `GET / PUT /courses/{courseId}/outline`，与 `/blueprint` 同 `BlueprintStore`
+- [ ] toolkit 共享类型加 `Section`（`Scene` 的新名，`SectionID` / `TargetSectionID`）——跨仓，须用户发令
+- [ ] `internal/domain`：`Section` 别名与 `Scene` 并存；`sectionId` / `targetSectionId` 双写 `sceneId` / `targetSceneId`
+- [ ] `internal/handler/scene.go`：加 `/lessons/{id}/sections`、`/sections/{id}`，与 `/scenes` 同存储
+- [ ] 课时顺序仍由大纲摊平（`GET /lessons` 分组与顺序不变），加断言
+- [ ] 测试、回读新旧路由等价 → 定版 `provider/v0.3.2`
 
-### provider 0.3.3-alpha.1 → `provider/v0.3.3` — 评分细则
+### 0.3.3-alpha.1 — 评分细则 `rubric`
 
-- [ ] `/rubrics`（课时级 + 环节级 + 全局清单）与 `/criteria` 共存储
-- [ ] 实体加 `points`（分值，可空）；空即原达标 / 不达标判定
-- [ ] `rubricIds` 双写 `criteria`
-- [ ] 单测 / 集成、回读、定版 `provider/v0.3.3`（用户拍板）
+- [ ] toolkit 共享类型加 `Rubric`（`Criterion` 新名）+ `Points *int`（可空，空即原达标 / 不达标判定）——跨仓，须用户发令
+- [ ] `internal/domain`：`Rubric` 别名与 `Criterion` 并存；`RubricIDs` 双写场景的 `criteria`
+- [ ] `internal/handler/criterion.go`：加 `/rubrics`、`/rubrics/{id}`、`/lessons/{id}/rubrics`、`/sections/{id}/rubrics`，与旧 `/criteria` 子路由同存储（表 `cri` / `criteria` 复用）
+- [ ] 写入校验：`points` 缺省保留；课时级（无 `sceneId` / `sectionId`）与环节级归属规则不变
+- [ ] 测试、回读 → 定版 `provider/v0.3.3`
 
-### provider 0.3.4-alpha.1 → `provider/v0.3.4` — 案例与教案
+### 0.3.4-alpha.1 — 案例 `case` 与教案 `lessonPlan`
 
-- [ ] `/courses/{id}/cases`、`/cases/{version}` 与 `/examples`、`/examples/{version}` 共存储
-- [ ] `/courses/{id}/lesson-plans` 与 `/plans` 共存储；条数守恒 `checks` 沿用
-- [ ] 单测 / 集成、回读、定版 `provider/v0.3.4`（用户拍板）
+- [ ] `internal/domain/teaching.go`：加 `Case` / `CaseLesson`（`Example` / `ExampleLesson` 新名）与 `LessonPlan` / `LessonPlanLesson`（`Plan` / `PlanLesson` 新名），并存
+- [ ] `internal/handler/example.go`：加 `/courses/{id}/cases`、`/cases/{version}`，与 `/examples` 同存储（表 `ex` / `examples`）
+- [ ] `internal/handler/plan.go`：加 `/courses/{id}/lesson-plans`（GET / POST），与 `/plans` 同存储（表 `plan` / `plans`）；`checks` 条数守恒沿用
+- [ ] `internal/compose/compose.go`：产物类型双写
+- [ ] 测试、回读 → 定版 `provider/v0.3.4`
 
-### provider 0.3.5-alpha.1 → `provider/v0.3.5` — 备课预览与弃用标记
+### 0.3.5-alpha.1 — 备课预览别名与弃用标记
 
-- [ ] 备课预览别名与 `/prompt/{example}/{lessonId}` 等价（路径名实现时定）
-- [ ] 旧词标弃用（注释与 `Deprecation` 响应头），行为不变、不删
-- [ ] 单测 / 集成、回读、定版 `provider/v0.3.5`（用户拍板）
+- [ ] `internal/handler/plan.go`：提示词预览加备课预览别名（与 `/prompt/{example}/{lessonId}` 等价，路径名实现时定），参数解 `case` 名
+- [ ] 旧字段 / 旧路由响应加 `Deprecation` 头与注释说明，行为不变、不删
+- [ ] 测试、回读 → 定版 `provider/v0.3.5`
 
-### provider 0.4.0-alpha.1 → 0.4.0-beta.1 → 0.4.0-rc.1 → `provider/v0.4.0` — 收口
+### 0.4.0-alpha.1 → 0.4.0-beta.1 → 0.4.0-rc.1 — 收口
 
-- [ ] alpha.1：删旧字段（`requirement` / `intent`、`blueprint`、`sceneId` / `targetSceneId`、`criteria`），只留 `goal` / `outline` / `lessonOutline` / `sectionId` / `targetSectionId` / `rubricIds` / `case` / `lessonPlan`
-- [ ] alpha.1：删旧路由（`/blueprint`、`/scenes`、`/criteria`、`/examples`、`/plans`、`/prompt/...` 旧形），旧词调返 404 / 400
-- [ ] beta.1：生产数据确认新词字段齐全（`goal`、`outline`、`points`、`rubricIds`），旧词调返 404 / 400
-- [ ] rc.1：七端收口联验（studio / lite / cli / site / tests / docs 同批预发布）
+- [ ] alpha.1：删 `Requirement` / `Intent`、`LessonBlueprint`、`Blueprint`、`sceneId` / `targetSceneId`、`criteria`、`Example`、`Plan` 旧类型与旧字段，只留 `goal` / `outline` / `lessonOutline` / `section` / `sectionId` / `targetSectionId` / `rubric` / `rubricIds` / `case` / `lessonPlan`
+- [ ] alpha.1：删旧路由（`/blueprint`、`/scenes`、`/criteria`、`/examples`、`/plans`、`/prompt/...`）与 `Deprecation` 头；旧词调返 404 / 400
+- [ ] beta.1：生产桶数据核对（`goal` / `outline` / `points` / `rubricIds` 齐全），旧词调 404 / 400；先备份
+- [ ] rc.1：七端收口联验（studio / lite / cli / site / tests 同批预发布，docs 同批）
 - [ ] 定版 `provider/v0.4.0`（用户拍板）
 
-### studio 0.2.1 → 0.2.2 → `studio/v0.3.0`
+### studio 0.2.1 → 0.2.2 → 0.3.0
 
-- [ ] `studio/v0.2.1`：随 provider 0.3.1–0.3.4 改用新字段与新路由写（双写）
-- [ ] `studio/v0.2.2`：界面文案换新（环节编辑器、环节展示页、评分细则、课程大纲、教案、备课）
-- [ ] `studio/v0.3.0`：收口去旧字段回退，随 `provider/v0.4.0` 同批
+- [ ] `studio/v0.2.1`：`lib/models/studio_models.dart` 加 `Goal` / `Outline` / `Section` / `Rubric` / `Case` / `LessonPlan`；`lib/services/course_api.dart` 写走新路由、读新路由回退旧；`widgets/{criterion_dialog,lesson_workspace,scene_editor,scene_view,course_scheme_panel}.dart`、`screens/studio_screen.dart` 调用换新
+- [ ] `studio/v0.2.2`：界面文案换新（`lesson_workspace.dart`、`scene_editor.dart`、`scene_view.dart`、`course_scheme_panel.dart`、`studio_screen.dart`、`theme/studio_theme.dart`）；`tests/test_studio.py` 关键字对齐
+- [ ] `studio/v0.3.0`：删旧字段回退与旧模型，回填 `src/studio/CHANGELOG.md`，随 `provider/v0.4.0` 同批
 
-### lite 0.2.1 → 0.2.2 → `lite/v0.3.0`
+### lite 0.2.1 → 0.2.2 → 0.3.0
 
-- [ ] `lite/v0.2.1`：读新字段，旧字段回退
+- [ ] `lite/v0.2.1`：`src/lite/src/api.ts` 读 `goal` / `rubric` / `section` 并回退旧字段；`App.tsx` 同步；`App.test.tsx` 双通断言
 - [ ] `lite/v0.2.2`：文案换新
-- [ ] `lite/v0.3.0`：收口去回退，随 `provider/v0.4.0` 同批
+- [ ] `lite/v0.3.0`：去旧字段回退，随 `provider/v0.4.0` 同批
 
-### cli 0.3.1 → 0.3.2 → `cli/v0.4.0`
+### cli 0.3.1 → 0.3.2 → 0.4.0
 
-- [ ] `cli/v0.3.1`：加 `section` / `rubric` / `case` / `lesson-plan` / `goal` 新资源名与字段，旧命令保留
+- [ ] `cli/v0.3.1`：`src/cli/src/main.rs` 加 `section` / `rubric` / `case` / `lesson-plan` 子命令与 `goal` 字段读写（`provider.rs` 端点换新），旧子命令保留；`tests/test_cli.py` 双通
 - [ ] `cli/v0.3.2`：默认输出新词
-- [ ] `cli/v0.4.0`：收口删旧资源名，随 `provider/v0.4.0` 同批
+- [ ] `cli/v0.4.0`：删旧子命令与旧资源名，随 `provider/v0.4.0` 同批
 
-### site 0.1.5 → 收口
+### site 0.1.5
 
-- [ ] `site/v0.1.5`：结构图与数字卡文案换「环节」「评分细则」，随批收口
+- [ ] `site/v0.1.5`：`src/site/src/data/content.json` 数字卡文案「个场景」→「个环节」、「条验收标准」→「条评分细则」（数字按回读不改）；`Anatomy.tsx` 结构图与 ARIA 文案换新；`App.test.tsx` 断言对齐
 
-### tests 0.2.1 → `tests/v0.3.0`
+### tests 0.2.1 → 0.3.0
 
-- [ ] `tests/v0.2.1`：加新旧双通断言（旧字段 / 旧路由在 patch 阶段仍 200 且与新词等价）
-- [ ] `tests/v0.3.0`：收口断言（旧词 404 / 400），随 `provider/v0.4.0` 同批
+- [ ] `tests/v0.2.1`：`tests/test_provider.py` 加新旧双通用例（`goal` 等价 `requirement`/`intent`、`/outline`、`/sections`、`/rubrics`、`/cases`、`/lesson-plans`、备课预览别名）；`test_studio.py`、`test_cli.py` 同步
+- [ ] `tests/v0.3.0`：旧词断言改为 404 / 400，随 `provider/v0.4.0` 同批
 
-### docs 0.2.1 → `docs/v0.3.0`
+### docs 0.2.1 → 0.3.0
 
-- [ ] `docs/v0.2.1`：切定案节（批次一）
-- [ ] `docs/v0.3.0`：收口时一次性换词（`dev-guide/domain.md`、`dev-guide/ui/`、`api-references/`、`user-guide/`、`intro/`），删 `criterion_id` 旧说法，定案节并入正文；不在 patch 阶段写双轨契约
+- [ ] `docs/v0.2.1`：批次一，切 `domain.md` 定案节
+- [ ] `docs/v0.3.0`：换词全站（`dev-guide/domain.md` 并入定案节并删除「学习云完成记录 `criterion_id`」句、`dev-guide/ui/*`、`api-references/*`、`user-guide/*`、`intro/*`）；Studio 契约页改名 `ui/studio/{criterion,scene-editor,scene-view}.md` → `{rubric,section-editor,section-view}.md`，同轮修 `myst.yml` 与全部入链；`docs/CHANGELOG.md` 记一笔
 
 ## 前置（须用户发令）
 
-- [ ] `quanttide-course-toolkit` 共享类型改名，排在 `provider/v0.3.1` 定名前
-- [ ] docs OSS 旧对象清理（清桶或部署先清后传），清完回读 404 再回填 `STATUS.md`
+- [ ] `quanttide-course-toolkit` 共享类型改名（`Scene` → `Section`、`Criterion` → `Rubric` 及字段），排在 `provider/v0.3.1` 定名前
+- [ ] docs OSS 旧对象清理（`/api-references/studio/`、`/api-references/lite/`、`/api-references/site/`）：清桶或部署先清后传 → 回读 404 → 回填 `STATUS.md`
 - [ ] 查通 CLI 发布链路：`cli/v0.3.0` 的 `build-cli` run `51315718546` failure、`publish-cli` run `51318651102` skipped 与 GitHub Release 存在不一致
 
 ## 暂不做
