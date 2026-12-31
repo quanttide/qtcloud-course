@@ -10,7 +10,8 @@
 | `README.md` | 项目定位、仓库结构、技术栈与存储、入口与文档导航 | 状态细节、任务清单 |
 | `AGENTS.md` | AI 维护特殊文件的规则 | 产品规划、项目现状 |
 | `CONTRIBUTING.md` | 长期适用的测试分层、发布流程、文档分工与各 scope 版本线规则 | 当前状态、版本计划、逐任务清单 |
-| `ROADMAP.md`（根） | 本仓规划正本：待做条目与排期 | 当前状态、版本号 |
+| `ROADMAP.md`（根） | 本仓规划正本：版本规划与验收 | 当前状态、版本号 |
+| `TODO.md`（根） | 本仓预发布版本规划与可动手条目（由 ROADMAP 分解） | 现状事实、正式发布范围 |
 | `CHANGELOG.md`（根） | 跨端收口与主仓版本记录 | 未来计划 |
 | `src/<端>/CHANGELOG.md`（provider / lite / site / studio / cli） | 各端已发布版本的变更历史与发布证据 | 未来计划 |
 | `docs/CHANGELOG.md`、`tests/CHANGELOG.md` | docs / tests 两个支撑 scope 的变更历史与发布证据 | 未来计划 |

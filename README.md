@@ -43,8 +43,9 @@ pyproject.toml # 主 scope 的 Python 项目定义（项目名=仓库名、tests
 - [STATUS.md](STATUS.md) — 各 scope 当前版本、tag、发布与线上回读事实
 - [AGENTS.md](AGENTS.md) — AI 维护特殊文件的规则
 - [CONTRIBUTING.md](CONTRIBUTING.md) — 测试分层、发布流程与各 scope 版本线
-- [ROADMAP.md](ROADMAP.md) — 本仓规划正本（待做条目与排期）
-- 规划正本为根 [ROADMAP.md](ROADMAP.md)；各 scope 不单设 `ROADMAP.md` / `TODO.md`。
+- [ROADMAP.md](ROADMAP.md) — 本仓规划正本（版本规划与验收）
+- [TODO.md](TODO.md) — 预发布版本规划与可动手条目（由 ROADMAP 分解）
+- 规划正本为根 [ROADMAP.md](ROADMAP.md)，预发布记录在根 [TODO.md](TODO.md)；各 scope 不单设 `ROADMAP.md` / `TODO.md`。
 
 ## 文档
 

@@ -12,7 +12,7 @@
 
 ## 规划正本在本仓
 
-本仓规划正本为根 [ROADMAP.md](ROADMAP.md)（2026-12-30 起；此前指向 provider plan 的规则取消）。各 scope 不单设 `ROADMAP.md` / `TODO.md`；本地文档只留指针，不写版本计划与建议版本号，版本号由用户拍板。
+本仓规划正本为根 [ROADMAP.md](ROADMAP.md)（2026-12-30 起；此前指向 provider plan 的规则取消）。预发布版本规划与可动手条目写根 [TODO.md](TODO.md)，由 ROADMAP 分解；各 scope 不单设 `ROADMAP.md` / `TODO.md`；本地文档只留指针，不写版本计划与建议版本号，版本号由用户拍板。
 
 ## 各 scope 版本线
 
