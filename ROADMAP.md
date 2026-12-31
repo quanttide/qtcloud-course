@@ -25,12 +25,38 @@
 
 定案见 [docs/dev-guide/domain.md](docs/dev-guide/domain.md) 的「术语与结构（待改 · 未落地）」节：需求 + 意图 → 目标；课程蓝图 → 课程大纲；课时蓝图 → 课时大纲；场景 → 环节；验收标准 → 评分细则（带分值）；例子 → 案例；计划 → 教案；组装 → 备课，提示词预览 → 备课预览。
 
-按 0.x 惯例破坏性变更进 minor，七端同批发，避免新旧词并存：
+做法是 patch 渐进、minor 收口：**patch 只增不删**（新词先上，新旧双读双写，旧词行为不变）；**客户端 patch 逐步切到新词并换文案**；**minor 那版才删旧词**，七端同批发。按 0.x 惯例，破坏只落在 minor。
 
-- [ ] `provider/v0.4.0`：领域模型改名与字段调整（`requirement` + `intent` → `goal`、`outline`、`lessonOutline`、`section`、`rubric`、`case`、`lessonPlan`）；可先 `provider/v0.4.0-alpha.N` 在实验室验；`quanttide-course-toolkit` 共享类型跨仓改动须用户发令，排在本批定名前
-- [ ] `studio/v0.3.0`、`lite/v0.3.0`、`site/v0.2.0`、`cli/v0.4.0`、`tests/v0.3.0`：字段、界面文案（「场景编辑器」「场景展示页」→「环节编辑器」「环节展示页」）、CLI 资源名与测试断言跟随
-- [ ] `docs/v0.3.0`：`dev-guide/domain.md`、`dev-guide/ui/`、`api-references/`、`user-guide/`、`intro/` 换词，删掉「学习云完成记录 `criterion_id`」旧说法；定案节并入正文
-- [ ] 发布后回填 `STATUS.md`
+### Provider patch 路径（建议版本，待用户拍板）
+
+| 版本（建议） | 上什么新词 | 兼容做法 |
+| :-- | :-- | :-- |
+| `provider/v0.3.1` | 目标：`goal`（合并原 `requirement` + `intent` 的卡片列表） | `goal` 与旧两字段双读双写；读旧字段汇总成 `goal`，写旧字段同步落 `goal` |
+| `provider/v0.3.2` | 大纲 + 环节：`/courses/{id}/outline`、课时 `outline`、`/lessons/{id}/sections`、`/sections/{id}`、`sectionId` / `targetSectionId` | 与旧 `/blueprint`、`blueprint` 字段、`/scenes`、`sceneId` / `targetSceneId` 同存储、互为准 |
+| `provider/v0.3.3` | 评分细则：`/rubrics`（含课时级与环节级）、实体加 `points`（分值，可空）、`rubricIds` | 与旧 `/criteria`、`criteria` 同存储；`points` 缺省即原到达/不达标判定 |
+| `provider/v0.3.4` | 案例 + 教案：`/courses/{id}/cases`（含 `{version}`）、`/courses/{id}/lesson-plans` | 与旧 `/examples`、`/plans` 同存储 |
+| `provider/v0.3.5` | 备课与备课预览：`/prompt/...` 的备课预览别名；旧词标弃用（注释 / `Deprecation` 响应头） | 旧词仍在、行为不变；只声明弃用，不删 |
+| `provider/v0.4.0` | 收口 | 删旧字段、旧路由、旧别名，只剩新词；旧词调用 404 / 400 |
+
+### 客户端 patch 路径（建议版本，待用户拍板）
+
+**Studio** `studio/v0.2.1`（随 provider 0.3.1–0.3.4 改用新字段与新路由写，双写）→ `studio/v0.2.2`（界面文案换新：「环节编辑器」「环节展示页」「评分细则」「课程大纲」「教案」「备课」）→ `studio/v0.3.0`（收口：去掉旧字段回退，只依赖新词）。
+
+**Lite** `lite/v0.2.1`（读新字段，旧字段回退）→ `lite/v0.2.2`（文案换新）→ `lite/v0.3.0`（收口去回退）。
+
+**CLI** `cli/v0.3.1`（加 `section` / `rubric` / `case` / `lesson-plan` / `goal` 新资源名与字段，旧命令保留）→ `cli/v0.3.2`（默认输出新词）→ `cli/v0.4.0`（收口删旧资源名）。
+
+**Site** `site/v0.1.5`（结构图与数字卡文案换「环节」「评分细则」）→ 随批收口。
+
+**Tests** `tests/v0.2.1`（加新旧双通断言：旧字段/旧路由在 patch 阶段仍 200 且与新词等价）→ `tests/v0.3.0`（收口断言：旧词 404 / 400）。
+
+**Docs** `docs/v0.2.1`（批次一的定案节）→ `docs/v0.3.0`（收口时一次性换词：`dev-guide/domain.md`、`dev-guide/ui/`、`api-references/`、`user-guide/`、`intro/`，删 `criterion_id` 旧说法，定案节并入正文；不在 patch 阶段写双轨契约）。
+
+### 每步验收
+
+- 每个 provider patch 发完回读：新字段/新路由可用，旧字段/旧路由行为不变（双通断言由 `tests/v0.2.1` 起守）
+- `provider/v0.4.0` 收口同批：`studio/v0.3.0`、`lite/v0.3.0`、`cli/v0.4.0`、`tests/v0.3.0`、`docs/v0.3.0`，并回填 `STATUS.md`
+- `quanttide-course-toolkit` 共享类型跨仓改动须用户发令，排在 `provider/v0.3.1` 定名前
 
 ## 后置（不排进这两批）
 
