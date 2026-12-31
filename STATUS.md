@@ -4,7 +4,7 @@
 > 仓库：quanttide/qtcloud-course
 > 最新提交：见 `git log -1`
 > 版本记录：`CHANGELOG.md`、`src/provider/CHANGELOG.md`、`src/lite/CHANGELOG.md`、`src/site/CHANGELOG.md`、`src/studio/CHANGELOG.md`、`src/cli/CHANGELOG.md`、`docs/CHANGELOG.md`、`tests/CHANGELOG.md`
-> 本文件只写当前可核实事实。规划正本在 provider plan（scope：root / lite / cli / studio / provider / site，见根 [CHANGELOG.md](CHANGELOG.md) 的迁移条目），AI 维护规则见 [AGENTS.md](AGENTS.md)。
+> 本文件只写当前可核实事实。规划正本为根 [ROADMAP.md](ROADMAP.md)（2026-12-30 起），AI 维护规则见 [AGENTS.md](AGENTS.md)。
 
 ## Scope 状态
 
@@ -21,9 +21,8 @@
 
 ## 规划正本
 
-- 本地 `ROADMAP.md`、`src/{lite,cli,studio,provider,site}/ROADMAP.md` 与 `src/{studio,provider}/TODO.md` 已于提交 `2d13ca1`（2026-12-27）删除，规划正本在 provider plan；根 `CHANGELOG.md` 该条列出的已迁 scope 为 root / lite / cli / studio / provider / site。
-- 本次未读到 provider plan 的条目：本机有 `qtcloud-devops` CLI `0.12.0-alpha.4`，其 `plan` 子命令只有 status / clean / audit / doctor / todo-from-audit / roadmap-from-audit，没有读取 provider plan 的命令；`~/.config/quanttide/credentials.json` 只有 `https://api.quanttide.com/qtcloud-auth` 一项；只读探测 `GET https://api.quanttide.com/qtcloud-devops/repos/qtcloud-course/scopes/root/roadmap` 回 HTTP 401 `缺少访问令牌`、`/scopes/root/plans` 回 HTTP 504。本文件不转述任何规划条目与版本计划。
-- `docs` 与 `tests` 未出现在迁移条目里，它们的规划正本是否在 provider plan 未核实。
+- 规划正本为根 [ROADMAP.md](ROADMAP.md)（2026-12-30 起；此前指向 provider plan 的规则已取消）。
+- 历史：本地 `ROADMAP.md`、`src/{lite,cli,studio,provider,site}/ROADMAP.md` 与 `src/{studio,provider}/TODO.md` 曾于提交 `2d13ca1`（2026-12-27）按迁移条目移除。
 
 ## 线上数据事实（2026-12-30 回读）
 

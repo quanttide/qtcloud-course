@@ -10,9 +10,9 @@
 - [tests/CONTRIBUTING.md](tests/CONTRIBUTING.md) — 验收维护规则：只验跨端、跑法与合成夹具、tests 发布闸门
 - 本文件 — 长期适用的测试分层、发布流程与版本线规则；各 scope 的 `CHANGELOG.md` 记已发布变更；`README.md` 只做导航
 
-## 规划正本在 provider plan
+## 规划正本在本仓
 
-本仓不设本地 `ROADMAP.md` / `TODO.md`（含各 scope 下的同名文件）。规划正本在 provider plan，已迁移的 scope 为 root / lite / cli / studio / provider / site（见根 [CHANGELOG.md](CHANGELOG.md) 的迁移条目）；本地文档只留指针，不写版本计划与建议版本号。
+本仓规划正本为根 [ROADMAP.md](ROADMAP.md)（2026-12-30 起；此前指向 provider plan 的规则取消）。各 scope 不单设 `ROADMAP.md` / `TODO.md`；本地文档只留指针，不写版本计划与建议版本号，版本号由用户拍板。
 
 ## 各 scope 版本线
 

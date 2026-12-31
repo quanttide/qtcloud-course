@@ -2,6 +2,29 @@
 
 > 本文件是 `qtcloud-course` 领域模型与研发循环的正本，给开发者与 agent 用。产品意图与定位见 [产品介绍](../intro/index.md)，接口契约见 [Provider API 参考](../api-references/provider/index.md)，当前状态见 [STATUS.md](../../STATUS.md)。
 
+## 术语与结构（待改 · 未落地）
+
+> 目标设计的定案，尚未在代码里实施；现状看根 [STATUS.md](../../STATUS.md)，排期看根 [ROADMAP.md](../../ROADMAP.md)。落地后本节并入下文正文。
+
+结构收成两层，词取自课程与教研语境：
+
+- **课程层**：**课程目标（Goal）**＝原课程需求 + 课程意图，回答为什么开这门课、要解决什么、为什么这样教；**课程大纲（Outline）**＝原课程蓝图，章与章内课时顺序，仍是课时顺序的唯一正本。
+- **课时层**：**课时目标（Goal）**＝原课时需求 + 课时意图；**课时大纲（Outline）**＝原课时蓝图，场景骨架、评分文案与约束；**环节（Section）**＝原场景，课时的子单元，带正文、视频、操作步骤、分支选项、做完怎么确认与救援方案；**评分细则（Rubric）**＝原验收标准，课时级总评或环节级分项，带分值（可空）与评分说明，便于对接考试评分。
+- **加工层**：**案例（Case）**＝原例子，贯穿作品形态与名物填空，版本化，换案例不改大纲；**教案（LessonPlan）**＝原计划，备课产出的逐课时正式文本；动作词：组装 → 备课，提示词预览 → 备课预览。
+
+| 现名 | 新名 | 英文 |
+| :-- | :-- | :-- |
+| 课程需求 + 课程意图 | 课程目标 | `goal` |
+| 课时需求 + 课时意图 | 课时目标 | `goal` |
+| 课程蓝图 | 课程大纲 | `outline` |
+| 课时蓝图 | 课时大纲 | `lessonOutline` |
+| 场景 | 环节 | `section` |
+| 验收标准 | 评分细则 | `rubric` |
+| 例子 | 案例 | `case` |
+| 计划 | 教案 | `lessonPlan` |
+
+连带改动面：`sceneId` → `sectionId`、`targetSceneId` → `targetSectionId`、`Scene.criteria` → `Section.rubricIds`；Studio 的「场景编辑器」「场景展示页」→「环节编辑器」「环节展示页」，评分细则归属叫「课时级总评、环节级分项」；下文「验收标准」一句里「学习云完成记录的 `criterion_id` 直指本实体 ID」不成立（学习云没有使用 `criterion_id`），落地时删去。
+
 ## 领域对象与关系
 
 内容实体以 provider 为唯一事实源，Go 领域模型在 `src/provider/internal/domain/`（模型单一事实源在 `quanttide-course-toolkit` 的 `packages/go`，本包复用其 `Scene` / `Criterion` 等类型并在 `Course` / `Lesson` 上扩展教学层字段）。

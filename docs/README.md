@@ -45,7 +45,7 @@ qtcloud-course 的文档源文件，用 MyST Markdown 写，发布到 [docs.cour
 - [CHANGELOG.md](CHANGELOG.md) — 文档内容变更
 - [CONTRIBUTING.md](CONTRIBUTING.md) — 文档维护规则与文档站发布闸门
 - 现状（当前版本、tag、线上回读）只看根 [STATUS.md](../STATUS.md)；长期固定规则看根 [CONTRIBUTING.md](../CONTRIBUTING.md)；AI 维护特殊文件的规则看根 [AGENTS.md](../AGENTS.md)
-- 规划正本在 provider plan（根 `CHANGELOG.md` 的迁移条目列出 root / lite / cli / studio / provider / site；docs 未在其中，状态未核实），本目录不设 `ROADMAP.md` / `TODO.md`
+- 规划正本为根 [ROADMAP.md](../ROADMAP.md)，本目录不设 `ROADMAP.md` / `TODO.md`
 
 ## 本地预览
 

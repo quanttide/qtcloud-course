@@ -6,6 +6,7 @@
 
 ### Added
 
+- 新增根 `ROADMAP.md` 作为本仓规划正本：取消 2026-12-27 起指向 provider plan 的规则，各 scope 与特殊文件的规划指针改回本仓 `ROADMAP.md`；记入术语与结构改名（目标 / 大纲 / 环节 / 评分细则 / 案例 / 教案）的排期
 - 按特殊文件惯例整理文档：新增 `AGENTS.md`、`STATUS.md`、`docs/CONTRIBUTING.md`、`tests/CONTRIBUTING.md`；`README.md`、`CONTRIBUTING.md`、`docs/README.md`、`tests/README.md` 与五端 `README.md` 补特殊文件职责与「文档与规划」指针；规划正本统一指向 provider plan（不建本地 `ROADMAP.md` / `TODO.md`）
 
 ### Changed

@@ -44,7 +44,7 @@ LISTEN_ADDR=:9090 go run ./cmd/server
 
 - 仓库入口：[README](../../README.md) · AI 特殊文件规则 [AGENTS.md](../../AGENTS.md) · 现状 [STATUS.md](../../STATUS.md) · 固定规则 [CONTRIBUTING.md](../../CONTRIBUTING.md)
 - 本端变更历史：[CHANGELOG.md](CHANGELOG.md)
-- 规划正本在 provider plan 的 `provider` scope；本目录不设 `ROADMAP.md` / `TODO.md`
+- 规划正本为根 [ROADMAP.md](../../ROADMAP.md)；本目录不设 `ROADMAP.md` / `TODO.md`
 
 ## 测试
 

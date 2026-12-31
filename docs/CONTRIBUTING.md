@@ -15,7 +15,7 @@
 
 ## 2. 同一事实只写一处
 
-每篇只写自己分区的事实，跨分区用链接，不互相抄。产品介绍的细节上限见第 1 节红线；用户操作写在 `user-guide/`，字段校验 / 保存 / 鉴权 / 错误与界面行为契约写 `dev-guide/ui/`，领域模型与循环写 `dev-guide/domain.md`，设计规范写在 `dev-guide/studio.md`，机器契约写在 `api-references/`。现状只写在仓根 [STATUS.md](../STATUS.md)；规划正本在 provider plan，本地不设 `ROADMAP.md` / `TODO.md`，文档里不写版本计划与建议版本号；已发布变更写 [CHANGELOG.md](CHANGELOG.md)。章节目录随对应文档一起更新，文档节奏与职责见 [README.md](README.md)。
+每篇只写自己分区的事实，跨分区用链接，不互相抄。产品介绍的细节上限见第 1 节红线；用户操作写在 `user-guide/`，字段校验 / 保存 / 鉴权 / 错误与界面行为契约写 `dev-guide/ui/`，领域模型与循环写 `dev-guide/domain.md`，设计规范写在 `dev-guide/studio.md`，机器契约写在 `api-references/`。现状只写在仓根 [STATUS.md](../STATUS.md)；规划正本为仓根 [ROADMAP.md](../ROADMAP.md)，本目录不设 `ROADMAP.md` / `TODO.md`，文档里不写版本计划与建议版本号；已发布变更写 [CHANGELOG.md](CHANGELOG.md)。章节目录随对应文档一起更新，文档节奏与职责见 [README.md](README.md)。
 
 ## 3. 命名与术语归用户
 
