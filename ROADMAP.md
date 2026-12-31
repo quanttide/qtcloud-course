@@ -56,7 +56,7 @@
 
 ## 当前主线：术语与结构改名（0.4.0 线）
 
-定案见 [docs/dev-guide/domain.md](docs/dev-guide/domain.md) 的「术语与结构（待改 · 未落地）」节：需求 + 意图 → 目标；课程蓝图 → 课程大纲；课时蓝图 → 课时大纲；场景 → 环节；验收标准 → 评分细则（带分值）；例子 → 案例；计划 → 教案；组装 → 备课，提示词预览 → 备课预览。
+定案见软件工程档案里课程云的「术语与结构（待改 · 未落地）」节：需求 + 意图 → 目标；课程蓝图 → 课程大纲；课时蓝图 → 课时大纲；场景 → 环节；验收标准 → 评分细则（带分值）；例子 → 案例；计划 → 教案；组装 → 备课，提示词预览 → 备课预览。
 
 规则：**patch 只增不删**（新旧双读双写、旧词行为不变）；客户端 patch 逐段切到新词并换文案；**minor 才删旧词**，七端同批发。预发布拆分见 [TODO.md](TODO.md)。
 
@@ -285,7 +285,7 @@
 
 #### Changed
 
-- [ ] `dev-guide/domain.md`（定案节并入正文，删「学习云完成记录 `criterion_id`」句）、`dev-guide/ui/`、`api-references/`、`user-guide/`、`intro/` 换词
+- [ ] `dev-guide/ui/`、`api-references/`、`user-guide/`、`intro/` 与软件工程档案里的领域口径同步换词
 - [ ] Studio 契约页改名 `ui/studio/{criterion,scene-editor,scene-view}.md` → `{rubric,section-editor,section-view}.md`，同轮修 `myst.yml` 与全部入链
 
 #### 验收

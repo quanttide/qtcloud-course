@@ -1,6 +1,6 @@
 # 量潮课程云文档
 
-qtcloud-course 的文档源文件，用 MyST Markdown 写，发布到 [docs.course.cloud.quanttide.com](https://docs.course.cloud.quanttide.com)。文档按读者和要回答的问题分四个分区：产品介绍给决策者与新参与者，做意图锚点；用户指南给做事的人，写按角色的操作线；开发指南给开发者与 agent，写领域模型、研发循环、界面行为契约与视觉规范；API 参考给集成方，写机器调用的现行契约。
+qtcloud-course 的文档源文件，用 MyST Markdown 写，发布到 [docs.course.cloud.quanttide.com](https://docs.course.cloud.quanttide.com)。文档按读者和要回答的问题分四个分区：产品介绍给决策者与新参与者，做意图锚点；用户指南给做事的人，写按角色的操作线；开发指南给开发者与 agent，写各端分工与本地验证、界面行为契约与视觉规范；API 参考给集成方，写机器调用的现行契约。
 
 ## 目录
 
@@ -31,7 +31,7 @@ qtcloud-course 的文档源文件，用 MyST Markdown 写，发布到 [docs.cour
 - [界面行为契约总览](dev-guide/ui/index.md) — 页面实现要守的约束。
   - [Studio 界面行为契约](dev-guide/ui/studio/index.md) — [课程首页](dev-guide/ui/studio/course-home.md) · [课程详情](dev-guide/ui/studio/course-detail.md) · [课时操作](dev-guide/ui/studio/lesson.md) · [场景展示页](dev-guide/ui/studio/scene-view.md) · [场景编辑器](dev-guide/ui/studio/scene-editor.md) · [验收标准操作](dev-guide/ui/studio/criterion.md) · [教学层与计划组装](dev-guide/ui/studio/teaching-plan.md) · [登录](dev-guide/ui/studio/login.md)
   - [Lite 界面行为契约](dev-guide/ui/lite.md) — 路由、数据来源与三页状态。
-  - [Site 界面行为契约](dev-guide/ui/site.md) — 单页静态输出、唯一入口与构建发布契约。
+  - [Site 界面行为契约](dev-guide/ui/site.md) — 单页静态输出与唯一入口。
 
 ### 参考
 
