@@ -61,10 +61,11 @@
 
 ### provider 0.3.1-alpha.6 — 备课预览别名与弃用标记
 
-- [ ] `internal/handler/plan.go`：加备课预览别名（与 `/prompt/{example}/{lessonId}` 等价，路径名实现时定），参数解 `case` 名
-- [ ] 旧字段 / 旧路由响应加 `Deprecation` 响应头与注释说明：`requirement`、`intent`、`blueprint`、`sceneId`、`targetSceneId`、`criteria`，以及 `/blueprint`、`/scenes`、`/criteria`、`/examples`、`/plans`、`/prompt/...`；行为不变、不删
-- [ ] 测试：旧词仍 200 且带 `Deprecation` 头；`go test ./... -count=1 -cover` 过
-- [ ] 出口：全套新词可用、旧词行为不变；通过后进 beta
+- [x] `internal/handler/plan.go`：加备课预览别名（与 `/prompt/{example}/{lessonId}` 等价，路径名实现时定），参数解 `case` 名
+- [x] 旧字段 / 旧路由响应加 `Deprecation` 响应头与注释说明：`requirement`、`intent`、`blueprint`、`sceneId`、`targetSceneId`、`criteria`，以及 `/blueprint`、`/scenes`、`/criteria`、`/examples`、`/plans`、`/prompt/...`；行为不变、不删
+- [x] 测试：旧词仍 200 且带 `Deprecation` 头；`go test ./... -count=1 -cover` 过
+- [x] 出口：全套新词可用、旧词行为不变；通过后进 beta
+- [x] 出口（2026-12-31 部署回读）：备课预览别名定为 `GET /courses/{courseId}/lesson-plans/preview/{case}/{lessonId}`；Deploy Provider run `53279883096` success；FC 直连 `vibe-coding`：`/blueprint`、`/examples`、`/plans`、`/prompt/game/vibe-coding-lesson2-coffee-shop` 均 200 且带 `Deprecation: true`，`/cases`、`/lesson-plans`、`/lesson-plans/preview/game/...` 均 200 不带该头且与旧路径响应逐字节相等；`advanced-econometrics-00-workflow` 的 `/scenes`、`/criteria` 带 `Deprecation: true`，`/sections`、`/rubrics` 不带，响应相等
 
 ### provider 0.3.1-beta.1 — 生产数据核对
 
