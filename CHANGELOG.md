@@ -6,6 +6,7 @@
 
 ### Added
 
+- 新增预发布环境 staging（独立域 `quanttidetech.com`、独立 state `qtcloud-course/staging.tfstate` 与五个独立桶、部署改 GitHub Release `published` 触发按 prerelease 分流、五端首次预发布上线；网关预发布域名同日接入课程云 60 条路由）
 - 新增根 `ROADMAP.md` 作为本仓规划正本：取消 2026-12-27 起指向 provider plan 的规则，各 scope 与特殊文件的规划指针改回本仓 `ROADMAP.md`；记入术语与结构改名（目标 / 大纲 / 环节 / 评分细则 / 案例 / 教案）的排期
 - 新增根 `TODO.md`：按 ROADMAP 分解可动手条目，写术语与结构改名的预发布版本规划（provider 0.3.1-alpha.1 至 0.4.0-rc.1、客户端 patch 线、前置与暂不做）
 - 根 `ROADMAP.md` 重新梳理全局版本规划：批次一收口在途（主仓 `v0.2.0`、tests `tests/v0.2.0`、docs `docs/v0.2.1`），批次二术语与结构改名按渐进 patch 路径推进（provider 0.3.1–0.3.5，客户端逐端跟随）到 minor 收口破坏，另列后置与已知缺口

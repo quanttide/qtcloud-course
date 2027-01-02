@@ -2,6 +2,18 @@
 
 本文件只写**预发布版本**（`-alpha.N` / `-beta.N` / `-rc.N`）的可动手条目；正式发布范围、验收与预发布规则见 [ROADMAP.md](ROADMAP.md)，现状只看 [STATUS.md](STATUS.md)。本仓没有预发布版本的 scope（docs / tests / 主仓 / 批次一收口）不写在这里，步骤在 ROADMAP。预发布版本号是建议，由用户拍板；AI 不改版本字段、不打 tag、不部署。
 
+## 预发布环境 staging（已就绪）
+
+预发布环境已建并首次上线（事实与回读见 [STATUS.md](STATUS.md)）。
+
+- 环境边界：GitHub Environment `staging`（无保护规则）；基域 `quanttidetech.com`；四站 `course.cloud.quanttidetech.com` / `lite.course.cloud.quanttidetech.com` / `studio.course.cloud.quanttidetech.com` / `docs.course.cloud.quanttidetech.com`；网关 `api.quanttidetech.com/qtcloud-course`（60 条路由）；FC `qtcloud-course-staging`；state key `qtcloud-course/staging.tfstate`；桶 `qtcloud-course-staging-data` / `-site` / `-lite` / `-studio` / `-docs`；staging 不碰 prod 资源。
+- 触发：五个 Deploy workflow 均为 GitHub Release `published` 触发，pre-release → staging（Environment staging），正式 Release → prod；配置由 prerelease 分流，每端 job 只响应本端 tag 前缀。
+- 首次预发布（2027-01-02，均 success）：`provider/v0.3.1-alpha.7`（run `53299307249`）、`lite/v0.2.2-alpha.1`（run `53299817858`）、`site/v0.1.5-alpha.1`（run `53299866347`）、`studio/v0.2.1-alpha.2`（run `53299914869`）、`docs/v0.2.1-alpha.1`（run `53299963615`）；四域证书 Let's Encrypt，四站与网关回读 200。
+
+### staging 种子数据
+
+- [ ] staging 课程数据为空（`courses` / `lessons` 均 0 条，`levels` 6 条），需灌种子数据才能演练课程流程（未做，待定）
+
 ## provider 0.3.1 — 术语与结构兼容改名（全套，一个版本）
 
 一个版本把全套新词上齐；alpha 按块推进，每块部署后回读，全部通过后进 beta → rc → 定版。
