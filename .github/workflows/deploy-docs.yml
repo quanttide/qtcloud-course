@@ -1,13 +1,15 @@
-# 发布产品文档 docs：推送 docs/* tag 时构建 MyST 文档站，
-# 先 Terraform apply 文档站资源，再上传 OSS 桶 qtcloud-course-docs 并刷新 CDN。
+# 发布产品文档 docs：GitHub Release published 触发（去掉 tag push 触发）。
+#   pre-release（github.event.release.prerelease == true）→ staging（Environment staging）
+#   正式 release → prod（Environment prod，需审批）
 #
 # 链路：
-#   docs/* tag → myst build --html → Terraform 只 apply docs 资源
-#   → ossutil cp → OSS 桶（静态网站托管）
-#   → CDN（docs.course.cloud.quanttide.com）→ 用户浏览器
+#   release → myst build --html → Terraform 只 apply docs 资源
+#   → ossutil cp → OSS 桶（prod: qtcloud-course-docs；staging: qtcloud-course-staging-docs）
+#   → CDN（prod: docs.course.cloud.quanttide.com；staging: docs.course.cloud.quanttidetech.com）
+#   → 用户浏览器
 #
-# 状态：与 provider / lite / studio workflow 共用 qtcloud-course/terraform.tfstate，
-# 各 workflow 只 -target 自己的资源，避免全量 apply 牵连对方。
+# 状态：与 provider / lite / studio workflow 共用状态（prod: qtcloud-course/terraform.tfstate；
+# staging: qtcloud-course/staging.tfstate），各 workflow 只 -target 自己的资源，避免全量 apply 牵连对方。
 #
 # 证书：首次部署只建桶 / CDN / DNS；acme.sh 签发单域名证书并绑定 CDN 后，
 # 再单独 apply https_force（本 workflow 不含该资源）。
@@ -17,26 +19,35 @@
 name: Deploy Docs
 
 on:
-  push:
-    tags:
-      - 'docs/**'
+  release:
+    types: [published]
 
 concurrency:
-  group: deploy-docs-course
+  group: deploy-docs-course-${{ github.event.release.tag_name }}
   cancel-in-progress: false
 
 env:
-  OSS_BUCKET: qtcloud-course-docs
+  BASE_DOMAIN: ${{ github.event.release.prerelease == true && 'quanttidetech.com' || 'quanttide.com' }}
+  DEPLOY_ENV: ${{ github.event.release.prerelease == true && 'staging' || 'prod' }}
+  OSS_BUCKET: ${{ github.event.release.prerelease == true && 'qtcloud-course-staging-docs' || 'qtcloud-course-docs' }}
   OSS_ENDPOINT: oss-cn-hangzhou.aliyuncs.com
-  CDN_DOMAIN: docs.course.cloud.quanttide.com
+  CDN_DOMAIN: ${{ github.event.release.prerelease == true && 'docs.course.cloud.quanttidetech.com' || 'docs.course.cloud.quanttide.com' }}
   TF_STATE_BUCKET: quanttide-terraform-state
-  TF_STATE_KEY: qtcloud-course/terraform.tfstate
+  TF_STATE_KEY: ${{ github.event.release.prerelease == true && 'qtcloud-course/staging.tfstate' || 'qtcloud-course/terraform.tfstate' }}
   TF_VAR_region: cn-hangzhou
-  TF_VAR_environment: prod
+  TF_VAR_environment: ${{ github.event.release.prerelease == true && 'staging' || 'prod' }}
+  TF_VAR_base_domain: ${{ github.event.release.prerelease == true && 'quanttidetech.com' || 'quanttide.com' }}
+  TF_VAR_oss_site_bucket: ${{ github.event.release.prerelease == true && 'qtcloud-course-staging-site' || 'qtcloud-course-site' }}
+  TF_VAR_oss_lite_bucket: ${{ github.event.release.prerelease == true && 'qtcloud-course-staging-lite' || 'qtcloud-course-lite' }}
+  TF_VAR_oss_studio_bucket: ${{ github.event.release.prerelease == true && 'qtcloud-course-staging-studio' || 'qtcloud-course-studio' }}
+  TF_VAR_oss_docs_bucket: ${{ github.event.release.prerelease == true && 'qtcloud-course-staging-docs' || 'qtcloud-course-docs' }}
 
 jobs:
   deploy:
     name: Build Docs & Deploy
+    if: startsWith(github.event.release.tag_name, 'docs/')
+    environment:
+      name: ${{ github.event.release.prerelease == true && 'staging' || 'prod' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:

@@ -1,9 +1,11 @@
-# 发布课程清单 lite：推送 lite/* tag 时构建静态站，上传 OSS 站点桶
-# （qtcloud-course-lite，IaC 见 manifests/terraform/lite.tf），并刷新 CDN。
+# 发布课程清单 lite：GitHub Release published 触发（去掉 tag push 触发）。
+#   pre-release（github.event.release.prerelease == true）→ staging（Environment staging）
+#   正式 release → prod（Environment prod，需审批）
 #
 # 链路（对齐 deploy-studio.yml / qtclass 的 deploy-lite.yml 模式）：
-#   lite/* tag → Actions（npm ci + vite build + ossutil cp）→ OSS 桶（静态网站托管）
-#   → CDN（lite.course.cloud.quanttide.com，IaC 见 manifests/terraform/lite.tf）
+#   release → Actions（npm ci + vite build + ossutil cp）→ OSS 桶
+#   （prod: qtcloud-course-lite；staging: qtcloud-course-staging-lite）
+#   → CDN（prod: lite.course.cloud.quanttide.com；staging: lite.course.cloud.quanttidetech.com）
 #   → 用户浏览器
 #
 # 触发说明：用 tag 精确匹配 lite/ 前缀，避免其他 tag 误触发。
@@ -15,31 +17,40 @@
 name: Deploy Lite
 
 on:
-  push:
-    tags:
-      - 'lite/**'
+  release:
+    types: [published]
 
 concurrency:
-  group: deploy-lite
+  group: deploy-lite-${{ github.event.release.tag_name }}
   cancel-in-progress: true
 
 env:
-  OSS_BUCKET: qtcloud-course-lite
+  BASE_DOMAIN: ${{ github.event.release.prerelease == true && 'quanttidetech.com' || 'quanttide.com' }}
+  DEPLOY_ENV: ${{ github.event.release.prerelease == true && 'staging' || 'prod' }}
+  OSS_BUCKET: ${{ github.event.release.prerelease == true && 'qtcloud-course-staging-lite' || 'qtcloud-course-lite' }}
   OSS_ENDPOINT: oss-cn-hangzhou.aliyuncs.com
-  CDN_DOMAIN: lite.course.cloud.quanttide.com
+  CDN_DOMAIN: ${{ github.event.release.prerelease == true && 'lite.course.cloud.quanttidetech.com' || 'lite.course.cloud.quanttide.com' }}
+  TF_STATE_KEY: ${{ github.event.release.prerelease == true && 'qtcloud-course/staging.tfstate' || 'qtcloud-course/terraform.tfstate' }}
+  TF_VAR_environment: ${{ github.event.release.prerelease == true && 'staging' || 'prod' }}
+  TF_VAR_base_domain: ${{ github.event.release.prerelease == true && 'quanttidetech.com' || 'quanttide.com' }}
+  TF_VAR_oss_site_bucket: ${{ github.event.release.prerelease == true && 'qtcloud-course-staging-site' || 'qtcloud-course-site' }}
+  TF_VAR_oss_lite_bucket: ${{ github.event.release.prerelease == true && 'qtcloud-course-staging-lite' || 'qtcloud-course-lite' }}
+  TF_VAR_oss_studio_bucket: ${{ github.event.release.prerelease == true && 'qtcloud-course-staging-studio' || 'qtcloud-course-studio' }}
+  TF_VAR_oss_docs_bucket: ${{ github.event.release.prerelease == true && 'qtcloud-course-staging-docs' || 'qtcloud-course-docs' }}
 
 jobs:
   # 基础设施照 deploy-studio.yml：远端状态 + plan + apply，只 -target 本清单的站点资源——
   # 本 root 与 provider 共用一份状态，全量 apply 会被无关资源的失败牵连。
   terraform:
     name: Terraform Apply
+    if: startsWith(github.event.release.tag_name, 'lite/')
+    environment:
+      name: ${{ github.event.release.prerelease == true && 'staging' || 'prod' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
       TF_VAR_region: cn-hangzhou
-      TF_VAR_environment: prod
       TF_STATE_BUCKET: quanttide-terraform-state
-      TF_STATE_KEY: qtcloud-course/terraform.tfstate
       ALICLOUD_ACCESS_KEY: ${{ secrets.ALIYUN_ACCESS_KEY_ID }}
       ALICLOUD_SECRET_KEY: ${{ secrets.ALIYUN_ACCESS_KEY_SECRET }}
       ALICLOUD_REGION_ID: cn-hangzhou
@@ -88,7 +99,10 @@ jobs:
 
   build-and-deploy:
     name: Build Web & Deploy to OSS
+    if: startsWith(github.event.release.tag_name, 'lite/')
     needs: terraform
+    environment:
+      name: ${{ github.event.release.prerelease == true && 'staging' || 'prod' }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -107,6 +121,8 @@ jobs:
 
       - name: Build
         working-directory: src/lite
+        env:
+          QTCLOUD_COURSE_API_BASE: ${{ github.event.release.prerelease == true && 'https://api.quanttidetech.com/qtcloud-course' || 'https://api.quanttide.com/qtcloud-course' }}
         run: npm run build
 
       - name: Setup ossutil

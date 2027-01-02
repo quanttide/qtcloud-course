@@ -11,9 +11,21 @@ variable "project" {
 }
 
 variable "environment" {
-  description = "环境：dev / prod"
+  description = "环境：prod / staging"
   type        = string
   default     = "prod"
+}
+
+variable "base_domain" {
+  description = "站点与 DNS 的基域（prod：quanttide.com；staging：quanttidetech.com）"
+  type        = string
+  default     = "quanttide.com"
+}
+
+variable "oss_site_bucket" {
+  description = "课程云产品站 OSS 桶名（staging 专用 staging_site 资源使用；prod 站点桶不在本目录 state）"
+  type        = string
+  default     = "qtcloud-course-site"
 }
 
 variable "image" {

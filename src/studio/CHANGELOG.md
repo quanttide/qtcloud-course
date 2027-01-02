@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [0.2.1-alpha.2] - 2027-01-02
+
+### Changed
+
+- 预发布环境 staging（`quanttidetech.com`）与 Release 触发：部署改 GitHub Release published 触发并按 prerelease 分流，staging 用桶 `qtcloud-course-staging-studio`、域名 `studio.course.cloud.quanttidetech.com`，dart-define 的 API 基址按 staging 走 `api.quanttidetech.com`
+
 ## [0.2.1-alpha.1] - 2026-12-31
 
 ### Added

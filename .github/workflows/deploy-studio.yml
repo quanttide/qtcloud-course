@@ -1,9 +1,11 @@
-# 发布 studio：推送 studio/* tag 时构建 Flutter Web 版，上传到 OSS 站点桶
-# （qtcloud-course-studio，IaC 见 manifests/terraform/studio.tf），并刷新 CDN。
+# 发布 studio：GitHub Release published 触发（去掉 tag push 触发）。
+#   pre-release（github.event.release.prerelease == true）→ staging（Environment staging）
+#   正式 release → prod（Environment prod，需审批）
 #
 # 链路（对齐 qtcloud-media / qtclass 的 deploy-studio.yml 模式）：
-#   studio/* tag → Actions（flutter build web + ossutil cp）→ OSS 桶（静态网站托管）
-#   → CDN（studio.course.cloud.quanttide.com，IaC 见 manifests/terraform/cdn.tf）
+#   release → Actions（flutter build web + ossutil cp）→ OSS 桶
+#   （prod: qtcloud-course-studio；staging: qtcloud-course-staging-studio）
+#   → CDN（prod: studio.course.cloud.quanttide.com；staging: studio.course.cloud.quanttidetech.com）
 #   → 用户浏览器
 #
 # 触发说明：用 tag 精确匹配 studio/ 前缀，避免其他 tag 误触发。
@@ -15,31 +17,40 @@
 name: Deploy Studio
 
 on:
-  push:
-    tags:
-      - 'studio/**'
+  release:
+    types: [published]
 
 concurrency:
-  group: deploy-studio
+  group: deploy-studio-${{ github.event.release.tag_name }}
   cancel-in-progress: true
 
 env:
-  OSS_BUCKET: qtcloud-course-studio
+  BASE_DOMAIN: ${{ github.event.release.prerelease == true && 'quanttidetech.com' || 'quanttide.com' }}
+  DEPLOY_ENV: ${{ github.event.release.prerelease == true && 'staging' || 'prod' }}
+  OSS_BUCKET: ${{ github.event.release.prerelease == true && 'qtcloud-course-staging-studio' || 'qtcloud-course-studio' }}
   OSS_ENDPOINT: oss-cn-hangzhou.aliyuncs.com
-  CDN_DOMAIN: studio.course.cloud.quanttide.com
+  CDN_DOMAIN: ${{ github.event.release.prerelease == true && 'studio.course.cloud.quanttidetech.com' || 'studio.course.cloud.quanttide.com' }}
+  TF_STATE_KEY: ${{ github.event.release.prerelease == true && 'qtcloud-course/staging.tfstate' || 'qtcloud-course/terraform.tfstate' }}
+  TF_VAR_environment: ${{ github.event.release.prerelease == true && 'staging' || 'prod' }}
+  TF_VAR_base_domain: ${{ github.event.release.prerelease == true && 'quanttidetech.com' || 'quanttide.com' }}
+  TF_VAR_oss_site_bucket: ${{ github.event.release.prerelease == true && 'qtcloud-course-staging-site' || 'qtcloud-course-site' }}
+  TF_VAR_oss_lite_bucket: ${{ github.event.release.prerelease == true && 'qtcloud-course-staging-lite' || 'qtcloud-course-lite' }}
+  TF_VAR_oss_studio_bucket: ${{ github.event.release.prerelease == true && 'qtcloud-course-staging-studio' || 'qtcloud-course-studio' }}
+  TF_VAR_oss_docs_bucket: ${{ github.event.release.prerelease == true && 'qtcloud-course-staging-docs' || 'qtcloud-course-docs' }}
 
 jobs:
   # 基础设施照 deploy-provider.yml 的远端状态 + plan + apply，但只 -target studio 站点资源：
   # 本 root 与 provider 共用一份状态，全量 apply 会被无关资源的失败牵连。
   terraform:
     name: Terraform Apply
+    if: startsWith(github.event.release.tag_name, 'studio/')
+    environment:
+      name: ${{ github.event.release.prerelease == true && 'staging' || 'prod' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
       TF_VAR_region: cn-hangzhou
-      TF_VAR_environment: prod
       TF_STATE_BUCKET: quanttide-terraform-state
-      TF_STATE_KEY: qtcloud-course/terraform.tfstate
       ALICLOUD_ACCESS_KEY: ${{ secrets.ALIYUN_ACCESS_KEY_ID }}
       ALICLOUD_SECRET_KEY: ${{ secrets.ALIYUN_ACCESS_KEY_SECRET }}
       ALICLOUD_REGION_ID: cn-hangzhou
@@ -90,7 +101,10 @@ jobs:
 
   build-and-deploy:
     name: Build Flutter Web & Deploy to OSS
+    if: startsWith(github.event.release.tag_name, 'studio/')
     needs: terraform
+    environment:
+      name: ${{ github.event.release.prerelease == true && 'staging' || 'prod' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -109,7 +123,7 @@ jobs:
 
       - name: Build Web
         working-directory: src/studio
-        run: flutter build web --release --dart-define=QTCLOUD_COURSE_API_BASE_URL=${{ vars.QTCLOUD_COURSE_API_BASE_URL }} --dart-define=QTCLOUD_AUTH_API_BASE_URL=${{ vars.QTCLOUD_AUTH_API_BASE_URL }}
+        run: flutter build web --release --dart-define=QTCLOUD_COURSE_API_BASE_URL=${{ github.event.release.prerelease == true && 'https://api.quanttidetech.com/qtcloud-course' || vars.QTCLOUD_COURSE_API_BASE_URL }} --dart-define=QTCLOUD_AUTH_API_BASE_URL=${{ github.event.release.prerelease == true && 'https://api.quanttidetech.com/qtcloud-auth' || vars.QTCLOUD_AUTH_API_BASE_URL }}
 
       - name: Setup ossutil
         uses: manyuanrong/setup-ossutil@v3.0

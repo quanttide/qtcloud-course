@@ -2,6 +2,12 @@
 
 本文件按 `site/*` tag 记录站点发布版本，最新版本在最上。
 
+## [0.1.5-alpha.1] - 2027-01-02
+
+### Changed
+
+- 预发布环境 staging（`quanttidetech.com`）与 Release 触发：部署改 GitHub Release published 触发并按 prerelease 分流，staging 用桶 `qtcloud-course-staging-site`、域名 `course.cloud.quanttidetech.com`；新增 terraform job 只 apply `staging_site` 资源（prod count=0，为空操作）
+
 ## [0.1.4] - 2026-12-15
 
 ### Changed

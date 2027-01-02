@@ -30,7 +30,7 @@ resource "alicloud_oss_bucket" "lite" {
 }
 
 resource "alicloud_cdn_domain_new" "lite" {
-  domain_name = "lite.course.cloud.quanttide.com"
+  domain_name = "lite.course.cloud.${var.base_domain}"
   cdn_type    = "web"
 
   sources {
@@ -82,7 +82,7 @@ resource "alicloud_cdn_domain_config" "lite_https_force" {
 # ── DNS：CNAME 接入 ─────────────────────────────────────────
 
 resource "alicloud_alidns_record" "lite" {
-  domain_name = "quanttide.com"
+  domain_name = var.base_domain
   rr          = "lite.course.cloud"
   type        = "CNAME"
   value       = alicloud_cdn_domain_new.lite.cname

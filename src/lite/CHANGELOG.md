@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [0.2.2-alpha.1] - 2027-01-02
+
+### Changed
+
+- 预发布环境 staging（`quanttidetech.com`）与 Release 触发：部署改 GitHub Release published 触发并按 prerelease 分流，staging 用桶 `qtcloud-course-staging-lite`、域名 `lite.course.cloud.quanttidetech.com`、状态 `qtcloud-course/staging.tfstate`；构建注入 `QTCLOUD_COURSE_API_BASE`
+
 ## [0.2.1] - 2027-01-02
 
 ### Fixed

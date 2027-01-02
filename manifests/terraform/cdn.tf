@@ -19,7 +19,7 @@
 # ============================================================
 
 resource "alicloud_cdn_domain_new" "studio" {
-  domain_name = "studio.course.cloud.quanttide.com"
+  domain_name = "studio.course.cloud.${var.base_domain}"
   cdn_type    = "web"
 
   # 源站：OSS 静态网站桶（私有，回源鉴权见上方说明）
@@ -71,7 +71,7 @@ resource "alicloud_cdn_domain_config" "studio_https_force" {
 # ── DNS：CNAME 接入 ─────────────────────────────────────────
 
 resource "alicloud_alidns_record" "studio" {
-  domain_name = "quanttide.com"
+  domain_name = var.base_domain
   rr          = "studio.course.cloud"
   type        = "CNAME"
   value       = alicloud_cdn_domain_new.studio.cname

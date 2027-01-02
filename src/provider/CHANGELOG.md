@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+## [0.3.1-alpha.7] - 2027-01-02
+
+### Changed
+
+- 预发布环境 staging（`quanttidetech.com`）与 Release 触发：部署改 GitHub Release published 触发并按 prerelease 分流，staging 用状态 `qtcloud-course/staging.tfstate`、数据桶 `qtcloud-course-staging-data`、FC `qtcloud-course-staging`
+- provider 的 plan/apply 收敛到四个 provider 资源（RAM 角色、角色策略、FC 函数、HTTP 触发器），并加读回（网关 `/qtcloud-course/health`，staging 失败回退 FC 直连 `/healthz`）；`version.go` 随下一个 tag 升版
+
 ## [0.3.1-alpha.6] - 2026-12-31
 
 ### Added

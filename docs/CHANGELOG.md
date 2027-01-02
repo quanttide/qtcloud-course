@@ -17,6 +17,12 @@
 
 - 新增 `docs/dev-guide/domain.md` 的「术语与结构（待改 · 未落地）」节，记录术语与结构改名定案（课程目标 / 课程大纲 / 课时目标 / 课时大纲 / 环节 / 评分细则 / 案例 / 教案、英文名与连带改动面）；排期见根 `ROADMAP.md`。
 
+## [0.2.1-alpha.1] - 2027-01-02
+
+### Changed
+
+- 预发布环境 staging（`quanttidetech.com`）与 Release 触发：部署改 GitHub Release published 触发并按 prerelease 分流，staging 用桶 `qtcloud-course-staging-docs`、域名 `docs.course.cloud.quanttidetech.com`、状态 `qtcloud-course/staging.tfstate`
+
 ## [0.2.0] - 2026-12-30
 
 ### Added

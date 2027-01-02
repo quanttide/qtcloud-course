@@ -32,7 +32,7 @@ resource "alicloud_oss_bucket" "docs" {
 }
 
 resource "alicloud_cdn_domain_new" "docs" {
-  domain_name = "docs.course.cloud.quanttide.com"
+  domain_name = "docs.course.cloud.${var.base_domain}"
   cdn_type    = "web"
 
   sources {
@@ -85,7 +85,7 @@ resource "alicloud_cdn_domain_config" "docs_https_force" {
 # ── DNS：CNAME 接入 ─────────────────────────────────────────
 
 resource "alicloud_alidns_record" "docs" {
-  domain_name = "quanttide.com"
+  domain_name = var.base_domain
   rr          = "docs.course.cloud"
   type        = "CNAME"
   value       = alicloud_cdn_domain_new.docs.cname
