@@ -1,5 +1,5 @@
 # 部署 provider：GitHub Release published 触发（去掉 tag push 触发）。
-#   pre-release（github.event.release.prerelease == true）→ staging（Environment staging）
+#   rc 预发布（tag 含 -rc.）→ staging（Environment staging）；alpha/beta 预发布不部署云上
 #   正式 release → prod（Environment prod，需审批）
 #
 # 前置条件：
@@ -19,32 +19,32 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  BASE_DOMAIN: ${{ github.event.release.prerelease == true && 'quanttidetech.com' || 'quanttide.com' }}
-  DEPLOY_ENV: ${{ github.event.release.prerelease == true && 'staging' || 'prod' }}
+  BASE_DOMAIN: ${{ (github.event.release.prerelease == true && contains(github.event.release.tag_name, '-rc.')) && 'quanttidetech.com' || 'quanttide.com' }}
+  DEPLOY_ENV: ${{ (github.event.release.prerelease == true && contains(github.event.release.tag_name, '-rc.')) && 'staging' || 'prod' }}
   TF_VAR_region: cn-hangzhou
-  TF_VAR_environment: ${{ github.event.release.prerelease == true && 'staging' || 'prod' }}
-  TF_VAR_base_domain: ${{ github.event.release.prerelease == true && 'quanttidetech.com' || 'quanttide.com' }}
-  TF_VAR_oss_data_bucket: ${{ github.event.release.prerelease == true && 'qtcloud-course-staging-data' || 'qtcloud-course-provider' }}
-  TF_VAR_oss_site_bucket: ${{ github.event.release.prerelease == true && 'qtcloud-course-staging-site' || 'qtcloud-course-site' }}
-  TF_VAR_oss_lite_bucket: ${{ github.event.release.prerelease == true && 'qtcloud-course-staging-lite' || 'qtcloud-course-lite' }}
-  TF_VAR_oss_studio_bucket: ${{ github.event.release.prerelease == true && 'qtcloud-course-staging-studio' || 'qtcloud-course-studio' }}
-  TF_VAR_oss_docs_bucket: ${{ github.event.release.prerelease == true && 'qtcloud-course-staging-docs' || 'qtcloud-course-docs' }}
-  TF_VAR_api_base_url: ${{ github.event.release.prerelease == true && 'https://api.quanttidetech.com' || 'https://api.quanttide.com' }}
+  TF_VAR_environment: ${{ (github.event.release.prerelease == true && contains(github.event.release.tag_name, '-rc.')) && 'staging' || 'prod' }}
+  TF_VAR_base_domain: ${{ (github.event.release.prerelease == true && contains(github.event.release.tag_name, '-rc.')) && 'quanttidetech.com' || 'quanttide.com' }}
+  TF_VAR_oss_data_bucket: ${{ (github.event.release.prerelease == true && contains(github.event.release.tag_name, '-rc.')) && 'qtcloud-course-staging-data' || 'qtcloud-course-provider' }}
+  TF_VAR_oss_site_bucket: ${{ (github.event.release.prerelease == true && contains(github.event.release.tag_name, '-rc.')) && 'qtcloud-course-staging-site' || 'qtcloud-course-site' }}
+  TF_VAR_oss_lite_bucket: ${{ (github.event.release.prerelease == true && contains(github.event.release.tag_name, '-rc.')) && 'qtcloud-course-staging-lite' || 'qtcloud-course-lite' }}
+  TF_VAR_oss_studio_bucket: ${{ (github.event.release.prerelease == true && contains(github.event.release.tag_name, '-rc.')) && 'qtcloud-course-staging-studio' || 'qtcloud-course-studio' }}
+  TF_VAR_oss_docs_bucket: ${{ (github.event.release.prerelease == true && contains(github.event.release.tag_name, '-rc.')) && 'qtcloud-course-staging-docs' || 'qtcloud-course-docs' }}
+  TF_VAR_api_base_url: ${{ (github.event.release.prerelease == true && contains(github.event.release.tag_name, '-rc.')) && 'https://api.quanttidetech.com' || 'https://api.quanttide.com' }}
   TF_PROVIDER_TARGETS: >-
     -target=alicloud_ram_role.fc
     -target=alicloud_ram_role_policy_attachment.fc_vpc
     -target=alicloud_fcv3_function.this
     -target=alicloud_fcv3_trigger.http
   TF_STATE_BUCKET: quanttide-terraform-state
-  TF_STATE_KEY: ${{ github.event.release.prerelease == true && 'qtcloud-course/staging.tfstate' || 'qtcloud-course/terraform.tfstate' }}
+  TF_STATE_KEY: ${{ (github.event.release.prerelease == true && contains(github.event.release.tag_name, '-rc.')) && 'qtcloud-course/staging.tfstate' || 'qtcloud-course/terraform.tfstate' }}
   ACR_NAMESPACE: quanttide
 
 jobs:
   build-image:
     name: Build & Push Image
-    if: startsWith(github.event.release.tag_name, 'provider/')
+    if: startsWith(github.event.release.tag_name, 'provider/') && (github.event.release.prerelease != true || contains(github.event.release.tag_name, '-rc.'))
     environment:
-      name: ${{ github.event.release.prerelease == true && 'staging' || 'prod' }}
+      name: ${{ (github.event.release.prerelease == true && contains(github.event.release.tag_name, '-rc.')) && 'staging' || 'prod' }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -80,9 +80,9 @@ jobs:
 
   deploy:
     name: Terraform Apply
-    if: startsWith(github.event.release.tag_name, 'provider/')
+    if: startsWith(github.event.release.tag_name, 'provider/') && (github.event.release.prerelease != true || contains(github.event.release.tag_name, '-rc.'))
     environment:
-      name: ${{ github.event.release.prerelease == true && 'staging' || 'prod' }}
+      name: ${{ (github.event.release.prerelease == true && contains(github.event.release.tag_name, '-rc.')) && 'staging' || 'prod' }}
     runs-on: ubuntu-latest
     needs: build-image
     timeout-minutes: 30

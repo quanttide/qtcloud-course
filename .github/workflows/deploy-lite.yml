@@ -1,5 +1,5 @@
 # 发布课程清单 lite：GitHub Release published 触发（去掉 tag push 触发）。
-#   pre-release（github.event.release.prerelease == true）→ staging（Environment staging）
+#   rc 预发布（tag 含 -rc.）→ staging（Environment staging）；alpha/beta 预发布不部署云上
 #   正式 release → prod（Environment prod，需审批）
 #
 # 链路（对齐 deploy-studio.yml / qtclass 的 deploy-lite.yml 模式）：
@@ -25,27 +25,27 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  BASE_DOMAIN: ${{ github.event.release.prerelease == true && 'quanttidetech.com' || 'quanttide.com' }}
-  DEPLOY_ENV: ${{ github.event.release.prerelease == true && 'staging' || 'prod' }}
-  OSS_BUCKET: ${{ github.event.release.prerelease == true && 'qtcloud-course-staging-lite' || 'qtcloud-course-lite' }}
+  BASE_DOMAIN: ${{ (github.event.release.prerelease == true && contains(github.event.release.tag_name, '-rc.')) && 'quanttidetech.com' || 'quanttide.com' }}
+  DEPLOY_ENV: ${{ (github.event.release.prerelease == true && contains(github.event.release.tag_name, '-rc.')) && 'staging' || 'prod' }}
+  OSS_BUCKET: ${{ (github.event.release.prerelease == true && contains(github.event.release.tag_name, '-rc.')) && 'qtcloud-course-staging-lite' || 'qtcloud-course-lite' }}
   OSS_ENDPOINT: oss-cn-hangzhou.aliyuncs.com
-  CDN_DOMAIN: ${{ github.event.release.prerelease == true && 'lite.course.cloud.quanttidetech.com' || 'lite.course.cloud.quanttide.com' }}
-  TF_STATE_KEY: ${{ github.event.release.prerelease == true && 'qtcloud-course/staging.tfstate' || 'qtcloud-course/terraform.tfstate' }}
-  TF_VAR_environment: ${{ github.event.release.prerelease == true && 'staging' || 'prod' }}
-  TF_VAR_base_domain: ${{ github.event.release.prerelease == true && 'quanttidetech.com' || 'quanttide.com' }}
-  TF_VAR_oss_site_bucket: ${{ github.event.release.prerelease == true && 'qtcloud-course-staging-site' || 'qtcloud-course-site' }}
-  TF_VAR_oss_lite_bucket: ${{ github.event.release.prerelease == true && 'qtcloud-course-staging-lite' || 'qtcloud-course-lite' }}
-  TF_VAR_oss_studio_bucket: ${{ github.event.release.prerelease == true && 'qtcloud-course-staging-studio' || 'qtcloud-course-studio' }}
-  TF_VAR_oss_docs_bucket: ${{ github.event.release.prerelease == true && 'qtcloud-course-staging-docs' || 'qtcloud-course-docs' }}
+  CDN_DOMAIN: ${{ (github.event.release.prerelease == true && contains(github.event.release.tag_name, '-rc.')) && 'lite.course.cloud.quanttidetech.com' || 'lite.course.cloud.quanttide.com' }}
+  TF_STATE_KEY: ${{ (github.event.release.prerelease == true && contains(github.event.release.tag_name, '-rc.')) && 'qtcloud-course/staging.tfstate' || 'qtcloud-course/terraform.tfstate' }}
+  TF_VAR_environment: ${{ (github.event.release.prerelease == true && contains(github.event.release.tag_name, '-rc.')) && 'staging' || 'prod' }}
+  TF_VAR_base_domain: ${{ (github.event.release.prerelease == true && contains(github.event.release.tag_name, '-rc.')) && 'quanttidetech.com' || 'quanttide.com' }}
+  TF_VAR_oss_site_bucket: ${{ (github.event.release.prerelease == true && contains(github.event.release.tag_name, '-rc.')) && 'qtcloud-course-staging-site' || 'qtcloud-course-site' }}
+  TF_VAR_oss_lite_bucket: ${{ (github.event.release.prerelease == true && contains(github.event.release.tag_name, '-rc.')) && 'qtcloud-course-staging-lite' || 'qtcloud-course-lite' }}
+  TF_VAR_oss_studio_bucket: ${{ (github.event.release.prerelease == true && contains(github.event.release.tag_name, '-rc.')) && 'qtcloud-course-staging-studio' || 'qtcloud-course-studio' }}
+  TF_VAR_oss_docs_bucket: ${{ (github.event.release.prerelease == true && contains(github.event.release.tag_name, '-rc.')) && 'qtcloud-course-staging-docs' || 'qtcloud-course-docs' }}
 
 jobs:
   # 基础设施照 deploy-studio.yml：远端状态 + plan + apply，只 -target 本清单的站点资源——
   # 本 root 与 provider 共用一份状态，全量 apply 会被无关资源的失败牵连。
   terraform:
     name: Terraform Apply
-    if: startsWith(github.event.release.tag_name, 'lite/')
+    if: startsWith(github.event.release.tag_name, 'lite/') && (github.event.release.prerelease != true || contains(github.event.release.tag_name, '-rc.'))
     environment:
-      name: ${{ github.event.release.prerelease == true && 'staging' || 'prod' }}
+      name: ${{ (github.event.release.prerelease == true && contains(github.event.release.tag_name, '-rc.')) && 'staging' || 'prod' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -99,10 +99,10 @@ jobs:
 
   build-and-deploy:
     name: Build Web & Deploy to OSS
-    if: startsWith(github.event.release.tag_name, 'lite/')
+    if: startsWith(github.event.release.tag_name, 'lite/') && (github.event.release.prerelease != true || contains(github.event.release.tag_name, '-rc.'))
     needs: terraform
     environment:
-      name: ${{ github.event.release.prerelease == true && 'staging' || 'prod' }}
+      name: ${{ (github.event.release.prerelease == true && contains(github.event.release.tag_name, '-rc.')) && 'staging' || 'prod' }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -122,7 +122,7 @@ jobs:
       - name: Build
         working-directory: src/lite
         env:
-          QTCLOUD_COURSE_API_BASE: ${{ github.event.release.prerelease == true && 'https://api.quanttidetech.com/qtcloud-course' || 'https://api.quanttide.com/qtcloud-course' }}
+          QTCLOUD_COURSE_API_BASE: ${{ (github.event.release.prerelease == true && contains(github.event.release.tag_name, '-rc.')) && 'https://api.quanttidetech.com/qtcloud-course' || 'https://api.quanttide.com/qtcloud-course' }}
         run: npm run build
 
       - name: Setup ossutil

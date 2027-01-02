@@ -14,6 +14,7 @@
 
 ### Changed
 
+- 预发布部署触发收紧为 rc（tag 含 `-rc.`）：五个 Deploy workflow 只在 rc 预发布与正式 Release 时运行，alpha/beta 预发布不再部署云上
 - `provider`：课时列表顺序改为取自课程蓝图——章序在前、章内序在后摊平成一份顺序（`GET /lessons` 按课程分组、组内同序），蓝图未列出的课时排末尾、课程没有蓝图时整门按 ID。`lite` / `studio` / `cli` 不改代码即拿到与课程页一致的顺序
 - `provider` / `studio`：课程新增 `online`、课时新增 `status` 上架开关，上架状态归课程云，课堂按 `Course.online=true` 与 `Lesson.status=published` 过滤
 

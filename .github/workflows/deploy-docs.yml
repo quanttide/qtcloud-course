@@ -1,5 +1,5 @@
 # 发布产品文档 docs：GitHub Release published 触发（去掉 tag push 触发）。
-#   pre-release（github.event.release.prerelease == true）→ staging（Environment staging）
+#   rc 预发布（tag 含 -rc.）→ staging（Environment staging）；alpha/beta 预发布不部署云上
 #   正式 release → prod（Environment prod，需审批）
 #
 # 链路：
@@ -27,27 +27,27 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  BASE_DOMAIN: ${{ github.event.release.prerelease == true && 'quanttidetech.com' || 'quanttide.com' }}
-  DEPLOY_ENV: ${{ github.event.release.prerelease == true && 'staging' || 'prod' }}
-  OSS_BUCKET: ${{ github.event.release.prerelease == true && 'qtcloud-course-staging-docs' || 'qtcloud-course-docs' }}
+  BASE_DOMAIN: ${{ (github.event.release.prerelease == true && contains(github.event.release.tag_name, '-rc.')) && 'quanttidetech.com' || 'quanttide.com' }}
+  DEPLOY_ENV: ${{ (github.event.release.prerelease == true && contains(github.event.release.tag_name, '-rc.')) && 'staging' || 'prod' }}
+  OSS_BUCKET: ${{ (github.event.release.prerelease == true && contains(github.event.release.tag_name, '-rc.')) && 'qtcloud-course-staging-docs' || 'qtcloud-course-docs' }}
   OSS_ENDPOINT: oss-cn-hangzhou.aliyuncs.com
-  CDN_DOMAIN: ${{ github.event.release.prerelease == true && 'docs.course.cloud.quanttidetech.com' || 'docs.course.cloud.quanttide.com' }}
+  CDN_DOMAIN: ${{ (github.event.release.prerelease == true && contains(github.event.release.tag_name, '-rc.')) && 'docs.course.cloud.quanttidetech.com' || 'docs.course.cloud.quanttide.com' }}
   TF_STATE_BUCKET: quanttide-terraform-state
-  TF_STATE_KEY: ${{ github.event.release.prerelease == true && 'qtcloud-course/staging.tfstate' || 'qtcloud-course/terraform.tfstate' }}
+  TF_STATE_KEY: ${{ (github.event.release.prerelease == true && contains(github.event.release.tag_name, '-rc.')) && 'qtcloud-course/staging.tfstate' || 'qtcloud-course/terraform.tfstate' }}
   TF_VAR_region: cn-hangzhou
-  TF_VAR_environment: ${{ github.event.release.prerelease == true && 'staging' || 'prod' }}
-  TF_VAR_base_domain: ${{ github.event.release.prerelease == true && 'quanttidetech.com' || 'quanttide.com' }}
-  TF_VAR_oss_site_bucket: ${{ github.event.release.prerelease == true && 'qtcloud-course-staging-site' || 'qtcloud-course-site' }}
-  TF_VAR_oss_lite_bucket: ${{ github.event.release.prerelease == true && 'qtcloud-course-staging-lite' || 'qtcloud-course-lite' }}
-  TF_VAR_oss_studio_bucket: ${{ github.event.release.prerelease == true && 'qtcloud-course-staging-studio' || 'qtcloud-course-studio' }}
-  TF_VAR_oss_docs_bucket: ${{ github.event.release.prerelease == true && 'qtcloud-course-staging-docs' || 'qtcloud-course-docs' }}
+  TF_VAR_environment: ${{ (github.event.release.prerelease == true && contains(github.event.release.tag_name, '-rc.')) && 'staging' || 'prod' }}
+  TF_VAR_base_domain: ${{ (github.event.release.prerelease == true && contains(github.event.release.tag_name, '-rc.')) && 'quanttidetech.com' || 'quanttide.com' }}
+  TF_VAR_oss_site_bucket: ${{ (github.event.release.prerelease == true && contains(github.event.release.tag_name, '-rc.')) && 'qtcloud-course-staging-site' || 'qtcloud-course-site' }}
+  TF_VAR_oss_lite_bucket: ${{ (github.event.release.prerelease == true && contains(github.event.release.tag_name, '-rc.')) && 'qtcloud-course-staging-lite' || 'qtcloud-course-lite' }}
+  TF_VAR_oss_studio_bucket: ${{ (github.event.release.prerelease == true && contains(github.event.release.tag_name, '-rc.')) && 'qtcloud-course-staging-studio' || 'qtcloud-course-studio' }}
+  TF_VAR_oss_docs_bucket: ${{ (github.event.release.prerelease == true && contains(github.event.release.tag_name, '-rc.')) && 'qtcloud-course-staging-docs' || 'qtcloud-course-docs' }}
 
 jobs:
   deploy:
     name: Build Docs & Deploy
-    if: startsWith(github.event.release.tag_name, 'docs/')
+    if: startsWith(github.event.release.tag_name, 'docs/') && (github.event.release.prerelease != true || contains(github.event.release.tag_name, '-rc.'))
     environment:
-      name: ${{ github.event.release.prerelease == true && 'staging' || 'prod' }}
+      name: ${{ (github.event.release.prerelease == true && contains(github.event.release.tag_name, '-rc.')) && 'staging' || 'prod' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
