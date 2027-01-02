@@ -99,12 +99,13 @@
 
 ### studio 0.2.1-alpha.1 — 改名跟随（字段、路由、文案一次做完）
 
-- [ ] `studio/lib/models/studio_models.dart` 加 `Goal` / `Outline` / `Section` / `Rubric`（含 `points`）/ `Case` / `LessonPlan`
-- [ ] `studio/lib/services/course_api.dart` 写走新路由、读新路由回退旧
-- [ ] `widgets/{criterion_dialog,lesson_workspace,scene_editor,scene_view,course_scheme_panel}.dart`、`screens/studio_screen.dart` 调用换新
-- [ ] 界面文案换新（`lesson_workspace.dart`、`scene_editor.dart`、`scene_view.dart`、`course_scheme_panel.dart`、`studio_screen.dart`、`theme/studio_theme.dart`）：环节编辑器、环节展示页、评分细则、课程大纲、教案、备课
-- [ ] `tests/test_studio.py` 关键字对齐 + 双通
-- [ ] 出口：Flutter 测试过、对 `provider/v0.3.1` 回读通过；交用户定版 `studio/v0.2.1`
+- [x] `studio/lib/models/studio_models.dart` 加 `Goal` / `Outline` / `Section` / `Rubric`（含 `points`）/ `Case` / `LessonPlan`
+- [x] `studio/lib/services/course_api.dart` 写走新路由、读新路由回退旧
+- [x] `widgets/{criterion_dialog,lesson_workspace,scene_editor,scene_view,course_scheme_panel}.dart`、`screens/studio_screen.dart` 调用换新
+- [x] 界面文案换新（`lesson_workspace.dart`、`scene_editor.dart`、`scene_view.dart`、`course_scheme_panel.dart`、`studio_screen.dart`、`theme/studio_theme.dart`）：环节编辑器、环节展示页、评分细则、课程大纲、教案、备课
+- [x] `tests/test_studio.py` 关键字对齐 + 双通
+- [x] 出口：Flutter 测试过、对 `provider/v0.3.1` 回读通过；交用户定版 `studio/v0.2.1`
+- [x] 出口（2026-12-31 发布回读）：`studio/v0.2.1-alpha.1` 提交 `fcdd49c`；`flutter test` 46 项全过（含新路由 404 回退旧路由与旧字段解析断言）；Deploy Studio run `53281555598` success；回读 `https://studio.course.cloud.quanttide.com/version.json` HTTP 200 且 `version` = `0.2.1-alpha.1`，首页 HTTP 200；对已部署 provider 回读 `/courses`、`/lessons` HTTP 200
 
 ### studio 0.2.1-beta.1 — 生产联读
 
