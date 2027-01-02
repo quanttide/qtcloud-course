@@ -51,12 +51,13 @@
 
 ### provider 0.3.1-alpha.5 — 案例 case 与教案 lessonPlan
 
-- [ ] `internal/domain/teaching.go`：`Case` / `CaseLesson`（`Example` / `ExampleLesson` 新名）、`LessonPlan` / `LessonPlanLesson`（`Plan` / `PlanLesson` 新名），旧类型留别名到收口
-- [ ] `internal/handler/example.go`：加 `/courses/{id}/cases`、`/cases/{version}`，与 `/examples` 同存储（表 `ex` / `examples`）
-- [ ] `internal/handler/plan.go`：加 `/courses/{id}/lesson-plans`（GET / POST），与 `/plans` 同存储（表 `plan` / `plans`）；`checks` 条数守恒沿用
-- [ ] `internal/compose/compose.go`：产物类型双写（`PlanLesson` 与 `LessonPlanLesson` 同形）
-- [ ] 测试：案例 / 教案路由与旧路由等价、条数守恒 `checks` 断言；`go test ./... -count=1 -cover` 过
-- [ ] 出口：部署后回读 `/courses/{id}/cases`、`/courses/{id}/lesson-plans` 与旧 `/examples`、`/plans` 等价
+- [x] `internal/domain/teaching.go`：`Case` / `CaseLesson`（`Example` / `ExampleLesson` 新名）、`LessonPlan` / `LessonPlanLesson`（`Plan` / `PlanLesson` 新名），旧类型留别名到收口
+- [x] `internal/handler/example.go`：加 `/courses/{id}/cases`、`/cases/{version}`，与 `/examples` 同存储（表 `ex` / `examples`）
+- [x] `internal/handler/plan.go`：加 `/courses/{id}/lesson-plans`（GET / POST），与 `/plans` 同存储（表 `plan` / `plans`）；`checks` 条数守恒沿用
+- [x] `internal/compose/compose.go`：产物类型双写（`PlanLesson` 与 `LessonPlanLesson` 同形）
+- [x] 测试：案例 / 教案路由与旧路由等价、条数守恒 `checks` 断言；`go test ./... -count=1 -cover` 过
+- [x] 出口：部署后回读 `/courses/{id}/cases`、`/courses/{id}/lesson-plans` 与旧 `/examples`、`/plans` 等价
+- [x] 出口（2026-12-31 部署回读）：Deploy Provider run `53279191428` success；FC 直连回读 `vibe-coding`：`/cases` 与 `/examples` 均 200、2 条相等，`/cases/game` 与 `/examples/game` 相等，`/lesson-plans` 与 `/plans` 均 200、3 条相等（`checks` 6/6、5/5）；公网新路径待网关补登（alpha.4 的 8 条 rubric 路由 + 本轮 5 条 case / lesson-plan 路由）
 
 ### provider 0.3.1-alpha.6 — 备课预览别名与弃用标记
 
