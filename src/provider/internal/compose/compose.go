@@ -36,16 +36,16 @@ const SystemPrompt = `你是课程计划组装器。输入是某课时的“蓝�
 type Composer struct {
 	LLM   *llm.Client
 	mu    sync.Mutex
-	cache map[string]*domain.PlanLesson
+	cache map[string]*domain.LessonPlanLesson
 }
 
 // New 创建组装器。
 func New(l *llm.Client) *Composer {
-	return &Composer{LLM: l, cache: map[string]*domain.PlanLesson{}}
+	return &Composer{LLM: l, cache: map[string]*domain.LessonPlanLesson{}}
 }
 
 // Prompt 组装发给大模型的用户提示词（不调用模型，供 prompt 预览端点与调试用）。
-func (c *Composer) Prompt(lesson *domain.Lesson, example *domain.Example, ex *domain.ExampleLesson) string {
+func (c *Composer) Prompt(lesson *domain.Lesson, example *domain.Case, ex *domain.CaseLesson) string {
 	var b strings.Builder
 	b.WriteString("【课时蓝图】\n")
 	fmt.Fprintf(&b, "课时标题：%s\n", lesson.Title)
@@ -101,7 +101,7 @@ func (c *Composer) Prompt(lesson *domain.Lesson, example *domain.Example, ex *do
 }
 
 // Compose 组装单课时，命中缓存直接返回（同一提示词不重复调用大模型）。
-func (c *Composer) Compose(lesson *domain.Lesson, example *domain.Example, ex *domain.ExampleLesson) (*domain.PlanLesson, error) {
+func (c *Composer) Compose(lesson *domain.Lesson, example *domain.Case, ex *domain.CaseLesson) (*domain.LessonPlanLesson, error) {
 	domain.NormalizeLessonOutline(lesson)
 	if lesson.Outline == nil {
 		return nil, fmt.Errorf("lesson %s has no outline", lesson.ID)
@@ -128,7 +128,7 @@ func (c *Composer) Compose(lesson *domain.Lesson, example *domain.Example, ex *d
 	if title == "" {
 		title = lesson.Title
 	}
-	result := &domain.PlanLesson{
+	result := &domain.LessonPlanLesson{
 		LessonID: lesson.ID,
 		Title:    title,
 		Scenes:   parsed.Scenes,

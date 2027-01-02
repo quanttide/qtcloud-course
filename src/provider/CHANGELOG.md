@@ -2,6 +2,19 @@
 
 ## [Unreleased]
 
+## [0.3.1-alpha.5] - 2026-12-31
+
+### Added
+
+- 案例 `Case` / `CaseLesson`（原 `Example` / `ExampleLesson` 新名；旧名留别名并存到收口）、教案 `LessonPlan` / `LessonPlanLesson`（原 `Plan` / `PlanLesson` 新名；旧名留别名并存到收口）
+- 案例路由 `GET /courses/{courseId}/cases`、`GET / PUT /courses/{courseId}/cases/{version}`，与 `/examples` 同 `ExampleStore` 同存储（表 `ex` 复用）
+- 教案路由 `GET / POST /courses/{courseId}/lesson-plans`，与 `/plans` 同 `PlanStore` 同存储（表 `plan` 复用）
+
+### Changed
+
+- 组装产物类型改指 `LessonPlanLesson` / `LessonPlan`（与旧别名同形，条数守恒 `checks` 沿用）；教案请求体与响应字段不变（`example` / `scope`）
+- 单测：`plan_test.go` 补案例 / 教案新旧路由同存储等价与条数守恒断言
+
 ## [0.3.1-alpha.4] - 2026-12-31
 
 ### Added

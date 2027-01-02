@@ -9,8 +9,8 @@ import (
 	"github.com/quanttide/qtcloud-course-provider/internal/domain"
 )
 
-// PlanHandler 提供计划（蓝图与例子填空组装出的正式文本）的组装与取回。
-// 计划是派生物，不反写蓝图；蓝图或例子改了就重生成。
+// PlanHandler 提供教案（原计划 Plan，新名 LessonPlan：大纲与案例填空组装出的正式文本）的组装与取回。
+// 教案是派生物，不反写大纲；大纲或案例改了就重生成。
 type PlanHandler struct {
 	plans      PlanStorer
 	courses    CourseStorer
@@ -98,7 +98,7 @@ func (h *PlanHandler) Create(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, `{"error":"`+err.Error()+`"}`, http.StatusBadRequest)
 		return
 	}
-	results := make([]*domain.PlanLesson, 0, len(lessonIDs))
+	results := make([]*domain.LessonPlanLesson, 0, len(lessonIDs))
 	for _, lessonID := range lessonIDs {
 		lesson, ok := h.lessons.Get(lessonID)
 		if !ok {
@@ -116,7 +116,7 @@ func (h *PlanHandler) Create(w http.ResponseWriter, r *http.Request) {
 		}
 		results = append(results, result)
 	}
-	plan := &domain.Plan{
+	plan := &domain.LessonPlan{
 		ID:       planKey(courseID, req.Example, req.Scope),
 		CourseID: courseID,
 		Example:  req.Example,
@@ -191,3 +191,12 @@ func resolveScope(bp *domain.Blueprint, scope string) ([]string, error) {
 func planKey(courseID, example, scope string) string {
 	return courseID + ":" + example + ":" + scope
 }
+
+// —— 教案 LessonPlan（Plan 新名；与 /plans 同存储、同响应）——
+
+// ListLessonPlans GET /courses/{courseId}/lesson-plans（与 /plans 同存储）。
+func (h *PlanHandler) ListLessonPlans(w http.ResponseWriter, r *http.Request) { h.List(w, r) }
+
+// CreateLessonPlan POST /courses/{courseId}/lesson-plans（与 /plans 同存储）。
+// 请求体与响应不变（example / scope），条数守恒 checks 沿用。
+func (h *PlanHandler) CreateLessonPlan(w http.ResponseWriter, r *http.Request) { h.Create(w, r) }

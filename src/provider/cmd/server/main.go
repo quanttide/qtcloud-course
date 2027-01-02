@@ -233,9 +233,16 @@ func buildMux(auth *identity.Client, ch *handler.CourseHandler, crh *handler.Cou
 	mux.HandleFunc(http.MethodGet+" /courses/{courseId}/examples", exh.List)
 	mux.HandleFunc(http.MethodGet+" /courses/{courseId}/examples/{version}", exh.Get)
 	mux.HandleFunc(http.MethodPut+" /courses/{courseId}/examples/{version}", admin(exh.Put))
+	// 案例（Case，新名；与 /examples 同存储）
+	mux.HandleFunc(http.MethodGet+" /courses/{courseId}/cases", exh.ListCases)
+	mux.HandleFunc(http.MethodGet+" /courses/{courseId}/cases/{version}", exh.GetCase)
+	mux.HandleFunc(http.MethodPut+" /courses/{courseId}/cases/{version}", admin(exh.PutCase))
 	mux.HandleFunc(http.MethodGet+" /courses/{courseId}/prompt/{example}/{lessonId}", ph.Prompt)
 	mux.HandleFunc(http.MethodPost+" /courses/{courseId}/plans", admin(ph.Create))
 	mux.HandleFunc(http.MethodGet+" /courses/{courseId}/plans", ph.List)
+	// 教案（LessonPlan，新名；与 /plans 同存储）
+	mux.HandleFunc(http.MethodPost+" /courses/{courseId}/lesson-plans", admin(ph.CreateLessonPlan))
+	mux.HandleFunc(http.MethodGet+" /courses/{courseId}/lesson-plans", ph.ListLessonPlans)
 
 	// Health
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {

@@ -7,8 +7,8 @@ import (
 	"github.com/quanttide/qtcloud-course-provider/internal/domain"
 )
 
-// ExampleHandler 提供例子版本（计划输入）的读写。
-// 例子按课程、按版本归档，换例子只改这一层；它不是顶层概念，只作为计划输入存在。
+// ExampleHandler 提供案例版本（原例子 Example，新名 Case；教案输入的读写）。
+// 案例按课程、按版本归档，换案例只改这一层；它不是顶层概念，只作为教案输入存在。
 type ExampleHandler struct {
 	store       ExampleStorer
 	courseStore CourseStorer
@@ -51,7 +51,7 @@ func (h *ExampleHandler) Put(w http.ResponseWriter, r *http.Request) {
 	if !requireIfMatch(w, r, h.store.ETag()) {
 		return
 	}
-	var ex domain.Example
+	var ex domain.Case
 	if err := json.NewDecoder(r.Body).Decode(&ex); err != nil {
 		http.Error(w, `{"error":"invalid request body"}`, http.StatusBadRequest)
 		return
@@ -83,3 +83,14 @@ func (h *ExampleHandler) Put(w http.ResponseWriter, r *http.Request) {
 func exampleKey(courseID, version string) string {
 	return courseID + ":" + version
 }
+
+// —— 案例 Case（Example 新名；与 /examples 同存储、同响应）——
+
+// ListCases GET /courses/{courseId}/cases（与 /examples 同存储）。
+func (h *ExampleHandler) ListCases(w http.ResponseWriter, r *http.Request) { h.List(w, r) }
+
+// GetCase GET /courses/{courseId}/cases/{version}（与 /examples/{version} 同存储）。
+func (h *ExampleHandler) GetCase(w http.ResponseWriter, r *http.Request) { h.Get(w, r) }
+
+// PutCase PUT /courses/{courseId}/cases/{version}（与 /examples/{version} 同存储）。
+func (h *ExampleHandler) PutCase(w http.ResponseWriter, r *http.Request) { h.Put(w, r) }

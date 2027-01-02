@@ -61,9 +61,14 @@ func setupTeachingMux(t *testing.T) *teachingMux {
 	mux.HandleFunc("GET /courses/{courseId}/examples", exh.List)
 	mux.HandleFunc("GET /courses/{courseId}/examples/{version}", exh.Get)
 	mux.HandleFunc("PUT /courses/{courseId}/examples/{version}", exh.Put)
+	mux.HandleFunc("GET /courses/{courseId}/cases", exh.ListCases)
+	mux.HandleFunc("GET /courses/{courseId}/cases/{version}", exh.GetCase)
+	mux.HandleFunc("PUT /courses/{courseId}/cases/{version}", exh.PutCase)
 	mux.HandleFunc("GET /courses/{courseId}/prompt/{example}/{lessonId}", ph.Prompt)
 	mux.HandleFunc("POST /courses/{courseId}/plans", ph.Create)
 	mux.HandleFunc("GET /courses/{courseId}/plans", ph.List)
+	mux.HandleFunc("POST /courses/{courseId}/lesson-plans", ph.CreateLessonPlan)
+	mux.HandleFunc("GET /courses/{courseId}/lesson-plans", ph.ListLessonPlans)
 
 	return &teachingMux{mux: mux, courses: cs, lessons: ls, courseID: c.ID, lessonID: l.ID}
 }
@@ -233,4 +238,71 @@ func TestPlanMissingKeyReturns502(t *testing.T) {
 	mux.HandleFunc("POST /courses/{courseId}/plans", ph.Create)
 	w := request(t, mux, "POST", "/courses/"+c.ID+"/plans", `{"example":"storefront","scope":"all"}`)
 	assertStatus(t, w, 502)
+}
+
+// 案例 Case 路由与旧 /examples 同存储等价；教案 LessonPlan 路由与旧 /plans 同存储等价，条数守恒 checks 沿用。
+func TestCaseAndLessonPlanRoutesEquivalent(t *testing.T) {
+	tm := setupTeachingMux(t)
+	if w := request(t, tm.mux, "PUT", "/courses/"+tm.courseID+"/blueprint",
+		`{"chapters":[{"name":"第一章 为自己","lessons":["`+tm.lessonID+`"]}]}`); w.Code != 201 {
+		t.Fatalf("put blueprint status = %d; body=%s", w.Code, w.Body.String())
+	}
+	body := `{"label":"门店中心版","workForm":"门店主页","lessons":{"` + tm.lessonID + `":{"title":"做出你的城市地图","fills":["壳＝城市地图"]}}}`
+
+	// 新路径写案例，旧路径读回同一实体
+	w := request(t, tm.mux, "PUT", "/courses/"+tm.courseID+"/cases/storefront", body)
+	assertStatus(t, w, 201)
+	if assertJSON(t, w)["version"] != "storefront" {
+		t.Fatalf("case version missing")
+	}
+	w = request(t, tm.mux, "GET", "/courses/"+tm.courseID+"/cases/storefront", "")
+	assertStatus(t, w, 200)
+	wCase := request(t, tm.mux, "GET", "/courses/"+tm.courseID+"/cases/storefront", "")
+	wExample := request(t, tm.mux, "GET", "/courses/"+tm.courseID+"/examples/storefront", "")
+	if strings.TrimSpace(wCase.Body.String()) != strings.TrimSpace(wExample.Body.String()) {
+		t.Fatalf("case get != example get: %s vs %s", wCase.Body.String(), wExample.Body.String())
+	}
+	wCaseList := request(t, tm.mux, "GET", "/courses/"+tm.courseID+"/cases", "")
+	wExampleList := request(t, tm.mux, "GET", "/courses/"+tm.courseID+"/examples", "")
+	assertStatus(t, wCaseList, 200)
+	if strings.TrimSpace(wCaseList.Body.String()) != strings.TrimSpace(wExampleList.Body.String()) {
+		t.Fatalf("case list != example list")
+	}
+	// 旧路径写案例，新路径读到
+	w = request(t, tm.mux, "PUT", "/courses/"+tm.courseID+"/examples/storefront", `{"label":"v2","workForm":"门店主页","lessons":{}}`)
+	assertStatus(t, w, 200)
+	w = request(t, tm.mux, "GET", "/courses/"+tm.courseID+"/cases/storefront", "")
+	assertStatus(t, w, 200)
+	if assertJSON(t, w)["label"] != "v2" {
+		t.Fatalf("PUT /examples not visible via /cases: %s", w.Body.String())
+	}
+
+	// 教案：新路径建，旧路径列表读回；条数守恒 checks 沿用
+	w = request(t, tm.mux, "POST", "/courses/"+tm.courseID+"/lesson-plans", `{"example":"storefront","scope":"第一章 为自己"}`)
+	assertStatus(t, w, 201)
+	plan := assertJSON(t, w)
+	lessons, _ := plan["lessons"].([]any)
+	if len(lessons) != 1 {
+		t.Fatalf("lesson-plan lessons = %v", plan["lessons"])
+	}
+	first := lessons[0].(map[string]any)
+	checks, _ := first["checks"].(map[string]any)
+	if checks["scenes"] != "2/2" || checks["criteria"] != "1/1" {
+		t.Errorf("checks = %v", checks)
+	}
+	wNew := request(t, tm.mux, "GET", "/courses/"+tm.courseID+"/lesson-plans?example=storefront", "")
+	wOld := request(t, tm.mux, "GET", "/courses/"+tm.courseID+"/plans?example=storefront", "")
+	assertStatus(t, wNew, 200)
+	if strings.TrimSpace(wNew.Body.String()) != strings.TrimSpace(wOld.Body.String()) {
+		t.Fatalf("lesson-plans list != plans list")
+	}
+	// 旧路径建，新路径列表读回
+	w = request(t, tm.mux, "POST", "/courses/"+tm.courseID+"/plans", `{"example":"storefront","scope":"all"}`)
+	assertStatus(t, w, 201)
+	wNew = request(t, tm.mux, "GET", "/courses/"+tm.courseID+"/lesson-plans?scope=all", "")
+	assertStatus(t, wNew, 200)
+	var list []map[string]any
+	if err := json.Unmarshal(wNew.Body.Bytes(), &list); err != nil || len(list) != 1 {
+		t.Fatalf("lesson-plans after POST /plans = %s (err=%v)", wNew.Body.String(), err)
+	}
 }

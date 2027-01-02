@@ -130,22 +130,28 @@ type Chapter struct {
 	Lessons []string `json:"lessons"`
 }
 
-// ExampleLesson 是例子层一个课时的填空：课时标题与名物。
-type ExampleLesson struct {
+// CaseLesson 是案例层一个课时的填空：课时标题与名物（原 ExampleLesson 新名）。
+type CaseLesson struct {
 	Title string   `json:"title,omitempty"`
 	Fills []string `json:"fills"`
 }
 
-// Example 是一个例子版本（计划输入）：贯穿作品与名物填空。
-// 换例子只改这一层；它不反写蓝图。
-type Example struct {
-	ID       string                    `json:"id"`
-	CourseID string                    `json:"courseId"`
-	Version  string                    `json:"version"`
-	Label    string                    `json:"label"`
-	WorkForm string                    `json:"workForm"`
-	Lessons  map[string]*ExampleLesson `json:"lessons"` // key：课时 ID
+// ExampleLesson 是 CaseLesson 的旧名别名（已弃用，收口后删）。
+type ExampleLesson = CaseLesson
+
+// Case 是一个案例版本（教案输入，原 Example 新名）：贯穿作品与名物填空。
+// 换案例只改这一层；它不反写大纲。
+type Case struct {
+	ID       string                 `json:"id"`
+	CourseID string                 `json:"courseId"`
+	Version  string                 `json:"version"`
+	Label    string                 `json:"label"`
+	WorkForm string                 `json:"workForm"`
+	Lessons  map[string]*CaseLesson `json:"lessons"` // key：课时 ID
 }
+
+// Example 是 Case 的旧名别名（已弃用，收口后删）。
+type Example = Case
 
 // PlanChecks 是计划的结构守恒核对：输出条数/蓝图条数。
 type PlanChecks struct {
@@ -153,8 +159,8 @@ type PlanChecks struct {
 	Criteria string `json:"criteria"`
 }
 
-// PlanLesson 是计划里的一个课时：蓝图与例子组装出的正式文本。
-type PlanLesson struct {
+// LessonPlanLesson 是教案里的一个课时（原 PlanLesson 新名）：大纲与案例组装出的正式文本。
+type LessonPlanLesson struct {
 	LessonID string     `json:"lessonId"`
 	Title    string     `json:"title"`
 	Scenes   []string   `json:"scenes"`
@@ -162,12 +168,18 @@ type PlanLesson struct {
 	Checks   PlanChecks `json:"checks"`
 }
 
-// Plan 是计划实体：某门课在某个例子版本、某个范围下组装出的正式文本。
-// 计划是派生物，不反写蓝图；蓝图或例子改了就重生成。
-type Plan struct {
-	ID       string        `json:"id"`
-	CourseID string        `json:"courseId"`
-	Example  string        `json:"example"`
-	Scope    string        `json:"scope"`
-	Lessons  []*PlanLesson `json:"lessons"`
+// PlanLesson 是 LessonPlanLesson 的旧名别名（已弃用，收口后删）。
+type PlanLesson = LessonPlanLesson
+
+// LessonPlan 是教案实体（原 Plan 新名）：某门课在某个案例版本、某个范围下组装出的正式文本。
+// 教案是派生物，不反写大纲；大纲或案例改了就重生成。
+type LessonPlan struct {
+	ID       string              `json:"id"`
+	CourseID string              `json:"courseId"`
+	Example  string              `json:"example"`
+	Scope    string              `json:"scope"`
+	Lessons  []*LessonPlanLesson `json:"lessons"`
 }
+
+// Plan 是 LessonPlan 的旧名别名（已弃用，收口后删）。
+type Plan = LessonPlan
