@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+## [0.2.1] - 2027-01-02
+
+### Fixed
+
+- **Safari 16.4 之前白屏**：产物里带正则 lookbehind（`(?<!`），Safari 16.4 之前解析即抛 SyntaxError、整包不执行。来源是 react-quanttide-course → remark-gfm 的 GFM 自动链接扩展 `mdast-util-gfm-autolink-literal`（裸 URL / `mailto:` / `xmpp:` 三条自动链接规则）与 `micromark-extension-gfm-autolink-literal`；构建期用 `resolve.alias` 把这两个包换成本地空扩展替身（`src/shims/`），裸 URL 不再自动变链接，其它 GFM 能力不动
+- 构建守卫 `forbidLookbehindRegex`：产物扫到 `(?<=` / `(?<!` 即 build 失败并点名片段；`build.target` 压到 `es2017`
+
 ## [0.2.0] - 2026-12-23
 
 ### Added
