@@ -65,6 +65,7 @@ func setupTeachingMux(t *testing.T) *teachingMux {
 	mux.HandleFunc("GET /courses/{courseId}/cases/{version}", exh.GetCase)
 	mux.HandleFunc("PUT /courses/{courseId}/cases/{version}", exh.PutCase)
 	mux.HandleFunc("GET /courses/{courseId}/prompt/{example}/{lessonId}", ph.Prompt)
+	mux.HandleFunc("GET /courses/{courseId}/lesson-plans/preview/{case}/{lessonId}", ph.PromptPreview)
 	mux.HandleFunc("POST /courses/{courseId}/plans", ph.Create)
 	mux.HandleFunc("GET /courses/{courseId}/plans", ph.List)
 	mux.HandleFunc("POST /courses/{courseId}/lesson-plans", ph.CreateLessonPlan)
@@ -305,4 +306,76 @@ func TestCaseAndLessonPlanRoutesEquivalent(t *testing.T) {
 	if err := json.Unmarshal(wNew.Body.Bytes(), &list); err != nil || len(list) != 1 {
 		t.Fatalf("lesson-plans after POST /plans = %s (err=%v)", wNew.Body.String(), err)
 	}
+}
+
+// 弃用标记：旧名路由响应带 Deprecation 头，新名路由不带；备课预览别名与 /prompt 等价。
+func TestDeprecationHeadersAndPrepPreviewAlias(t *testing.T) {
+	tm := setupTeachingMux(t)
+	base := "/courses/" + tm.courseID
+	body := `{"label":"门店中心版","workForm":"门店主页","lessons":{"` + tm.lessonID + `":{"title":"做出你的城市地图","fills":["壳＝城市地图"]}}}`
+
+	// 蓝图：旧名带 Deprecation 头
+	w := request(t, tm.mux, "PUT", base+"/blueprint", `{"chapters":[{"name":"第一章 为自己","lessons":["`+tm.lessonID+`"]}]}`)
+	assertStatus(t, w, 201)
+	if w.Header().Get("Deprecation") == "" {
+		t.Errorf("PUT /blueprint missing Deprecation header")
+	}
+	w = request(t, tm.mux, "GET", base+"/blueprint", "")
+	assertStatus(t, w, 200)
+	if w.Header().Get("Deprecation") == "" {
+		t.Errorf("GET /blueprint missing Deprecation header")
+	}
+
+	// 例子：旧名带 Deprecation 头，新名 /cases 不带
+	w = request(t, tm.mux, "PUT", base+"/examples/storefront", body)
+	assertStatus(t, w, 201)
+	if w.Header().Get("Deprecation") == "" {
+		t.Errorf("PUT /examples missing Deprecation header")
+	}
+	w = request(t, tm.mux, "GET", base+"/examples/storefront", "")
+	assertStatus(t, w, 200)
+	if w.Header().Get("Deprecation") == "" {
+		t.Errorf("GET /examples missing Deprecation header")
+	}
+	w = request(t, tm.mux, "GET", base+"/cases/storefront", "")
+	assertStatus(t, w, 200)
+	if w.Header().Get("Deprecation") != "" {
+		t.Errorf("GET /cases should not carry Deprecation header")
+	}
+
+	// 计划：旧名带 Deprecation 头，新名 /lesson-plans 不带
+	w = request(t, tm.mux, "POST", base+"/plans", `{"example":"storefront","scope":"第一章 为自己"}`)
+	assertStatus(t, w, 201)
+	if w.Header().Get("Deprecation") == "" {
+		t.Errorf("POST /plans missing Deprecation header")
+	}
+	w = request(t, tm.mux, "GET", base+"/plans", "")
+	assertStatus(t, w, 200)
+	if w.Header().Get("Deprecation") == "" {
+		t.Errorf("GET /plans missing Deprecation header")
+	}
+	w = request(t, tm.mux, "GET", base+"/lesson-plans", "")
+	assertStatus(t, w, 200)
+	if w.Header().Get("Deprecation") != "" {
+		t.Errorf("GET /lesson-plans should not carry Deprecation header")
+	}
+
+	// 备课预览：旧名 /prompt 带 Deprecation 头；别名 /lesson-plans/preview/{case}/{lessonId} 不带且响应相等
+	w = request(t, tm.mux, "GET", base+"/prompt/storefront/"+tm.lessonID, "")
+	assertStatus(t, w, 200)
+	if w.Header().Get("Deprecation") == "" {
+		t.Errorf("GET /prompt missing Deprecation header")
+	}
+	oldBody := strings.TrimSpace(w.Body.String())
+	w = request(t, tm.mux, "GET", base+"/lesson-plans/preview/storefront/"+tm.lessonID, "")
+	assertStatus(t, w, 200)
+	if w.Header().Get("Deprecation") != "" {
+		t.Errorf("GET /lesson-plans/preview should not carry Deprecation header")
+	}
+	if strings.TrimSpace(w.Body.String()) != oldBody {
+		t.Fatalf("preview alias != prompt: %s vs %s", w.Body.String(), oldBody)
+	}
+	// 不存在的案例 → 404
+	w = request(t, tm.mux, "GET", base+"/lesson-plans/preview/nope/"+tm.lessonID, "")
+	assertStatus(t, w, 404)
 }

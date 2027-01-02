@@ -28,16 +28,28 @@ func validateCri(c *domain.Criterion) string {
 	return ""
 }
 
-// ListAll 全局列表：标准清单导出 / 快照注册管道的数据源。
+// ListAll 全局列表（旧名路由 /criteria，响应带 Deprecation 头）：标准清单导出 / 快照注册管道的数据源。
 // GET /criteria
 func (h *CriterionHandler) ListAll(w http.ResponseWriter, r *http.Request) {
+	markDeprecated(w)
+	h.listAll(w, r)
+}
+
+// listAll 是全局清单读取核心：新名 /rubrics 与旧名 /criteria 共用。
+func (h *CriterionHandler) listAll(w http.ResponseWriter, r *http.Request) {
 	setETag(w, h.store.ETag())
 	writeJSON(w, http.StatusOK, normalizeCriterionCopies(h.store.List()))
 }
 
-// ListByLesson 列出指定课时的所有验收标准。
+// ListByLesson 列出指定课时的所有验收标准（旧名路由，响应带 Deprecation 头）。
 // GET /lessons/{lessonId}/criteria
 func (h *CriterionHandler) ListByLesson(w http.ResponseWriter, r *http.Request) {
+	markDeprecated(w)
+	h.listByLesson(w, r)
+}
+
+// listByLesson 是课时验收标准清单读取核心：新名 /rubrics 与旧名 /criteria 共用。
+func (h *CriterionHandler) listByLesson(w http.ResponseWriter, r *http.Request) {
 	lessonID := r.PathValue("lessonId")
 	if _, ok := h.lessonStore.Get(lessonID); !ok {
 		http.Error(w, `{"error":"lesson not found"}`, http.StatusNotFound)
@@ -51,9 +63,15 @@ func (h *CriterionHandler) ListByLesson(w http.ResponseWriter, r *http.Request) 
 	writeJSON(w, http.StatusOK, normalizeCriterionCopies(out))
 }
 
-// CreateByLesson 在指定课时下创建验收标准。title 全局唯一。
+// CreateByLesson 在指定课时下创建验收标准（旧名路由，响应带 Deprecation 头）。title 全局唯一。
 // POST /lessons/{lessonId}/criteria
 func (h *CriterionHandler) CreateByLesson(w http.ResponseWriter, r *http.Request) {
+	markDeprecated(w)
+	h.createByLesson(w, r)
+}
+
+// createByLesson 是课时验收标准创建核心：新名 /rubrics 与旧名 /criteria 共用。
+func (h *CriterionHandler) createByLesson(w http.ResponseWriter, r *http.Request) {
 	lessonID := r.PathValue("lessonId")
 	if _, ok := h.lessonStore.Get(lessonID); !ok {
 		http.Error(w, `{"error":"lesson not found"}`, http.StatusNotFound)
@@ -62,17 +80,29 @@ func (h *CriterionHandler) CreateByLesson(w http.ResponseWriter, r *http.Request
 	h.create(w, r, lessonID, "")
 }
 
-// ListByScene 列出指定场景的验收标准（场景级）。
+// ListByScene 列出指定场景的验收标准（场景级；旧名路由，响应带 Deprecation 头）。
 // GET /scenes/{sceneId}/criteria
 func (h *CriterionHandler) ListByScene(w http.ResponseWriter, r *http.Request) {
+	markDeprecated(w)
+	h.listByScene(w, r)
+}
+
+// listByScene 是场景级验收标准清单读取核心：旧名路由 /scenes/{id}/criteria 专用。
+func (h *CriterionHandler) listByScene(w http.ResponseWriter, r *http.Request) {
 	sceneID := r.PathValue("sceneId")
 	setETag(w, h.store.ETag())
 	writeJSON(w, http.StatusOK, normalizeCriterionCopies(h.store.ListWhere("sceneId", sceneID)))
 }
 
-// CreateByScene 在指定场景下创建验收标准（场景级）：自动回填所属课时。
+// CreateByScene 在指定场景下创建验收标准（场景级；旧名路由，响应带 Deprecation 头）：自动回填所属课时。
 // POST /scenes/{sceneId}/criteria
 func (h *CriterionHandler) CreateByScene(w http.ResponseWriter, r *http.Request) {
+	markDeprecated(w)
+	h.createByScene(w, r)
+}
+
+// createByScene 是场景级验收标准创建核心：旧名路由 /scenes/{id}/criteria 专用。
+func (h *CriterionHandler) createByScene(w http.ResponseWriter, r *http.Request) {
 	sceneID := r.PathValue("sceneId")
 	sc, ok := h.sceneStore.Get(sceneID)
 	if !ok {
@@ -124,7 +154,14 @@ func appendUnique(ids []string, id string) []string {
 	return append(ids, id)
 }
 
+// Get GET /criteria/{id}（旧名路由，响应带 Deprecation 头）。
 func (h *CriterionHandler) Get(w http.ResponseWriter, r *http.Request) {
+	markDeprecated(w)
+	h.get(w, r)
+}
+
+// get 是验收标准读取核心：新名 /rubrics/{id} 与旧名 /criteria/{id} 共用。
+func (h *CriterionHandler) get(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
 	c, ok := h.store.Get(id)
 	if !ok {
@@ -135,7 +172,14 @@ func (h *CriterionHandler) Get(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, normalizeCriterionCopy(c))
 }
 
+// Update PUT /criteria/{id}（旧名路由，响应带 Deprecation 头）。
 func (h *CriterionHandler) Update(w http.ResponseWriter, r *http.Request) {
+	markDeprecated(w)
+	h.update(w, r)
+}
+
+// update 是验收标准更新核心：新名 /rubrics/{id} 与旧名 /criteria/{id} 共用。
+func (h *CriterionHandler) update(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
 	if !requireIfMatch(w, r, h.store.ETag()) {
 		return
@@ -208,7 +252,14 @@ func (h *CriterionHandler) Update(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, normalizeCriterionCopy(updated))
 }
 
+// Delete DELETE /criteria/{id}（旧名路由，响应带 Deprecation 头）。
 func (h *CriterionHandler) Delete(w http.ResponseWriter, r *http.Request) {
+	markDeprecated(w)
+	h.delete(w, r)
+}
+
+// delete 是验收标准删除核心：新名 /rubrics/{id} 与旧名 /criteria/{id} 共用。
+func (h *CriterionHandler) delete(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
 	c, ok := h.store.Get(id)
 	if !ok || !h.store.Delete(id) {
@@ -239,26 +290,26 @@ func removeID(ids []string, target string) []string {
 
 // —— 评分细则 Rubric（Criterion 的新名；与 /criteria 同存储、同响应）——
 
-// ListAllRubrics GET /rubrics（与 /criteria 同存储）。
-func (h *CriterionHandler) ListAllRubrics(w http.ResponseWriter, r *http.Request) { h.ListAll(w, r) }
+// ListAllRubrics GET /rubrics（与 /criteria 同存储；新名不加 Deprecation 头）。
+func (h *CriterionHandler) ListAllRubrics(w http.ResponseWriter, r *http.Request) { h.listAll(w, r) }
 
-// GetRubric GET /rubrics/{id}（与 /criteria/{id} 同存储）。
-func (h *CriterionHandler) GetRubric(w http.ResponseWriter, r *http.Request) { h.Get(w, r) }
+// GetRubric GET /rubrics/{id}（与 /criteria/{id} 同存储；新名不加 Deprecation 头）。
+func (h *CriterionHandler) GetRubric(w http.ResponseWriter, r *http.Request) { h.get(w, r) }
 
-// UpdateRubric PUT /rubrics/{id}（与 /criteria/{id} 同存储）。
-func (h *CriterionHandler) UpdateRubric(w http.ResponseWriter, r *http.Request) { h.Update(w, r) }
+// UpdateRubric PUT /rubrics/{id}（与 /criteria/{id} 同存储；新名不加 Deprecation 头）。
+func (h *CriterionHandler) UpdateRubric(w http.ResponseWriter, r *http.Request) { h.update(w, r) }
 
-// DeleteRubric DELETE /rubrics/{id}（与 /criteria/{id} 同存储）。
-func (h *CriterionHandler) DeleteRubric(w http.ResponseWriter, r *http.Request) { h.Delete(w, r) }
+// DeleteRubric DELETE /rubrics/{id}（与 /criteria/{id} 同存储；新名不加 Deprecation 头）。
+func (h *CriterionHandler) DeleteRubric(w http.ResponseWriter, r *http.Request) { h.delete(w, r) }
 
-// ListRubricsByLesson GET /lessons/{lessonId}/rubrics（与 /lessons/{id}/criteria 同存储）。
+// ListRubricsByLesson GET /lessons/{lessonId}/rubrics（与 /lessons/{id}/criteria 同存储；新名不加 Deprecation 头）。
 func (h *CriterionHandler) ListRubricsByLesson(w http.ResponseWriter, r *http.Request) {
-	h.ListByLesson(w, r)
+	h.listByLesson(w, r)
 }
 
-// CreateRubricByLesson POST /lessons/{lessonId}/rubrics（与 /lessons/{id}/criteria 同存储）。
+// CreateRubricByLesson POST /lessons/{lessonId}/rubrics（与 /lessons/{id}/criteria 同存储；新名不加 Deprecation 头）。
 func (h *CriterionHandler) CreateRubricByLesson(w http.ResponseWriter, r *http.Request) {
-	h.CreateByLesson(w, r)
+	h.createByLesson(w, r)
 }
 
 // ListRubricsBySection GET /sections/{sectionId}/rubrics（与 /scenes/{id}/criteria 同存储）。

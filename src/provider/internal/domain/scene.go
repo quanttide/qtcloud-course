@@ -22,7 +22,8 @@ type Scene struct {
 	Choices   []Choice  `json:"choices"`             // 分支选项（空数组表示终结）
 	SortOrder int       `json:"sortOrder,omitempty"` // 排序序号（场景顺序）
 	// Criteria 引用本场景完成的验收标准（每步判定——与课时级同构，
-	// 课时总验收 = 场景全过 + 跨场景约束）。
+	// 课时总验收 = 场景全过 + 跨场景约束）。旧字段（已弃用，收口后删）；
+	// 新名 RubricIDs（评分细则），读接口拿旧名路由时两字段并存。
 	Criteria []string `json:"criteria,omitempty"`
 	// RubricIDs 是 Criteria 的新名（评分细则）；双读双写见 NormalizeScene。
 	RubricIDs []string `json:"rubricIds,omitempty"`

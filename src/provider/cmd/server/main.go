@@ -238,6 +238,8 @@ func buildMux(auth *identity.Client, ch *handler.CourseHandler, crh *handler.Cou
 	mux.HandleFunc(http.MethodGet+" /courses/{courseId}/cases/{version}", exh.GetCase)
 	mux.HandleFunc(http.MethodPut+" /courses/{courseId}/cases/{version}", admin(exh.PutCase))
 	mux.HandleFunc(http.MethodGet+" /courses/{courseId}/prompt/{example}/{lessonId}", ph.Prompt)
+	// 备课预览（新名；与 /prompt 同存储、同响应）
+	mux.HandleFunc(http.MethodGet+" /courses/{courseId}/lesson-plans/preview/{case}/{lessonId}", ph.PromptPreview)
 	mux.HandleFunc(http.MethodPost+" /courses/{courseId}/plans", admin(ph.Create))
 	mux.HandleFunc(http.MethodGet+" /courses/{courseId}/plans", ph.List)
 	// 教案（LessonPlan，新名；与 /plans 同存储）

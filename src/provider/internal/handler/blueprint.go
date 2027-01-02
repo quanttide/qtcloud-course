@@ -20,8 +20,14 @@ func NewBlueprintHandler(s BlueprintStorer, cs CourseStorer, ls LessonStorer) *B
 	return &BlueprintHandler{store: s, courseStore: cs, lessonStore: ls}
 }
 
-// Get GET /courses/{courseId}/blueprint：课程蓝图。
+// Get GET /courses/{courseId}/blueprint：课程蓝图（旧名路由，响应带 Deprecation 头）。
 func (h *BlueprintHandler) Get(w http.ResponseWriter, r *http.Request) {
+	markDeprecated(w)
+	h.get(w, r)
+}
+
+// get 是课程蓝图读取核心：新名路由 /outline 与旧名路由 /blueprint 共用。
+func (h *BlueprintHandler) get(w http.ResponseWriter, r *http.Request) {
 	bp, ok := h.store.Get(r.PathValue("courseId"))
 	if !ok {
 		http.Error(w, `{"error":"blueprint not found"}`, http.StatusNotFound)
@@ -31,8 +37,14 @@ func (h *BlueprintHandler) Get(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, domain.NormalizeOutline(bp))
 }
 
-// Put PUT /courses/{courseId}/blueprint：更新课程蓝图（不存在则创建）。
+// Put PUT /courses/{courseId}/blueprint：更新课程蓝图（不存在则创建；旧名路由，响应带 Deprecation 头）。
 func (h *BlueprintHandler) Put(w http.ResponseWriter, r *http.Request) {
+	markDeprecated(w)
+	h.put(w, r)
+}
+
+// put 是课程蓝图写入核心：新名路由 /outline 与旧名路由 /blueprint 共用。
+func (h *BlueprintHandler) put(w http.ResponseWriter, r *http.Request) {
 	courseID := r.PathValue("courseId")
 	if _, ok := h.courseStore.Get(courseID); !ok {
 		http.Error(w, `{"error":"course not found"}`, http.StatusNotFound)
@@ -71,11 +83,11 @@ func (h *BlueprintHandler) Put(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusCreated, created)
 }
 
-// GetOutline GET /courses/{courseId}/outline：课程大纲（与 /blueprint 同存储、同响应）。
-func (h *BlueprintHandler) GetOutline(w http.ResponseWriter, r *http.Request) { h.Get(w, r) }
+// GetOutline GET /courses/{courseId}/outline：课程大纲（与 /blueprint 同存储、同响应；新名不加 Deprecation 头）。
+func (h *BlueprintHandler) GetOutline(w http.ResponseWriter, r *http.Request) { h.get(w, r) }
 
-// PutOutline PUT /courses/{courseId}/outline：更新课程大纲（与 /blueprint 同存储）。
-func (h *BlueprintHandler) PutOutline(w http.ResponseWriter, r *http.Request) { h.Put(w, r) }
+// PutOutline PUT /courses/{courseId}/outline：更新课程大纲（与 /blueprint 同存储；新名不加 Deprecation 头）。
+func (h *BlueprintHandler) PutOutline(w http.ResponseWriter, r *http.Request) { h.put(w, r) }
 
 // validate 校验蓝图引用的课时存在且属于本课程。
 func (h *BlueprintHandler) validate(bp *domain.Blueprint, courseID string) string {

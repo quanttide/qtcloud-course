@@ -2,6 +2,18 @@
 
 ## [Unreleased]
 
+## [0.3.1-alpha.6] - 2026-12-31
+
+### Added
+
+- 备课预览别名 `GET /courses/{courseId}/lesson-plans/preview/{case}/{lessonId}`，与 `/prompt/{example}/{lessonId}` 同存储、同响应（路径参数 `case` 即案例版本名）
+
+### Changed
+
+- 旧名路由响应加 `Deprecation: true` 响应头（旧字段 / 旧路由行为不变、不删，收口版连同旧名一起删）：`/blueprint`、`/scenes`（含 `/lessons/{id}/scenes`）、`/criteria`（含 `/lessons/{id}/criteria`、`/scenes/{id}/criteria`）、`/examples`、`/plans`、`/prompt/{example}/{lessonId}`；对应新名路由不加该头
+- 旧字段注释补齐收口说明：`Scene.Criteria`（`criteria`，新名 `rubricIds`）等
+- 单测：`plan_test.go`、`handler_test.go` 补旧名路由 200 且带 `Deprecation` 头、新名路由不带、备课预览别名与 `/prompt` 响应相等断言
+
 ## [0.3.1-alpha.5] - 2026-12-31
 
 ### Added

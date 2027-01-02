@@ -820,3 +820,87 @@ func TestSectionsDualReadWrite(t *testing.T) {
 		t.Fatalf("criterion should move to lesson-level: %v", data)
 	}
 }
+
+// 弃用标记（环节 / 验收标准）：旧名路由带 Deprecation 头，新名路由不带，行为不变。
+func TestDeprecationHeaders_SectionAndCriterion(t *testing.T) {
+	mux, _, _, _ := setupMux()
+
+	w := request(t, mux, "POST", "/courses", `{"title":"课","name":"depr","level":"大一"}`)
+	assertStatus(t, w, 201)
+	cid := decodeID(t, w)
+	w = request(t, mux, "POST", "/courses/"+cid+"/lessons", `{"title":"课时","content":"c/l/index.html"}`)
+	assertStatus(t, w, 201)
+	lid := decodeID(t, w)
+
+	// 环节：旧 /scenes 带 Deprecation 头，新 /sections 不带
+	w = request(t, mux, "POST", "/lessons/"+lid+"/scenes", `{"title":"旧名建"}`)
+	assertStatus(t, w, 201)
+	if w.Header().Get("Deprecation") == "" {
+		t.Errorf("POST /lessons/{id}/scenes missing Deprecation header")
+	}
+	sid := decodeID(t, w)
+	w = request(t, mux, "POST", "/lessons/"+lid+"/sections", `{"title":"新名建"}`)
+	assertStatus(t, w, 201)
+	if w.Header().Get("Deprecation") != "" {
+		t.Errorf("POST /lessons/{id}/sections should not carry Deprecation header")
+	}
+	sid2 := decodeID(t, w)
+	w = request(t, mux, "GET", "/lessons/"+lid+"/scenes", "")
+	assertStatus(t, w, 200)
+	if w.Header().Get("Deprecation") == "" {
+		t.Errorf("GET /lessons/{id}/scenes missing Deprecation header")
+	}
+	w = request(t, mux, "GET", "/lessons/"+lid+"/sections", "")
+	assertStatus(t, w, 200)
+	if w.Header().Get("Deprecation") != "" {
+		t.Errorf("GET /lessons/{id}/sections should not carry Deprecation header")
+	}
+	w = request(t, mux, "GET", "/scenes/"+sid, "")
+	assertStatus(t, w, 200)
+	if w.Header().Get("Deprecation") == "" {
+		t.Errorf("GET /scenes/{id} missing Deprecation header")
+	}
+	w = request(t, mux, "GET", "/sections/"+sid2, "")
+	assertStatus(t, w, 200)
+	if w.Header().Get("Deprecation") != "" {
+		t.Errorf("GET /sections/{id} should not carry Deprecation header")
+	}
+	w = request(t, mux, "PUT", "/scenes/"+sid, `{"title":"旧名改"}`)
+	assertStatus(t, w, 200)
+	if w.Header().Get("Deprecation") == "" {
+		t.Errorf("PUT /scenes/{id} missing Deprecation header")
+	}
+	w = request(t, mux, "PUT", "/sections/"+sid2, `{"title":"新名改"}`)
+	assertStatus(t, w, 200)
+	if w.Header().Get("Deprecation") != "" {
+		t.Errorf("PUT /sections/{id} should not carry Deprecation header")
+	}
+
+	// 验收标准：旧 /criteria 带 Deprecation 头，新 /rubrics 不带
+	w = request(t, mux, "POST", "/lessons/"+lid+"/criteria", `{"title":"旧名标准","description":"判定"}`)
+	assertStatus(t, w, 201)
+	if w.Header().Get("Deprecation") == "" {
+		t.Errorf("POST /lessons/{id}/criteria missing Deprecation header")
+	}
+	criID := decodeID(t, w)
+	w = request(t, mux, "POST", "/lessons/"+lid+"/rubrics", `{"title":"新名标准","description":"判定"}`)
+	assertStatus(t, w, 201)
+	if w.Header().Get("Deprecation") != "" {
+		t.Errorf("POST /lessons/{id}/rubrics should not carry Deprecation header")
+	}
+	w = request(t, mux, "GET", "/lessons/"+lid+"/criteria", "")
+	assertStatus(t, w, 200)
+	if w.Header().Get("Deprecation") == "" {
+		t.Errorf("GET /lessons/{id}/criteria missing Deprecation header")
+	}
+	w = request(t, mux, "GET", "/lessons/"+lid+"/rubrics", "")
+	assertStatus(t, w, 200)
+	if w.Header().Get("Deprecation") != "" {
+		t.Errorf("GET /lessons/{id}/rubrics should not carry Deprecation header")
+	}
+	w = request(t, mux, "PUT", "/criteria/"+criID, `{"title":"旧名标准","description":"判定2"}`)
+	assertStatus(t, w, 200)
+	if w.Header().Get("Deprecation") == "" {
+		t.Errorf("PUT /criteria/{id} missing Deprecation header")
+	}
+}

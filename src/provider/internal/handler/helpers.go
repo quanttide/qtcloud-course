@@ -19,6 +19,12 @@ func writeJSON(w http.ResponseWriter, status int, v any) {
 	json.NewEncoder(w).Encode(v)
 }
 
+// markDeprecated 给旧名路由的响应加 Deprecation 头（旧字段 / 旧路由行为不变、不删，
+// 到 0.4.0 收口时连同旧名一起删）。新名路由不加这个头。
+func markDeprecated(w http.ResponseWriter) {
+	w.Header().Set("Deprecation", "true")
+}
+
 // setETag 写入当前表快照的 ETag（背后整份对象的哈希）。
 func setETag(w http.ResponseWriter, etag string) {
 	if etag != "" {

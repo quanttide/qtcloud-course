@@ -32,8 +32,19 @@ func NewPlanHandler(plans PlanStorer, courses CourseStorer, lessons LessonStorer
 	}
 }
 
-// Prompt GET /courses/{courseId}/prompt/{example}/{lessonId}：组装提示词预览，不调用大模型、不花钱。
+// Prompt GET /courses/{courseId}/prompt/{example}/{lessonId}：组装提示词预览（旧名路由，响应带 Deprecation 头），不调用大模型、不花钱。
 func (h *PlanHandler) Prompt(w http.ResponseWriter, r *http.Request) {
+	markDeprecated(w)
+	h.prompt(w, r, r.PathValue("example"))
+}
+
+// PromptPreview GET /courses/{courseId}/lesson-plans/preview/{case}/{lessonId}：备课预览（新名路由，与 /prompt 等价）。
+func (h *PlanHandler) PromptPreview(w http.ResponseWriter, r *http.Request) {
+	h.prompt(w, r, r.PathValue("case"))
+}
+
+// prompt 是备课预览核心：新名 /lesson-plans/preview/{case}/{lessonId} 与旧名 /prompt/{example}/{lessonId} 共用。
+func (h *PlanHandler) prompt(w http.ResponseWriter, r *http.Request, caseVersion string) {
 	courseID := r.PathValue("courseId")
 	if _, ok := h.courses.Get(courseID); !ok {
 		http.Error(w, `{"error":"course not found"}`, http.StatusNotFound)
@@ -48,7 +59,7 @@ func (h *PlanHandler) Prompt(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, `{"error":"lesson blueprint missing"}`, http.StatusBadRequest)
 		return
 	}
-	example, ok := h.examples.Get(exampleKey(courseID, r.PathValue("example")))
+	example, ok := h.examples.Get(exampleKey(courseID, caseVersion))
 	if !ok {
 		http.Error(w, `{"error":"example not found"}`, http.StatusNotFound)
 		return
@@ -59,9 +70,15 @@ func (h *PlanHandler) Prompt(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// Create POST /courses/{courseId}/plans：生成计划。
+// Create POST /courses/{courseId}/plans：生成计划（旧名路由，响应带 Deprecation 头）。
 // 请求体指定 example 与 scope（章名、课时 ID 或 all）；同键已有计划则覆盖重生成。
 func (h *PlanHandler) Create(w http.ResponseWriter, r *http.Request) {
+	markDeprecated(w)
+	h.create(w, r)
+}
+
+// create 是教案组装核心：新名 /lesson-plans 与旧名 /plans 共用。
+func (h *PlanHandler) create(w http.ResponseWriter, r *http.Request) {
 	courseID := r.PathValue("courseId")
 	if _, ok := h.courses.Get(courseID); !ok {
 		http.Error(w, `{"error":"course not found"}`, http.StatusNotFound)
@@ -143,8 +160,14 @@ func (h *PlanHandler) Create(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusCreated, created)
 }
 
-// List GET /courses/{courseId}/plans：计划取回，可按 example 与 scope 过滤。
+// List GET /courses/{courseId}/plans：计划取回（旧名路由，响应带 Deprecation 头），可按 example 与 scope 过滤。
 func (h *PlanHandler) List(w http.ResponseWriter, r *http.Request) {
+	markDeprecated(w)
+	h.list(w, r)
+}
+
+// list 是教案清单读取核心：新名 /lesson-plans 与旧名 /plans 共用。
+func (h *PlanHandler) list(w http.ResponseWriter, r *http.Request) {
 	courseID := r.PathValue("courseId")
 	example := r.URL.Query().Get("example")
 	scope := r.URL.Query().Get("scope")
@@ -194,9 +217,9 @@ func planKey(courseID, example, scope string) string {
 
 // —— 教案 LessonPlan（Plan 新名；与 /plans 同存储、同响应）——
 
-// ListLessonPlans GET /courses/{courseId}/lesson-plans（与 /plans 同存储）。
-func (h *PlanHandler) ListLessonPlans(w http.ResponseWriter, r *http.Request) { h.List(w, r) }
+// ListLessonPlans GET /courses/{courseId}/lesson-plans（与 /plans 同存储；新名不加 Deprecation 头）。
+func (h *PlanHandler) ListLessonPlans(w http.ResponseWriter, r *http.Request) { h.list(w, r) }
 
-// CreateLessonPlan POST /courses/{courseId}/lesson-plans（与 /plans 同存储）。
+// CreateLessonPlan POST /courses/{courseId}/lesson-plans（与 /plans 同存储；新名不加 Deprecation 头）。
 // 请求体与响应不变（example / scope），条数守恒 checks 沿用。
-func (h *PlanHandler) CreateLessonPlan(w http.ResponseWriter, r *http.Request) { h.Create(w, r) }
+func (h *PlanHandler) CreateLessonPlan(w http.ResponseWriter, r *http.Request) { h.create(w, r) }
