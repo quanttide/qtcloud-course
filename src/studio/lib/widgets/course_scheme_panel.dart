@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../models/studio_models.dart';
 import '../theme/studio_theme.dart';
 
-/// 课程需求、课程意图、课程蓝图、例子版本与计划组装。
+/// 课程需求、课程意图、课程大纲、案例版本与备课。
 class CourseSchemePanel extends StatefulWidget {
   const CourseSchemePanel({
     super.key,
@@ -20,12 +20,12 @@ class CourseSchemePanel extends StatefulWidget {
 
   final StudioCourse course;
   final List<StudioLesson> lessons;
-  final CourseBlueprint? blueprint;
-  final List<CourseExample> examples;
-  final List<Plan> plans;
+  final Outline? blueprint;
+  final List<Case> examples;
+  final List<LessonPlan> plans;
   final VoidCallback onEditBlueprint;
   final VoidCallback onAddExample;
-  final ValueChanged<CourseExample> onEditExample;
+  final ValueChanged<Case> onEditExample;
   final Future<void> Function(String example, String scope) onCreatePlan;
 
   @override
@@ -138,19 +138,19 @@ class _CourseSchemePanelState extends State<CourseSchemePanel> {
                 spacing: 12,
                 runSpacing: 8,
                 children: [
-                  const _SectionTitle('课程蓝图'),
+                  const _SectionTitle('课程大纲'),
                   OutlinedButton.icon(
                     key: const ValueKey('edit-blueprint'),
                     onPressed: widget.onEditBlueprint,
                     icon: const Icon(Icons.add, size: 18),
-                    label: Text(blueprint == null ? '新建蓝图' : '编辑蓝图'),
+                    label: Text(blueprint == null ? '新建大纲' : '编辑大纲'),
                   ),
                 ],
               ),
               const SizedBox(height: 14),
               if (blueprint == null || blueprint.chapters.isEmpty)
                 const Text(
-                  '还没有课程蓝图。蓝图按章组织课时，供计划组装使用。',
+                  '还没有课程大纲。大纲按章组织课时，供备课使用。',
                   style: TextStyle(fontSize: 14, color: StudioColors.muted),
                 )
               else
@@ -187,19 +187,19 @@ class _CourseSchemePanelState extends State<CourseSchemePanel> {
                 spacing: 12,
                 runSpacing: 8,
                 children: [
-                  const _SectionTitle('例子版本'),
+                  const _SectionTitle('案例版本'),
                   OutlinedButton.icon(
                     key: const ValueKey('add-example'),
                     onPressed: widget.onAddExample,
                     icon: const Icon(Icons.add, size: 18),
-                    label: const Text('新建例子'),
+                    label: const Text('新建案例'),
                   ),
                 ],
               ),
               const SizedBox(height: 14),
               if (widget.examples.isEmpty)
                 const Text(
-                  '还没有例子版本。例子是计划组装的输入，换例子只改这一层。',
+                  '还没有案例版本。案例是备课的输入，换案例只改这一层。',
                   style: TextStyle(fontSize: 14, color: StudioColors.muted),
                 )
               else
@@ -230,16 +230,16 @@ class _CourseSchemePanelState extends State<CourseSchemePanel> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const _SectionTitle('计划组装'),
+              const _SectionTitle('备课'),
               const SizedBox(height: 6),
               const Text(
-                '蓝图给结构与验收文案，例子填名物，组装出正式计划文本。计划是生成结果，不会改写课时、场景与验收标准；蓝图或例子修改后需重新生成。',
+                '大纲给结构与评分细则文案，案例填名物，备课出正式教案文本。教案是生成结果，不会改写课时、环节与评分细则；大纲或案例修改后需重新生成。',
                 style: TextStyle(fontSize: 13, color: StudioColors.muted),
               ),
               const SizedBox(height: 14),
               if (blueprint == null || _exampleVersion == null) ...[
                 const Text(
-                  '需要先有课程蓝图与例子版本，才能生成计划。',
+                  '需要先有课程大纲与案例版本，才能生成教案。',
                   style: TextStyle(fontSize: 14, color: StudioColors.muted),
                 ),
               ] else
@@ -254,7 +254,7 @@ class _CourseSchemePanelState extends State<CourseSchemePanel> {
                         key: ValueKey('plan-example-${_exampleVersion ?? ''}'),
                         initialValue: _exampleVersion,
                         isExpanded: true,
-                        decoration: const InputDecoration(labelText: '例子版本'),
+                        decoration: const InputDecoration(labelText: '案例版本'),
                         items: [
                           for (final example in widget.examples)
                             DropdownMenuItem(
@@ -278,7 +278,7 @@ class _CourseSchemePanelState extends State<CourseSchemePanel> {
                         key: ValueKey('plan-scope-$_scope'),
                         initialValue: _scope,
                         isExpanded: true,
-                        decoration: const InputDecoration(labelText: '组装范围'),
+                        decoration: const InputDecoration(labelText: '备课范围'),
                         items: [
                           for (final option in scopes)
                             DropdownMenuItem(
@@ -304,14 +304,14 @@ class _CourseSchemePanelState extends State<CourseSchemePanel> {
                               child: CircularProgressIndicator(strokeWidth: 2),
                             )
                           : const Icon(Icons.auto_awesome, size: 18),
-                      label: Text(_generating ? '生成中…' : '生成计划'),
+                      label: Text(_generating ? '生成中…' : '生成教案'),
                     ),
                   ],
                 ),
               const SizedBox(height: 16),
               if (widget.plans.isEmpty)
                 const Text(
-                  '还没有已生成的计划。',
+                  '还没有已生成的教案。',
                   style: TextStyle(fontSize: 14, color: StudioColors.muted),
                 )
               else
@@ -436,7 +436,7 @@ class _ChapterRow extends StatelessWidget {
   });
 
   final int index;
-  final BlueprintChapter chapter;
+  final OutlineChapter chapter;
   final String Function(String) lessonTitle;
 
   @override
@@ -497,7 +497,7 @@ class _ChapterRow extends StatelessWidget {
 class _ExampleRow extends StatelessWidget {
   const _ExampleRow({required this.example, required this.onEdit});
 
-  final CourseExample example;
+  final Case example;
   final VoidCallback onEdit;
 
   @override
@@ -551,7 +551,7 @@ class _ExampleRow extends StatelessWidget {
 class _PlanCard extends StatelessWidget {
   const _PlanCard({required this.plan, required this.lessonTitle});
 
-  final Plan plan;
+  final LessonPlan plan;
   final String Function(String) lessonTitle;
 
   @override
@@ -567,7 +567,7 @@ class _PlanCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            '例子 ${plan.example} · 范围 ${plan.scope}',
+            '案例 ${plan.example} · 范围 ${plan.scope}',
             style: const TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w600,
@@ -577,7 +577,7 @@ class _PlanCard extends StatelessWidget {
           const SizedBox(height: 10),
           if (plan.lessons.isEmpty)
             const Text(
-              '这个计划没有课时',
+              '这个教案没有课时',
               style: TextStyle(fontSize: 13, color: StudioColors.muted),
             )
           else
@@ -594,7 +594,7 @@ class _PlanCard extends StatelessWidget {
               ),
               const SizedBox(height: 4),
               Text(
-                '场景 ${lesson.checks.scenes} · 验收标准 ${lesson.checks.criteria}',
+                '环节 ${lesson.checks.scenes} · 评分细则 ${lesson.checks.criteria}',
                 style: const TextStyle(
                   fontSize: 12.5,
                   color: StudioColors.muted,
@@ -603,7 +603,7 @@ class _PlanCard extends StatelessWidget {
               if (lesson.scenes.isNotEmpty) ...[
                 const SizedBox(height: 6),
                 Text(
-                  '场景：${lesson.scenes.join(' / ')}',
+                  '环节：${lesson.scenes.join(' / ')}',
                   style: const TextStyle(
                     fontSize: 13,
                     height: 1.5,
@@ -614,7 +614,7 @@ class _PlanCard extends StatelessWidget {
               if (lesson.criteria.isNotEmpty) ...[
                 const SizedBox(height: 4),
                 Text(
-                  '验收：${lesson.criteria.join(' / ')}',
+                  '评分细则：${lesson.criteria.join(' / ')}',
                   style: const TextStyle(
                     fontSize: 13,
                     height: 1.5,

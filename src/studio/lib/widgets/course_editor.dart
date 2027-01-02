@@ -233,7 +233,7 @@ class _CourseEditorState extends State<CourseEditor> {
                 ),
                 const SizedBox(height: 4),
                 const Text(
-                  '课程希望带来的转变，作为计划组装的判断依据。',
+                  '课程希望带来的转变，作为备课的判断依据。',
                   style: TextStyle(fontSize: 13, color: StudioColors.muted),
                 ),
                 const SizedBox(height: 12),

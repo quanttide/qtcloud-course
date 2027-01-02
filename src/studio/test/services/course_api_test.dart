@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:quanttide_course/quanttide_course.dart' as qc;
 import 'package:qtcloud_course_studio/models/studio_models.dart';
 import 'package:qtcloud_course_studio/services/course_api.dart';
 
@@ -133,7 +132,7 @@ void main() {
     expect(jsonDecode(seen.body)['name'], 'prod');
   });
 
-  test('Criterion 创建按 sceneId 选择课时级或场景级子路由', () async {
+  test('评分细则创建按 sectionId 选择课时级或环节级子路由', () async {
     final paths = <String>[];
     final client = MockClient((request) async {
       paths.add(request.url.path);
@@ -141,7 +140,7 @@ void main() {
         jsonEncode({
           'id': 'cri-1',
           'lessonId': 'less-1',
-          'sceneId': request.url.path.contains('/scenes/') ? 'scen-1' : null,
+          'sectionId': request.url.path.contains('/sections/') ? 'scen-1' : null,
           'title': '标准',
           'description': '判定',
         }),
@@ -155,19 +154,19 @@ void main() {
       tokenProvider: () async => 'admin-token',
     );
 
-    await api.createCriterion(
-      qc.Criterion(id: '', lessonId: 'less-1', title: '标准', description: '判定'),
+    await api.createRubric(
+      Rubric(id: '', lessonId: 'less-1', title: '标准', description: '判定'),
     );
-    await api.createCriterion(
-      qc.Criterion(
+    await api.createRubric(
+      Rubric(
         id: '',
         lessonId: 'less-1',
-        sceneId: 'scen-1',
+        sectionId: 'scen-1',
         title: '标准2',
         description: '判定2',
       ),
     );
-    expect(paths, ['/lessons/less-1/criteria', '/scenes/scen-1/criteria']);
+    expect(paths, ['/lessons/less-1/rubrics', '/sections/scen-1/rubrics']);
   });
 
   test('路径参数做 URL 编码，更新与删除走对应资源路径', () async {
@@ -345,7 +344,7 @@ void main() {
     expect(body['intent']['content'], '体会软件核心被复用');
   });
 
-  test('课程蓝图：404 视为未设置，保存走 PUT /courses/{id}/blueprint', () async {
+  test('课程大纲：404 视为未设置（新路由回退旧路由），保存走 PUT /courses/{id}/outline', () async {
     final paths = <String>[];
     final client = MockClient((request) async {
       paths.add('${request.method} ${request.url.path}');
@@ -365,23 +364,24 @@ void main() {
       tokenProvider: () async => 'admin-token',
     );
 
-    expect(await api.getCourseBlueprint('cour-1'), isNull);
-    final saved = await api.saveCourseBlueprint(
+    expect(await api.getOutline('cour-1'), isNull);
+    final saved = await api.saveOutline(
       'cour-1',
-      const CourseBlueprint(
+      const Outline(
         chapters: [
-          BlueprintChapter(name: '第一章', lessons: ['less-1']),
+          OutlineChapter(name: '第一章', lessons: ['less-1']),
         ],
       ),
     );
     expect(saved.chapters.single.lessons, ['less-1']);
     expect(paths, [
+      'GET /courses/cour-1/outline',
       'GET /courses/cour-1/blueprint',
-      'PUT /courses/cour-1/blueprint',
+      'PUT /courses/cour-1/outline',
     ]);
   });
 
-  test('例子版本：清单、单个取回与写入路径', () async {
+  test('案例版本：清单、单个取回与写入路径', () async {
     final seen = <String>[];
     final client = MockClient((request) async {
       seen.add('${request.method} ${request.url.path}');
@@ -398,7 +398,7 @@ void main() {
           },
         },
       };
-      if (request.method == 'GET' && request.url.path.endsWith('/examples')) {
+      if (request.method == 'GET' && request.url.path.endsWith('/cases')) {
         return http.Response(
           jsonEncode([example]),
           200,
@@ -424,34 +424,34 @@ void main() {
       tokenProvider: () async => 'admin-token',
     );
 
-    final list = await api.listExamples('cour-1');
+    final list = await api.listCases('cour-1');
     expect(list.single.version, 'storefront');
-    final one = await api.getExample('cour-1', 'storefront');
+    final one = await api.getCase('cour-1', 'storefront');
     expect(one?.lessons['less-1']?.fills.single, '壳＝城市地图');
-    await api.saveExample(
+    await api.saveCase(
       'cour-1',
       'storefront',
-      const CourseExample(
+      const Case(
         label: '门店中心版',
         workForm: '门店主页',
         lessons: {
-          'less-1': ExampleLesson(title: '做出城市地图', fills: ['壳＝城市地图']),
+          'less-1': CaseLesson(title: '做出城市地图', fills: ['壳＝城市地图']),
         },
       ),
     );
     expect(seen, [
-      'GET /courses/cour-1/examples',
-      'GET /courses/cour-1/examples/storefront',
-      'PUT /courses/cour-1/examples/storefront',
+      'GET /courses/cour-1/cases',
+      'GET /courses/cour-1/cases/storefront',
+      'PUT /courses/cour-1/cases/storefront',
     ]);
   });
 
-  test('提示词预览与计划：POST 带 example/scope，GET 带过滤查询', () async {
+  test('备课预览与教案：POST 带 example/scope，GET 带过滤查询', () async {
     late http.Request planCreate;
     late http.Request planList;
     late http.Request prompt;
     final client = MockClient((request) async {
-      if (request.url.path.contains('/prompt/')) {
+      if (request.url.path.contains('/lesson-plans/preview/')) {
         prompt = request;
         return http.Response(
           jsonEncode({'system': 'sys', 'user': 'usr'}),
@@ -490,15 +490,18 @@ void main() {
       tokenProvider: () async => 'admin-token',
     );
 
-    final preview = await api.getPromptPreview(
+    final preview = await api.getPrepPreview(
       'cour-1',
       'storefront',
       'less-1',
     );
     expect(preview.user, 'usr');
-    expect(prompt.url.path, '/courses/cour-1/prompt/storefront/less-1');
+    expect(
+      prompt.url.path,
+      '/courses/cour-1/lesson-plans/preview/storefront/less-1',
+    );
 
-    final plan = await api.createPlan(
+    final plan = await api.createLessonPlan(
       'cour-1',
       example: 'storefront',
       scope: 'all',
@@ -510,8 +513,8 @@ void main() {
     });
     expect(planCreate.headers['Authorization'], 'Bearer admin-token');
 
-    await api.listPlans('cour-1', example: 'storefront', scope: '第一章 为自己');
-    expect(planList.url.path, '/courses/cour-1/plans');
+    await api.listLessonPlans('cour-1', example: 'storefront', scope: '第一章 为自己');
+    expect(planList.url.path, '/courses/cour-1/lesson-plans');
     expect(planList.url.queryParameters, {
       'example': 'storefront',
       'scope': '第一章 为自己',
@@ -546,5 +549,148 @@ void main() {
       'content': 'prod/l2/index.html',
     });
     expect(draft.status, 'draft');
+  });
+
+  test('兼容期读：新路由 404 时回退旧路由', () async {
+    final paths = <String>[];
+    final client = MockClient((request) async {
+      paths.add('${request.method} ${request.url.path}');
+      final p = request.url.path;
+      if (p.contains('/sections') || p.contains('/rubrics') ||
+          p.endsWith('/cases') || p.contains('/lesson-plans') ||
+          p.endsWith('/outline')) {
+        return http.Response(jsonEncode({'error': 'not found'}), 404);
+      }
+      if (p.endsWith('/scenes')) {
+        return http.Response(
+          jsonEncode([
+            {
+              'id': 'scen-1',
+              'lessonId': 'less-1',
+              'slug': 'open',
+              'choices': [
+                {'label': '继续', 'targetSceneId': 'scen-2'},
+              ],
+              'criteria': ['cri-1'],
+            },
+          ]),
+          200,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        );
+      }
+      if (p.endsWith('/examples')) {
+        return http.Response(
+          jsonEncode([
+            {
+              'id': 'cour-1:storefront',
+              'courseId': 'cour-1',
+              'version': 'storefront',
+              'label': '门店中心版',
+              'workForm': '门店主页',
+              'lessons': {},
+            },
+          ]),
+          200,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        );
+      }
+      if (p.endsWith('/prompt/storefront/less-1')) {
+        return http.Response(
+          jsonEncode({'system': 'sys', 'user': 'usr'}),
+          200,
+          headers: {'content-type': 'application/json; charset=utf-8'},
+        );
+      }
+      if (p.endsWith('/plans')) {
+        return http.Response(jsonEncode([]), 200);
+      }
+      return http.Response(jsonEncode({'chapters': []}), 200,
+          headers: {'content-type': 'application/json; charset=utf-8'});
+    });
+    final api = CourseApi(
+      client: client,
+      baseUrl: 'http://api.test',
+      tokenProvider: () async => 'admin-token',
+    );
+
+    final sections = await api.listSections('less-1');
+    expect(sections.single.choices.single.targetSectionId, 'scen-2');
+    expect(sections.single.rubricIds, ['cri-1']);
+    final cases = await api.listCases('cour-1');
+    expect(cases.single.version, 'storefront');
+    final preview = await api.getPrepPreview('cour-1', 'storefront', 'less-1');
+    expect(preview.user, 'usr');
+    expect(await api.listLessonPlans('cour-1'), isEmpty);
+    expect(await api.getOutline('cour-1'), isNotNull);
+
+    expect(paths, [
+      'GET /lessons/less-1/sections',
+      'GET /lessons/less-1/scenes',
+      'GET /courses/cour-1/cases',
+      'GET /courses/cour-1/examples',
+      'GET /courses/cour-1/lesson-plans/preview/storefront/less-1',
+      'GET /courses/cour-1/prompt/storefront/less-1',
+      'GET /courses/cour-1/lesson-plans',
+      'GET /courses/cour-1/plans',
+      'GET /courses/cour-1/outline',
+      'GET /courses/cour-1/blueprint',
+    ]);
+  });
+
+  test('兼容期字段：旧字段解析出新模型（goal / outline / sectionId / rubricIds）', () {
+    final course = StudioCourse.fromJson({
+      'id': 'cour-1',
+      'title': '课',
+      'name': 'c',
+      'level': '大一',
+      'description': 'd',
+      'requirement': {
+        'cards': [
+          {'content': '需求卡'},
+        ],
+      },
+      'intent': {
+        'cards': [
+          {'content': '意图卡'},
+        ],
+      },
+    });
+    expect(course.goal.cards.map((c) => c.content), ['需求卡', '意图卡']);
+
+    final lesson = StudioLesson.fromJson({
+      'title': '课时',
+      'courseId': 'cour-1',
+      'content': 'c/l/index.html',
+      'requirement': {'content': '课时需求'},
+      'intent': {'content': '课时意图'},
+      'blueprint': {
+        'scenes': ['环节一'],
+        'criteria': ['细则一'],
+      },
+    });
+    expect(lesson.goal.cards.map((c) => c.content), ['课时需求', '课时意图']);
+    expect(lesson.outline?.scenes, ['环节一']);
+
+    final section = Section.fromJson({
+      'id': 'scen-1',
+      'lessonId': 'less-1',
+      'slug': 'open',
+      'choices': [
+        {'label': '继续', 'targetSceneId': 'scen-2'},
+      ],
+      'criteria': ['cri-1'],
+    });
+    expect(section.choices.single.targetSectionId, 'scen-2');
+    expect(section.rubricIds, ['cri-1']);
+
+    final rubric = Rubric.fromJson({
+      'id': 'cri-1',
+      'lessonId': 'less-1',
+      'sceneId': 'scen-1',
+      'title': '细则',
+      'description': '判定',
+    });
+    expect(rubric.sectionId, 'scen-1');
+    expect(rubric.points, isNull);
   });
 }

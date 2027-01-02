@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:quanttide_course/quanttide_course.dart' as qc;
+
+import '../models/studio_models.dart';
 
 import '../theme/studio_theme.dart';
 
-/// 场景展示页：默认完整呈现单个场景，提供进入场景编辑器的入口。
+/// 环节展示页：默认完整呈现单个环节，提供进入环节编辑器的入口。
 ///
 /// 只读展示，不承载保存事务；编辑统一进入 [SceneEditor]。
 class SceneView extends StatelessWidget {
@@ -18,30 +19,30 @@ class SceneView extends StatelessWidget {
     required this.onBack,
   });
 
-  final qc.Scene scene;
+  final Section scene;
   final int sceneIndex;
-  final List<qc.Scene> scenes;
-  final List<qc.Criterion> criteria;
+  final List<Section> scenes;
+  final List<Rubric> criteria;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
   final VoidCallback onBack;
 
-  String _sceneTitle(String sceneId) {
+  String _sceneTitle(String sectionId) {
     for (final item in scenes) {
-      if (item.id == sceneId) {
+      if (item.id == sectionId) {
         return item.title?.trim().isNotEmpty == true
             ? item.title!.trim()
             : item.slug;
       }
     }
-    return sceneId;
+    return sectionId;
   }
 
   @override
   Widget build(BuildContext context) {
     final title = scene.title?.trim().isNotEmpty == true
         ? scene.title!.trim()
-        : '(未命名场景)';
+        : '(未命名环节)';
     final body = scene.body?.trim() ?? '';
     final videoUrl = scene.videoUrl?.trim() ?? '';
     final verifyTip = scene.verifyTip?.trim() ?? '';
@@ -75,11 +76,11 @@ class SceneView extends StatelessWidget {
                         key: const ValueKey('scene-view-edit'),
                         onPressed: onEdit,
                         icon: const Icon(Icons.edit_outlined, size: 18),
-                        label: const Text('编辑场景'),
+                        label: const Text('编辑环节'),
                       ),
                       StudioDangerOutlinedButton(
                         key: const ValueKey('scene-view-delete'),
-                        label: '删除场景',
+                        label: '删除环节',
                         onPressed: onDelete,
                       ),
                     ],
@@ -87,7 +88,7 @@ class SceneView extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 20),
-              StudioEyebrow('场景 / ${formatIndex(sceneIndex)}'),
+              StudioEyebrow('环节 / ${formatIndex(sceneIndex)}'),
               const SizedBox(height: 8),
               Text(
                 title,
@@ -113,8 +114,8 @@ class SceneView extends StatelessWidget {
                   spacing: 24,
                   runSpacing: 8,
                   children: [
-                    _MetaText(label: '场景 ID', value: scene.id),
-                    _MetaText(label: '场景 slug', value: scene.slug),
+                    _MetaText(label: '环节 ID', value: scene.id),
+                    _MetaText(label: '环节 slug', value: scene.slug),
                     _MetaText(
                       label: '排序号',
                       value: '${scene.sortOrder ?? sceneIndex}',
@@ -130,7 +131,7 @@ class SceneView extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     if (body.isEmpty)
-                      const _EmptyHint('还没有场景正文')
+                      const _EmptyHint('还没有环节正文')
                     else
                       Container(
                         padding: const EdgeInsets.all(14),
@@ -230,7 +231,7 @@ class SceneView extends StatelessWidget {
                                 color: StudioColors.cobalt,
                               ),
                               Text(
-                                '${_sceneTitle(choice.targetSceneId)}（${choice.targetSceneId}）',
+                                '${_sceneTitle(choice.targetSectionId)}（${choice.targetSectionId}）',
                                 style: const TextStyle(
                                   fontSize: 13,
                                   color: StudioColors.muted,
@@ -294,24 +295,24 @@ class SceneView extends StatelessWidget {
               const SizedBox(height: 16),
 
               _ViewSection(
-                title: '验收关联',
+                title: '评分细则关联',
                 trailing: Text(
-                  '已关联 ${scene.criteria.length} 项',
+                  '已关联 ${scene.rubricIds.length} 项',
                   style: const TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
                     color: StudioColors.cobalt,
                   ),
                 ),
-                child: scene.criteria.isEmpty
-                    ? const _EmptyHint('还没有关联验收标准')
+                child: scene.rubricIds.isEmpty
+                    ? const _EmptyHint('还没有关联评分细则')
                     : Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          for (var i = 0; i < scene.criteria.length; i++) ...[
+                          for (var i = 0; i < scene.rubricIds.length; i++) ...[
                             if (i > 0) const Divider(),
                             _LinkedCriterion(
-                              criterionId: scene.criteria[i],
+                              criterionId: scene.rubricIds[i],
                               criteria: criteria,
                             ),
                           ],
@@ -424,11 +425,11 @@ class _LinkedCriterion extends StatelessWidget {
   const _LinkedCriterion({required this.criterionId, required this.criteria});
 
   final String criterionId;
-  final List<qc.Criterion> criteria;
+  final List<Rubric> criteria;
 
   @override
   Widget build(BuildContext context) {
-    qc.Criterion? match;
+    Rubric? match;
     for (final criterion in criteria) {
       if (criterion.id == criterionId) {
         match = criterion;

@@ -2,6 +2,19 @@
 
 ## [Unreleased]
 
+## [0.2.1-alpha.1] - 2026-12-31
+
+### Added
+
+- 本地模型新增 `Goal`、`Outline`（原课程蓝图）、`LessonOutline`（原课时蓝图）、`Section`（原场景，含 `rubricIds`）、`Rubric`（原验收标准，含 `sectionId`、`points`）、`Case`（原例子版本）、`LessonPlan`（原计划）；旧类名留别名到收口
+- 课程 / 课时的 `goal` 字段解析与写回（读 `goal` 回退旧 `requirement` / `intent`，写 `goal` 与旧字段并存）；课时大纲 `outline` 与旧 `blueprint` 双写
+
+### Changed
+
+- `CourseRepository` 与 `CourseApi` 方法换新名并走新路由，读新路由 404 时回退旧路由：`listSections` / `createSection` / `updateSection` / `deleteSection`（`/lessons/{id}/sections`、`/sections/{id}`）、`listRubrics` / `createRubric` / `updateRubric` / `deleteRubric`（`/rubrics`、`/lessons/{id}/rubrics`、`/sections/{id}/rubrics`）、`getOutline` / `saveOutline`（`/courses/{id}/outline`）、`listCases` / `getCase` / `saveCase`（`/courses/{id}/cases`）、`getPrepPreview`（`/courses/{id}/lesson-plans/preview/{case}/{lessonId}`）、`listLessonPlans` / `createLessonPlan`（`/courses/{id}/lesson-plans`）
+- 界面文案换新：环节（原场景）、评分细则（原验收标准）、课程大纲 / 课时大纲（原蓝图）、案例（原例子）、教案（原计划）、备课（原组装）、备课预览（原提示词预览）
+- 测试：`course_api_test.dart` 路由断言换新并补新路由 404 回退旧路由、旧字段解析断言；`studio_screen_test.dart` 断言换新
+
 ## [0.2.0] - 2026-12-23
 
 ### Added

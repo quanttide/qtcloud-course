@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:quanttide_course/quanttide_course.dart' as qc;
+
+import '../models/studio_models.dart';
 
 import '../theme/studio_theme.dart';
 
-/// 场景编辑器：第一阶段核心创作界面，按五个分区组织内容，统一一次保存事务。
+/// 环节编辑器：第一阶段核心创作界面，按五个分区组织内容，统一一次保存事务。
 ///
-/// 同时只编辑一个场景；分区切换只切换展示内容，不拆分保存事务。
+/// 同时只编辑一个环节；分区切换只切换展示内容，不拆分保存事务。
 /// `onSave` 返回 false 时保留输入并留在工作区。
 class SceneEditor extends StatefulWidget {
   const SceneEditor({
@@ -19,9 +20,9 @@ class SceneEditor extends StatefulWidget {
   });
 
   final String lessonId;
-  final qc.Scene? scene;
-  final List<qc.Criterion> criteria;
-  final Future<bool> Function(qc.Scene draft) onSave;
+  final Section? scene;
+  final List<Rubric> criteria;
+  final Future<bool> Function(Section draft) onSave;
   final VoidCallback onCancel;
   final ValueChanged<bool>? onDirtyChanged;
 
@@ -30,7 +31,7 @@ class SceneEditor extends StatefulWidget {
 }
 
 class SceneEditorState extends State<SceneEditor> {
-  static const _sectionLabels = ['基本信息', '学习内容', '学习过程', '学习支持', '验收关联'];
+  static const _sectionLabels = ['基本信息', '学习内容', '学习过程', '学习支持', '评分细则关联'];
   static const _sectionIcons = [
     Icons.menu_book_outlined,
     Icons.article_outlined,
@@ -75,15 +76,15 @@ class SceneEditorState extends State<SceneEditor> {
     _fallbackDescription = TextEditingController(
       text: scene?.fallback?.description ?? '',
     );
-    _linked = {...?scene?.criteria};
-    for (final step in scene?.steps ?? const <qc.Step>[]) {
+    _linked = {...?scene?.rubricIds};
+    for (final step in scene?.steps ?? const <SectionStep>[]) {
       _steps.add(
         _StepFields(order: step.order.toString(), content: step.content),
       );
     }
-    for (final choice in scene?.choices ?? const <qc.Choice>[]) {
+    for (final choice in scene?.choices ?? const <SectionChoice>[]) {
       _choices.add(
-        _ChoiceFields(label: choice.label, target: choice.targetSceneId),
+        _ChoiceFields(label: choice.label, target: choice.targetSectionId),
       );
     }
   }
@@ -142,13 +143,13 @@ class SceneEditorState extends State<SceneEditor> {
     _edit(() => _choices.removeAt(index).dispose());
   }
 
-  /// 校验并组装草稿；不合法时切到对应分区并给出错误文案。
-  qc.Scene? _buildDraft() {
+  /// 校验并备课草稿；不合法时切到对应分区并给出错误文案。
+  Section? _buildDraft() {
     final title = _title.text.trim();
     if (title.isEmpty) {
       setState(() {
         _activeSection = 0;
-        _error = '场景标题不能为空';
+        _error = '环节标题不能为空';
       });
       return null;
     }
@@ -156,14 +157,14 @@ class SceneEditorState extends State<SceneEditor> {
     if (slug.isEmpty && _editing) {
       slug = widget.scene!.slug;
     }
-    final steps = <qc.Step>[];
+    final steps = <SectionStep>[];
     for (var i = 0; i < _steps.length; i++) {
       final content = _steps[i].content.text.trim();
       if (content.isEmpty) continue;
       final order = int.tryParse(_steps[i].order.text.trim()) ?? i + 1;
-      steps.add(qc.Step(order: order, content: content));
+      steps.add(SectionStep(order: order, content: content));
     }
-    final choices = <qc.Choice>[];
+    final choices = <SectionChoice>[];
     for (final choice in _choices) {
       final label = choice.label.text.trim();
       final target = choice.target.text.trim();
@@ -171,13 +172,13 @@ class SceneEditorState extends State<SceneEditor> {
       if (label.isEmpty || target.isEmpty) {
         setState(() {
           _activeSection = 2;
-          _error = '分支选项的标签与跳转场景 ID 都要填写';
+          _error = '分支选项的标签与跳转环节 ID 都要填写';
         });
         return null;
       }
-      choices.add(qc.Choice(label: label, targetSceneId: target));
+      choices.add(SectionChoice(label: label, targetSectionId: target));
     }
-    qc.Fallback? fallback;
+    SectionFallback? fallback;
     if (_hasFallback) {
       final fallbackTitle = _fallbackTitle.text.trim();
       final fallbackDescription = _fallbackDescription.text.trim();
@@ -188,12 +189,12 @@ class SceneEditorState extends State<SceneEditor> {
         });
         return null;
       }
-      fallback = qc.Fallback(
+      fallback = SectionFallback(
         title: fallbackTitle,
         description: fallbackDescription,
       );
     }
-    return qc.Scene(
+    return Section(
       id: widget.scene?.id ?? '',
       lessonId: widget.lessonId,
       title: title,
@@ -205,7 +206,7 @@ class SceneEditorState extends State<SceneEditor> {
       fallback: fallback,
       choices: choices,
       sortOrder: int.tryParse(_sortOrder.text.trim()) ?? 1,
-      criteria: _linked.toList(),
+      rubricIds: _linked.toList(),
     );
   }
 
@@ -231,14 +232,14 @@ class SceneEditorState extends State<SceneEditor> {
 
   String get _statusLabel {
     if (_dirty) return '未保存修改';
-    return _editing ? '编辑中' : '新场景';
+    return _editing ? '编辑中' : '新环节';
   }
 
   @override
   Widget build(BuildContext context) {
     final headerTitle = _editing
-        ? '编辑场景 / ${widget.scene?.title ?? widget.scene?.slug ?? ''}'
-        : '新建场景';
+        ? '编辑环节 / ${widget.scene?.title ?? widget.scene?.slug ?? ''}'
+        : '新建环节';
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -258,7 +259,7 @@ class SceneEditorState extends State<SceneEditor> {
                       children: [
                         Row(
                           children: [
-                            StudioEyebrow(_editing ? '场景 / 编辑' : '新建场景'),
+                            StudioEyebrow(_editing ? '环节 / 编辑' : '新建环节'),
                             const SizedBox(width: 10),
                             StudioTag(
                               _statusLabel,
@@ -278,7 +279,7 @@ class SceneEditorState extends State<SceneEditor> {
                         ),
                         const SizedBox(height: 4),
                         const Text(
-                          '按分区编辑场景内容；所有分区共用一次保存。',
+                          '按分区编辑环节内容；所有分区共用一次保存。',
                           style: TextStyle(
                             fontSize: 13,
                             color: StudioColors.muted,
@@ -338,7 +339,7 @@ class SceneEditorState extends State<SceneEditor> {
                   ),
                   FilledButton(
                     onPressed: _saving ? null : submit,
-                    child: const Text('保存场景'),
+                    child: const Text('保存环节'),
                   ),
                 ],
               ),
@@ -403,13 +404,13 @@ class SceneEditorState extends State<SceneEditor> {
           key: const ValueKey('scene-title'),
           controller: _title,
           onChanged: (_) => _markDirty(),
-          decoration: const InputDecoration(labelText: '场景标题'),
+          decoration: const InputDecoration(labelText: '环节标题'),
         );
         final slugField = TextField(
           controller: _slug,
           onChanged: (_) => _markDirty(),
           decoration: InputDecoration(
-            labelText: '场景 slug',
+            labelText: '环节 slug',
             hintText: _editing ? null : '留空时由服务端按标题生成',
           ),
         );
@@ -459,7 +460,7 @@ class SceneEditorState extends State<SceneEditor> {
           onChanged: (_) => _markDirty(),
           style: const TextStyle(fontSize: 14, height: 1.6),
           decoration: const InputDecoration(
-            labelText: '场景正文（Markdown）',
+            labelText: '环节正文（Markdown）',
             alignLabelWithHint: true,
           ),
         ),
@@ -467,7 +468,7 @@ class SceneEditorState extends State<SceneEditor> {
         TextField(
           controller: _videoUrl,
           onChanged: (_) => _markDirty(),
-          decoration: const InputDecoration(labelText: '视频地址（图文场景留空）'),
+          decoration: const InputDecoration(labelText: '视频地址（图文环节留空）'),
         ),
       ],
     );
@@ -611,7 +612,7 @@ class SceneEditorState extends State<SceneEditor> {
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 8),
             child: Text(
-              '这个课时还没有验收标准',
+              '这个课时还没有评分细则',
               style: TextStyle(fontSize: 14, color: StudioColors.muted),
             ),
           )
@@ -695,7 +696,7 @@ class SceneEditorState extends State<SceneEditor> {
         final targetField = TextField(
           controller: _choices[index].target,
           onChanged: (_) => _markDirty(),
-          decoration: const InputDecoration(labelText: '跳转场景 ID'),
+          decoration: const InputDecoration(labelText: '跳转环节 ID'),
         );
         final deleteButton = IconButton(
           tooltip: '删除分支',

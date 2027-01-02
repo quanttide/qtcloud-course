@@ -2,14 +2,14 @@
 
 测试逻辑：
   构建 Provider 与 Studio（把课程云 API 基址编进 Studio）-> 在本地起 Provider 与
-  身份云 mock -> 通过写入 API 注入课程 / 课时 / 场景 / 验收标准 -> Xvfb 中启动 Studio
+  身份云 mock -> 通过写入 API 注入课程 / 课时 / 环节 / 评分细则 -> Xvfb 中启动 Studio
   -> 截图 OCR 定位与点击 -> 断言四资源数据真的从后台读出并渲染到界面。
 
 覆盖的界面事实（与 docs/api-references/studio/ 一致）：
   顶栏「QUANTTIDE COURSE STUDIO」+ 刷新 + 管理员登录；
   课程首页「课程工作室」+ 创建课程 + 从 Provider 读到的课程列表；
   课程详情 课时目录 + 从 Provider 读到的课时；
-  课时工作区 学习场景 / 验收标准 + 从 Provider 读到的场景与验收标准；
+  课时工作区 学习环节 / 评分细则 + 从 Provider 读到的环节与评分细则；
   登录页 账号 / 登录；新建课程表单 课程标题 / 路由短名 / 学年 /
   课程介绍 / 保存课程 / 取消新建。
 
@@ -58,9 +58,9 @@ E2E_COURSE_NAME = "e2e-course"
 E2E_COURSE_DESC = "读取校验用"
 E2E_LESSON_TITLE = "端到端课时"
 E2E_LESSON_CONTENT = "e2e/lesson1/index.html"
-E2E_SCENE_TITLE = "端到端场景"
-E2E_SCENE_BODY = "场景正文"
-E2E_CRITERION_TITLE = "端到端验收标准"
+E2E_SCENE_TITLE = "端到端环节"
+E2E_SCENE_BODY = "环节正文"
+E2E_CRITERION_TITLE = "端到端评分细则"
 E2E_CRITERION_DESC = "端到端判定规则"
 
 # 窗口查找关键字（按优先级排序）
@@ -324,7 +324,7 @@ def _seed_provider(base: str) -> None:
         {"title": E2E_SCENE_TITLE, "body": E2E_SCENE_BODY, "sortOrder": 1},
         token=ADMIN_TOKEN,
     )
-    assert status == 201, f"创建场景失败: {status} {scene}"
+    assert status == 201, f"创建环节失败: {status} {scene}"
 
     status, criterion = _req(
         "POST",
@@ -332,7 +332,7 @@ def _seed_provider(base: str) -> None:
         {"title": E2E_CRITERION_TITLE, "description": E2E_CRITERION_DESC},
         token=ADMIN_TOKEN,
     )
-    assert status == 201, f"创建验收标准失败: {status} {criterion}"
+    assert status == 201, f"创建评分细则失败: {status} {criterion}"
 
 
 # ── 会话级 fixture：Provider 与 Studio 构建 ──────────────────────────
@@ -686,7 +686,7 @@ class TestStudioCourseForm:
 
 
 class TestStudioBackendRead:
-    """验证 Studio 从真实 Provider 读出课程 / 课时 / 场景 / 验收标准并渲染。"""
+    """验证 Studio 从真实 Provider 读出课程 / 课时 / 环节 / 评分细则并渲染。"""
 
     def test_course_lesson_scene_criterion_from_backend(
         self, studio: XvfbApp, tmp_path: Path, has_tesseract_cn: bool
@@ -713,7 +713,7 @@ class TestStudioBackendRead:
             f"课程详情未读到课时「{E2E_LESSON_TITLE}」\nOCR 输出:\n{detail[:800]}"
         )
 
-        # 三、课时工作区：场景与验收标准来自 Provider
+        # 三、课时工作区：环节与评分细则来自 Provider
         if not _click_text(studio, E2E_LESSON_TITLE, tmp_path):
             pytest.fail(f"OCR 未定位到课时「{E2E_LESSON_TITLE}」")
         _clear_shot_cache()
@@ -721,18 +721,18 @@ class TestStudioBackendRead:
             _wait_for_text(studio, tmp_path, E2E_SCENE_TITLE, timeout=20)
         )
         assert _compact(E2E_SCENE_TITLE) in workspace, (
-            f"课时工作区未读到场景「{E2E_SCENE_TITLE}」\nOCR 输出:\n{workspace[:1000]}"
+            f"课时工作区未读到环节「{E2E_SCENE_TITLE}」\nOCR 输出:\n{workspace[:1000]}"
         )
 
-        # 验收标准在课时工作区下方，向下滚动后断言
+        # 评分细则在课时工作区下方，向下滚动后断言
         scrolled: str = _compact(
             _scroll_until_text(studio, tmp_path, E2E_CRITERION_TITLE)
         )
         assert _compact(E2E_CRITERION_TITLE) in scrolled, (
-            f"课时工作区未读到验收标准「{E2E_CRITERION_TITLE}」\nOCR 输出:\n{scrolled[:1000]}"
+            f"课时工作区未读到评分细则「{E2E_CRITERION_TITLE}」\nOCR 输出:\n{scrolled[:1000]}"
         )
         assert _compact(E2E_CRITERION_DESC) in scrolled, (
-            f"课时工作区未读到验收标准规则「{E2E_CRITERION_DESC}」\nOCR 输出:\n{scrolled[:1000]}"
+            f"课时工作区未读到评分细则规则「{E2E_CRITERION_DESC}」\nOCR 输出:\n{scrolled[:1000]}"
         )
 
 

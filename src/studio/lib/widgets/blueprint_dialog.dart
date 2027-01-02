@@ -3,13 +3,13 @@ import 'package:flutter/material.dart';
 import '../models/studio_models.dart';
 import '../theme/studio_theme.dart';
 
-/// 课程蓝图编辑对话框：按章组织课时顺序。
-Future<CourseBlueprint?> showBlueprintDialog(
+/// 课程大纲编辑对话框：按章组织课时顺序。
+Future<Outline?> showBlueprintDialog(
   BuildContext context, {
   required List<StudioLesson> lessons,
-  CourseBlueprint? blueprint,
+  Outline? blueprint,
 }) {
-  return showDialog<CourseBlueprint>(
+  return showDialog<Outline>(
     context: context,
     builder: (_) => _BlueprintDialog(lessons: lessons, blueprint: blueprint),
   );
@@ -30,7 +30,7 @@ class _BlueprintDialog extends StatefulWidget {
   const _BlueprintDialog({required this.lessons, this.blueprint});
 
   final List<StudioLesson> lessons;
-  final CourseBlueprint? blueprint;
+  final Outline? blueprint;
 
   @override
   State<_BlueprintDialog> createState() => _BlueprintDialogState();
@@ -44,7 +44,7 @@ class _BlueprintDialogState extends State<_BlueprintDialog> {
   void initState() {
     super.initState();
     for (final chapter
-        in widget.blueprint?.chapters ?? const <BlueprintChapter>[]) {
+        in widget.blueprint?.chapters ?? const <OutlineChapter>[]) {
       _chapters.add(
         _ChapterDraft(name: chapter.name, lessons: chapter.lessons),
       );
@@ -110,11 +110,11 @@ class _BlueprintDialogState extends State<_BlueprintDialog> {
     }
     Navigator.pop(
       context,
-      CourseBlueprint(
+      Outline(
         id: widget.blueprint?.id ?? '',
         chapters: [
           for (final chapter in _chapters)
-            BlueprintChapter(
+            OutlineChapter(
               name: chapter.nameController.text.trim(),
               lessons: List.of(chapter.lessonIds),
             ),
@@ -126,7 +126,7 @@ class _BlueprintDialogState extends State<_BlueprintDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: Text(widget.blueprint == null ? '新建课程蓝图' : '编辑课程蓝图'),
+      title: Text(widget.blueprint == null ? '新建课程大纲' : '编辑课程大纲'),
       content: SizedBox(
         width: 640,
         child: ConstrainedBox(
@@ -297,7 +297,7 @@ class _BlueprintDialogState extends State<_BlueprintDialog> {
           onPressed: () => Navigator.pop(context),
           child: const Text('取消'),
         ),
-        FilledButton(onPressed: _submit, child: const Text('保存蓝图')),
+        FilledButton(onPressed: _submit, child: const Text('保存大纲')),
       ],
     );
   }

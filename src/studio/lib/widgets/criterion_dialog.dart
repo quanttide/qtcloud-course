@@ -1,18 +1,19 @@
 import 'package:flutter/material.dart';
-import 'package:quanttide_course/quanttide_course.dart' as qc;
+
+import '../models/studio_models.dart';
 
 import '../theme/studio_theme.dart';
 
-/// 新建 / 编辑验收标准对话框。
+/// 新建 / 编辑评分细则对话框。
 ///
-/// 新建时可选课时级或挂在某个场景下；编辑时沿用原归属（provider 更新接口保留原归属）。
-Future<qc.Criterion?> showCriterionDialog(
+/// 新建时可选课时级或挂在某个环节下；编辑时沿用原归属（provider 更新接口保留原归属）。
+Future<Rubric?> showCriterionDialog(
   BuildContext context, {
   required String lessonId,
-  required List<qc.Scene> scenes,
-  qc.Criterion? criterion,
+  required List<Section> scenes,
+  Rubric? criterion,
 }) {
-  return showDialog<qc.Criterion>(
+  return showDialog<Rubric>(
     context: context,
     builder: (_) => _CriterionDialog(
       lessonId: lessonId,
@@ -30,8 +31,8 @@ class _CriterionDialog extends StatefulWidget {
   });
 
   final String lessonId;
-  final List<qc.Scene> scenes;
-  final qc.Criterion? criterion;
+  final List<Section> scenes;
+  final Rubric? criterion;
 
   @override
   State<_CriterionDialog> createState() => _CriterionDialogState();
@@ -51,7 +52,7 @@ class _CriterionDialogState extends State<_CriterionDialog> {
     final criterion = widget.criterion;
     _title = TextEditingController(text: criterion?.title ?? '');
     _description = TextEditingController(text: criterion?.description ?? '');
-    _scope = criterion?.sceneId ?? '';
+    _scope = criterion?.sectionId ?? '';
   }
 
   @override
@@ -68,13 +69,13 @@ class _CriterionDialogState extends State<_CriterionDialog> {
       setState(() => _error = '标准名称与判定规则都要填写');
       return;
     }
-    final sceneId = _editing ? widget.criterion!.sceneId : _scope;
+    final sectionId = _editing ? widget.criterion!.sectionId : _scope;
     Navigator.pop(
       context,
-      qc.Criterion(
+      Rubric(
         id: widget.criterion?.id ?? '',
         lessonId: widget.lessonId,
-        sceneId: sceneId != null && sceneId.isNotEmpty ? sceneId : null,
+        sectionId: sectionId != null && sectionId.isNotEmpty ? sectionId : null,
         title: title,
         description: description,
       ),
@@ -85,7 +86,7 @@ class _CriterionDialogState extends State<_CriterionDialog> {
   Widget build(BuildContext context) {
     if (_editing) {
       return AlertDialog(
-        title: const Text('编辑验收标准'),
+        title: const Text('编辑评分细则'),
         content: SizedBox(
           width: 480,
           child: Column(
@@ -106,9 +107,9 @@ class _CriterionDialogState extends State<_CriterionDialog> {
               ),
               const SizedBox(height: 12),
               Text(
-                widget.criterion!.sceneId == null
+                widget.criterion!.sectionId == null
                     ? '归属：课时级'
-                    : '归属：场景 ${widget.criterion!.sceneId}',
+                    : '归属：环节 ${widget.criterion!.sectionId}',
                 style: const TextStyle(
                   fontSize: 12.5,
                   color: StudioColors.muted,
@@ -126,13 +127,13 @@ class _CriterionDialogState extends State<_CriterionDialog> {
             onPressed: () => Navigator.pop(context),
             child: const Text('取消'),
           ),
-          FilledButton(onPressed: _submit, child: const Text('保存验收标准')),
+          FilledButton(onPressed: _submit, child: const Text('保存评分细则')),
         ],
       );
     }
 
     return AlertDialog(
-      title: const Text('新建验收标准'),
+      title: const Text('新建评分细则'),
       content: SizedBox(
         width: 480,
         child: Column(
@@ -154,13 +155,13 @@ class _CriterionDialogState extends State<_CriterionDialog> {
             const SizedBox(height: 14),
             DropdownButtonFormField<String>(
               initialValue: _scope,
-              decoration: const InputDecoration(labelText: '验收范围'),
+              decoration: const InputDecoration(labelText: '评分细则范围'),
               items: [
                 const DropdownMenuItem(value: '', child: Text('课时级（整节课）')),
                 for (final scene in widget.scenes)
                   DropdownMenuItem(
                     value: scene.id,
-                    child: Text('场景：${scene.title ?? scene.slug}（${scene.id}）'),
+                    child: Text('环节：${scene.title ?? scene.slug}（${scene.id}）'),
                   ),
               ],
               onChanged: (value) => setState(() => _scope = value ?? ''),
@@ -177,18 +178,18 @@ class _CriterionDialogState extends State<_CriterionDialog> {
           onPressed: () => Navigator.pop(context),
           child: const Text('取消'),
         ),
-        FilledButton(onPressed: _submit, child: const Text('保存验收标准')),
+        FilledButton(onPressed: _submit, child: const Text('保存评分细则')),
       ],
     );
   }
 }
 
-/// 移动验收标准归属：在课时级与某个场景之间移动，只改归属（sceneId），不改 ID 与已有引用。
-/// 返回 `''` 表示移到课时级，返回场景 ID 表示移到该场景，`null` 表示取消。
+/// 移动评分细则归属：在课时级与某个环节之间移动，只改归属（sectionId），不改 ID 与已有引用。
+/// 返回 `''` 表示移到课时级，返回环节 ID 表示移到该环节，`null` 表示取消。
 Future<String?> showCriterionMoveDialog(
   BuildContext context, {
-  required qc.Criterion criterion,
-  required List<qc.Scene> scenes,
+  required Rubric criterion,
+  required List<Section> scenes,
 }) {
   return showDialog<String>(
     context: context,
@@ -199,8 +200,8 @@ Future<String?> showCriterionMoveDialog(
 class _CriterionMoveDialog extends StatefulWidget {
   const _CriterionMoveDialog({required this.criterion, required this.scenes});
 
-  final qc.Criterion criterion;
-  final List<qc.Scene> scenes;
+  final Rubric criterion;
+  final List<Section> scenes;
 
   @override
   State<_CriterionMoveDialog> createState() => _CriterionMoveDialogState();
@@ -212,13 +213,13 @@ class _CriterionMoveDialogState extends State<_CriterionMoveDialog> {
   @override
   void initState() {
     super.initState();
-    _target = widget.criterion.sceneId ?? '';
+    _target = widget.criterion.sectionId ?? '';
   }
 
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('移动验收标准归属'),
+      title: const Text('移动评分细则归属'),
       content: SizedBox(
         width: 480,
         child: Column(
@@ -235,7 +236,7 @@ class _CriterionMoveDialogState extends State<_CriterionMoveDialog> {
             ),
             const SizedBox(height: 4),
             const Text(
-              '归属表示标准挂在课时还是某个场景下；关联表示各场景对该标准的引用。\n移动只改归属，不改标准 ID 与已有引用。',
+              '归属表示标准挂在课时还是某个环节下；关联表示各环节对该标准的引用。\n移动只改归属，不改标准 ID 与已有引用。',
               style: TextStyle(fontSize: 13, color: StudioColors.muted),
             ),
             const SizedBox(height: 14),
@@ -248,7 +249,7 @@ class _CriterionMoveDialogState extends State<_CriterionMoveDialog> {
                 for (final scene in widget.scenes)
                   DropdownMenuItem(
                     value: scene.id,
-                    child: Text('场景：${scene.title ?? scene.slug}（${scene.id}）'),
+                    child: Text('环节：${scene.title ?? scene.slug}（${scene.id}）'),
                   ),
               ],
               onChanged: (value) => setState(() => _target = value ?? ''),

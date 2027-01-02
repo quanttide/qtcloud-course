@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:quanttide_course/quanttide_course.dart' as qc;
 
 import '../models/studio_models.dart';
 import '../services/auth_api.dart';
@@ -18,7 +17,7 @@ import '../widgets/scene_editor.dart';
 import '../widgets/scene_view.dart';
 import 'login_screen.dart';
 
-/// 课程云 Studio 主界面：课程首页 + 课程内工作区（课程详情 / 课时工作区 / 场景编辑器）。
+/// 课程云 Studio 主界面：课程首页 + 课程内工作区（课程详情 / 课时工作区 / 环节编辑器）。
 class StudioScreen extends StatefulWidget {
   const StudioScreen({super.key, required this.repository, this.auth});
 
@@ -43,11 +42,11 @@ class _StudioScreenState extends State<StudioScreen> {
   List<StudioCourse> _courses = [];
   List<CourseLevel> _levels = [];
   final Map<String, List<StudioLesson>> _lessonsByCourse = {};
-  List<qc.Scene> _scenes = [];
-  List<qc.Criterion> _criteria = [];
-  CourseBlueprint? _blueprint;
-  List<CourseExample> _examples = [];
-  List<Plan> _plans = [];
+  List<Section> _scenes = [];
+  List<Rubric> _criteria = [];
+  Outline? _blueprint;
+  List<Case> _examples = [];
+  List<LessonPlan> _plans = [];
 
   String? _selectedCourseId;
   String? _selectedLessonId;
@@ -56,9 +55,9 @@ class _StudioScreenState extends State<StudioScreen> {
   bool _loadingCourses = true;
   bool _loggedIn = false;
 
-  // 场景浏览 / 编辑工作区：同一时间只展示或编辑一个场景。
-  qc.Scene? _viewingScene;
-  qc.Scene? _editingScene;
+  // 环节浏览 / 编辑工作区：同一时间只展示或编辑一个环节。
+  Section? _viewingScene;
+  Section? _editingScene;
   bool _creatingScene = false;
   bool _sceneDirty = false;
 
@@ -126,7 +125,7 @@ class _StudioScreenState extends State<StudioScreen> {
     return index >= 0 ? index + 1 : 1;
   }
 
-  qc.Scene? get _currentViewingScene {
+  Section? get _currentViewingScene {
     final viewing = _viewingScene;
     if (viewing == null) return null;
     for (final scene in _scenes) {
@@ -135,7 +134,7 @@ class _StudioScreenState extends State<StudioScreen> {
     return viewing;
   }
 
-  int _sceneIndexOf(qc.Scene scene) {
+  int _sceneIndexOf(Section scene) {
     final index = _scenes.indexWhere((item) => item.id == scene.id);
     return index >= 0 ? index + 1 : 1;
   }
@@ -152,9 +151,9 @@ class _StudioScreenState extends State<StudioScreen> {
 
   Future<void> _loadScheme(String courseId) async {
     try {
-      final blueprint = await widget.repository.getCourseBlueprint(courseId);
-      final examples = await widget.repository.listExamples(courseId);
-      final plans = await widget.repository.listPlans(courseId);
+      final blueprint = await widget.repository.getOutline(courseId);
+      final examples = await widget.repository.listCases(courseId);
+      final plans = await widget.repository.listLessonPlans(courseId);
       if (!mounted || _selectedCourseId != courseId) return;
       setState(() {
         _blueprint = blueprint;
@@ -292,8 +291,8 @@ class _StudioScreenState extends State<StudioScreen> {
     final lessonId = _selectedLessonId;
     if (lessonId == null) return;
     try {
-      final scenes = await widget.repository.listScenes(lessonId);
-      final criteria = await widget.repository.listCriteria(lessonId);
+      final scenes = await widget.repository.listSections(lessonId);
+      final criteria = await widget.repository.listRubrics(lessonId);
       if (!mounted || _selectedLessonId != lessonId) return;
       setState(() {
         _scenes = scenes;
@@ -313,7 +312,7 @@ class _StudioScreenState extends State<StudioScreen> {
     }
   }
 
-  // ── 场景编辑工作区 ──────────────────────────────────────────────
+  // ── 环节编辑工作区 ──────────────────────────────────────────────
 
   /// 有未保存修改时先问：保存并继续 / 丢弃修改继续 / 留下（返回 false）。
   Future<bool> _leaveSceneEditorIfDirty() async {
@@ -322,7 +321,7 @@ class _StudioScreenState extends State<StudioScreen> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('有未保存的修改'),
-        content: const Text('这个场景有未保存的修改，处理后再继续。'),
+        content: const Text('这个环节有未保存的修改，处理后再继续。'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
@@ -350,7 +349,7 @@ class _StudioScreenState extends State<StudioScreen> {
     return false;
   }
 
-  Future<void> _openSceneView(qc.Scene scene) async {
+  Future<void> _openSceneView(Section scene) async {
     if (!await _leaveSceneEditorIfDirty()) return;
     if (!mounted) return;
     setState(() {
@@ -365,7 +364,7 @@ class _StudioScreenState extends State<StudioScreen> {
     setState(() => _viewingScene = null);
   }
 
-  Future<void> _openSceneEditor({qc.Scene? scene}) async {
+  Future<void> _openSceneEditor({Section? scene}) async {
     if (!await _leaveSceneEditorIfDirty()) return;
     if (!mounted) return;
     setState(() {
@@ -390,18 +389,18 @@ class _StudioScreenState extends State<StudioScreen> {
     _closeSceneEditor();
   }
 
-  /// 保存场景：失败保留输入并留在工作区（返回 false）；成功关闭工作区并进入场景展示页。
-  Future<bool> _persistScene(qc.Scene draft) async {
-    late qc.Scene saved;
+  /// 保存环节：失败保留输入并留在工作区（返回 false）；成功关闭工作区并进入环节展示页。
+  Future<bool> _persistScene(Section draft) async {
+    late Section saved;
     try {
       if (draft.id.isEmpty) {
-        saved = await widget.repository.createScene(draft);
+        saved = await widget.repository.createSection(draft);
         if (!mounted) return true;
-        _showInfo('已创建场景');
+        _showInfo('已创建环节');
       } else {
-        saved = await widget.repository.updateScene(draft);
+        saved = await widget.repository.updateSection(draft);
         if (!mounted) return true;
-        _showInfo('场景已保存');
+        _showInfo('环节已保存');
       }
     } catch (error) {
       if (mounted) _snack(error);
@@ -448,7 +447,7 @@ class _StudioScreenState extends State<StudioScreen> {
   }) async {
     final lessonId = lesson.id;
     if (lessonId == null || lessonId.isEmpty) {
-      _snack('这个课时缺少 ID，无法读取场景与验收标准');
+      _snack('这个课时缺少 ID，无法读取环节与评分细则');
       return;
     }
     if (!await _leaveSceneEditorIfDirty()) return;
@@ -545,7 +544,7 @@ class _StudioScreenState extends State<StudioScreen> {
     if (!await confirmDelete(
       context,
       '课程',
-      impact: '将连同该课程下的全部课时、场景与验收标准一并删除。',
+      impact: '将连同该课程下的全部课时、环节与评分细则一并删除。',
     )) {
       return;
     }
@@ -605,7 +604,7 @@ class _StudioScreenState extends State<StudioScreen> {
   Future<void> _deleteLesson() async {
     final lesson = _selectedLesson;
     if (lesson?.id == null) return;
-    if (!await confirmDelete(context, '课时', impact: '将连同该课时的场景与验收标准一并删除。')) {
+    if (!await confirmDelete(context, '课时', impact: '将连同该课时的环节与评分细则一并删除。')) {
       return;
     }
     try {
@@ -625,18 +624,18 @@ class _StudioScreenState extends State<StudioScreen> {
     }
   }
 
-  Future<void> _deleteScene(qc.Scene scene) async {
+  Future<void> _deleteScene(Section scene) async {
     if (!await confirmDelete(
       context,
-      '场景',
-      impact: '其他场景「学习过程」中指向该场景的分支选项将失效。',
+      '环节',
+      impact: '其他环节「学习过程」中指向该环节的分支选项将失效。',
     )) {
       return;
     }
     try {
-      await widget.repository.deleteScene(scene.id);
+      await widget.repository.deleteSection(scene.id);
       if (!mounted) return;
-      _showInfo('场景已删除');
+      _showInfo('环节已删除');
       if (_editingScene?.id == scene.id) _closeSceneEditor();
       if (_viewingScene?.id == scene.id) {
         setState(() => _viewingScene = null);
@@ -657,16 +656,16 @@ class _StudioScreenState extends State<StudioScreen> {
     );
     if (draft == null) return;
     try {
-      await widget.repository.createCriterion(draft);
+      await widget.repository.createRubric(draft);
       if (!mounted) return;
-      _showInfo('已创建验收标准');
+      _showInfo('已创建评分细则');
       await _refreshLessonDetails();
     } catch (error) {
       if (mounted) _snack(error);
     }
   }
 
-  Future<void> _editCriterion(qc.Criterion criterion) async {
+  Future<void> _editCriterion(Rubric criterion) async {
     final lesson = _selectedLesson;
     if (lesson?.id == null) return;
     final draft = await showCriterionDialog(
@@ -677,61 +676,61 @@ class _StudioScreenState extends State<StudioScreen> {
     );
     if (draft == null) return;
     try {
-      await widget.repository.updateCriterion(draft);
+      await widget.repository.updateRubric(draft);
       if (!mounted) return;
-      _showInfo('验收标准已保存');
+      _showInfo('评分细则已保存');
       await _refreshLessonDetails();
     } catch (error) {
       if (mounted) _snack(error);
     }
   }
 
-  /// 移动验收标准归属：只改 sceneId，不改 ID 与已有引用。
-  Future<void> _moveCriterion(qc.Criterion criterion) async {
+  /// 移动评分细则归属：只改 sectionId，不改 ID 与已有引用。
+  Future<void> _moveCriterion(Rubric criterion) async {
     final target = await showCriterionMoveDialog(
       context,
       criterion: criterion,
       scenes: _scenes,
     );
     if (target == null) return;
-    if (target == (criterion.sceneId ?? '')) return;
+    if (target == (criterion.sectionId ?? '')) return;
     try {
-      await widget.repository.updateCriterion(
-        qc.Criterion(
+      await widget.repository.updateRubric(
+        Rubric(
           id: criterion.id,
           lessonId: criterion.lessonId,
-          sceneId: target,
+          sectionId: target,
           title: criterion.title,
           description: criterion.description,
         ),
       );
       if (!mounted) return;
-      _showInfo('验收标准已移动');
+      _showInfo('评分细则已移动');
       await _refreshLessonDetails();
     } catch (error) {
       if (mounted) _snack(error);
     }
   }
 
-  Future<void> _deleteCriterion(qc.Criterion criterion) async {
+  Future<void> _deleteCriterion(Rubric criterion) async {
     if (!await confirmDelete(
       context,
-      '验收标准',
-      impact: '各场景「验收关联」中引用该标准的选项将失效。',
+      '评分细则',
+      impact: '各环节「评分细则关联」中引用该标准的选项将失效。',
     )) {
       return;
     }
     try {
-      await widget.repository.deleteCriterion(criterion.id);
+      await widget.repository.deleteRubric(criterion.id);
       if (!mounted) return;
-      _showInfo('验收标准已删除');
+      _showInfo('评分细则已删除');
       await _refreshLessonDetails();
     } catch (error) {
       if (mounted) _snack(error);
     }
   }
 
-  // ── 教学层与计划组装（Provider v0.2.3） ─────────────────────
+  // ── 教学层与备课（Provider v0.2.3） ─────────────────────
 
   Future<void> _editBlueprint() async {
     final courseId = _selectedCourseId;
@@ -743,13 +742,13 @@ class _StudioScreenState extends State<StudioScreen> {
     );
     if (draft == null) return;
     try {
-      final saved = await widget.repository.saveCourseBlueprint(
+      final saved = await widget.repository.saveOutline(
         courseId,
         draft,
       );
       if (!mounted) return;
       setState(() => _blueprint = saved);
-      _showInfo('课程蓝图已保存');
+      _showInfo('课程大纲已保存');
     } catch (error) {
       if (mounted) _snack(error);
     }
@@ -763,7 +762,7 @@ class _StudioScreenState extends State<StudioScreen> {
     await _persistExample(courseId, draft.version, draft);
   }
 
-  Future<void> _editExample(CourseExample example) async {
+  Future<void> _editExample(Case example) async {
     final courseId = _selectedCourseId;
     if (courseId == null) return;
     final draft = await showExampleDialog(
@@ -778,13 +777,13 @@ class _StudioScreenState extends State<StudioScreen> {
   Future<void> _persistExample(
     String courseId,
     String version,
-    CourseExample example,
+    Case example,
   ) async {
     try {
-      await widget.repository.saveExample(courseId, version, example);
+      await widget.repository.saveCase(courseId, version, example);
       if (!mounted) return;
-      _showInfo('例子版本已保存');
-      final examples = await widget.repository.listExamples(courseId);
+      _showInfo('案例版本已保存');
+      final examples = await widget.repository.listCases(courseId);
       if (!mounted) return;
       setState(() => _examples = examples);
     } catch (error) {
@@ -796,14 +795,14 @@ class _StudioScreenState extends State<StudioScreen> {
     final courseId = _selectedCourseId;
     if (courseId == null) return;
     try {
-      final plan = await widget.repository.createPlan(
+      final plan = await widget.repository.createLessonPlan(
         courseId,
         example: example,
         scope: scope,
       );
       if (!mounted) return;
-      _showInfo('计划已生成');
-      final plans = await widget.repository.listPlans(courseId);
+      _showInfo('教案已生成');
+      final plans = await widget.repository.listLessonPlans(courseId);
       if (!mounted) return;
       setState(() {
         _plans = plans.any((item) => item.id == plan.id)
@@ -820,7 +819,7 @@ class _StudioScreenState extends State<StudioScreen> {
     final lessonId = _selectedLessonId;
     if (courseId == null || lessonId == null) return;
     try {
-      final preview = await widget.repository.getPromptPreview(
+      final preview = await widget.repository.getPrepPreview(
         courseId,
         exampleVersion,
         lessonId,

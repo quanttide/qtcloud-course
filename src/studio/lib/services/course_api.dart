@@ -3,7 +3,6 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
-import 'package:quanttide_course/quanttide_course.dart' as qc;
 
 import '../models/studio_models.dart';
 import 'auth_api.dart';
@@ -22,48 +21,42 @@ abstract class CourseRepository {
   Future<StudioLesson> updateLesson(StudioLesson lesson);
   Future<void> deleteLesson(String id);
 
-  Future<List<qc.Scene>> listScenes(String lessonId);
-  Future<qc.Scene> createScene(qc.Scene scene);
-  Future<qc.Scene> updateScene(qc.Scene scene);
-  Future<void> deleteScene(String id);
+  Future<List<Section>> listSections(String lessonId);
+  Future<Section> createSection(Section section);
+  Future<Section> updateSection(Section section);
+  Future<void> deleteSection(String id);
 
-  Future<List<qc.Criterion>> listCriteria(String lessonId);
-  Future<qc.Criterion> createCriterion(qc.Criterion criterion);
-  Future<qc.Criterion> updateCriterion(qc.Criterion criterion);
-  Future<void> deleteCriterion(String id);
+  Future<List<Rubric>> listRubrics(String lessonId);
+  Future<Rubric> createRubric(Rubric rubric);
+  Future<Rubric> updateRubric(Rubric rubric);
+  Future<void> deleteRubric(String id);
 
-  // ── Provider v0.2.3 方案组装接口 ──
-  Future<CourseBlueprint?> getCourseBlueprint(String courseId);
-  Future<CourseBlueprint> saveCourseBlueprint(
+  // ── 备课接口：课程大纲 / 案例 / 教案 / 备课预览 ──
+  Future<Outline?> getOutline(String courseId);
+  Future<Outline> saveOutline(String courseId, Outline outline);
+  Future<List<Case>> listCases(String courseId);
+  Future<Case?> getCase(String courseId, String version);
+  Future<Case> saveCase(String courseId, String version, Case example);
+  Future<PromptPreview> getPrepPreview(
     String courseId,
-    CourseBlueprint blueprint,
-  );
-  Future<List<CourseExample>> listExamples(String courseId);
-  Future<CourseExample?> getExample(String courseId, String version);
-  Future<CourseExample> saveExample(
-    String courseId,
-    String version,
-    CourseExample example,
-  );
-  Future<PromptPreview> getPromptPreview(
-    String courseId,
-    String example,
+    String caseVersion,
     String lessonId,
   );
-  Future<List<Plan>> listPlans(
+  Future<List<LessonPlan>> listLessonPlans(
     String courseId, {
     String? example,
     String? scope,
   });
-  Future<Plan> createPlan(
+  Future<LessonPlan> createLessonPlan(
     String courseId, {
     required String example,
     required String scope,
   });
 }
 
-/// 课程云 Provider API 客户端：Course / Lesson / Scene / Criterion 四资源 CRUD，
-/// 以及 Provider v0.2.3 的课程蓝图、例子版本、提示词预览与计划组装。
+/// 课程云 Provider API 客户端：Course / Lesson / Section / Rubric 四资源 CRUD，
+/// 以及课程大纲、案例、教案与备课预览。
+/// 兼容期（studio 0.2.1）：写走新路由；读先走新路由，新路由 404 时回退旧路由。
 class CourseApi implements CourseRepository {
   CourseApi({
     http.Client? client,
@@ -135,6 +128,16 @@ class CourseApi implements CourseRepository {
       rethrow;
     } catch (_) {
       throw const ApiException('请求失败，请检查后端地址或网络连接');
+    }
+  }
+
+  /// 读新路由，404 时回退旧路由（兼容期：线上 provider 可能只挂了旧路由）。
+  Future<http.Response> _getWithFallback(String path, String fallbackPath) async {
+    try {
+      return await _request('GET', path);
+    } on ApiException catch (error) {
+      if (error.statusCode != 404) rethrow;
+      return _request('GET', fallbackPath);
     }
   }
 
@@ -293,93 +296,100 @@ class CourseApi implements CourseRepository {
     await _request('DELETE', '/lessons/${_segment(id)}', auth: true);
   }
 
-  // ── Scene ──
+  // ── Section（环节，原 Scene）──
 
   @override
-  Future<List<qc.Scene>> listScenes(String lessonId) async {
-    final resp = await _request('GET', '/lessons/${_segment(lessonId)}/scenes');
-    return _parseList(resp, qc.Scene.fromJson);
+  Future<List<Section>> listSections(String lessonId) async {
+    final resp = await _getWithFallback(
+      '/lessons/${_segment(lessonId)}/sections',
+      '/lessons/${_segment(lessonId)}/scenes',
+    );
+    return _parseList(resp, Section.fromJson);
   }
 
   @override
-  Future<qc.Scene> createScene(qc.Scene scene) async {
+  Future<Section> createSection(Section section) async {
     final resp = await _request(
       'POST',
-      '/lessons/${_segment(scene.lessonId)}/scenes',
-      body: scene.toJson(),
+      '/lessons/${_segment(section.lessonId)}/sections',
+      body: section.toJson(),
       auth: true,
     );
-    return _parseOne(resp, qc.Scene.fromJson);
+    return _parseOne(resp, Section.fromJson);
   }
 
   @override
-  Future<qc.Scene> updateScene(qc.Scene scene) async {
+  Future<Section> updateSection(Section section) async {
     final resp = await _request(
       'PUT',
-      '/scenes/${_segment(scene.id)}',
-      body: scene.toJson(),
+      '/sections/${_segment(section.id)}',
+      body: section.toJson(),
       auth: true,
     );
-    return _parseOne(resp, qc.Scene.fromJson);
+    return _parseOne(resp, Section.fromJson);
   }
 
   @override
-  Future<void> deleteScene(String id) async {
-    await _request('DELETE', '/scenes/${_segment(id)}', auth: true);
+  Future<void> deleteSection(String id) async {
+    await _request('DELETE', '/sections/${_segment(id)}', auth: true);
   }
 
-  // ── Criterion ──
+  // ── Rubric（评分细则，原 Criterion）──
 
   @override
-  Future<List<qc.Criterion>> listCriteria(String lessonId) async {
-    final resp = await _request(
-      'GET',
+  Future<List<Rubric>> listRubrics(String lessonId) async {
+    final resp = await _getWithFallback(
+      '/lessons/${_segment(lessonId)}/rubrics',
       '/lessons/${_segment(lessonId)}/criteria',
     );
-    return _parseList(resp, qc.Criterion.fromJson);
+    return _parseList(resp, Rubric.fromJson);
   }
 
   @override
-  Future<qc.Criterion> createCriterion(qc.Criterion criterion) async {
-    final sceneId = criterion.sceneId;
-    final path = (sceneId != null && sceneId.isNotEmpty)
-        ? '/scenes/${_segment(sceneId)}/criteria'
-        : '/lessons/${_segment(criterion.lessonId)}/criteria';
+  Future<Rubric> createRubric(Rubric rubric) async {
+    final sectionId = rubric.sectionId;
+    final path = (sectionId != null && sectionId.isNotEmpty)
+        ? '/sections/${_segment(sectionId)}/rubrics'
+        : '/lessons/${_segment(rubric.lessonId)}/rubrics';
     final resp = await _request(
       'POST',
       path,
-      body: {'title': criterion.title, 'description': criterion.description},
+      body: {
+        'title': rubric.title,
+        'description': rubric.description,
+        if (rubric.points != null) 'points': rubric.points,
+      },
       auth: true,
     );
-    return _parseOne(resp, qc.Criterion.fromJson);
+    return _parseOne(resp, Rubric.fromJson);
   }
 
   @override
-  Future<qc.Criterion> updateCriterion(qc.Criterion criterion) async {
+  Future<Rubric> updateRubric(Rubric rubric) async {
     final resp = await _request(
       'PUT',
-      '/criteria/${_segment(criterion.id)}',
-      body: criterion.toJson(),
+      '/rubrics/${_segment(rubric.id)}',
+      body: rubric.toJson(),
       auth: true,
     );
-    return _parseOne(resp, qc.Criterion.fromJson);
+    return _parseOne(resp, Rubric.fromJson);
   }
 
   @override
-  Future<void> deleteCriterion(String id) async {
-    await _request('DELETE', '/criteria/${_segment(id)}', auth: true);
+  Future<void> deleteRubric(String id) async {
+    await _request('DELETE', '/rubrics/${_segment(id)}', auth: true);
   }
 
-  // ── Blueprint ──
+  // ── Outline（课程大纲，原课程蓝图）──
 
   @override
-  Future<CourseBlueprint?> getCourseBlueprint(String courseId) async {
+  Future<Outline?> getOutline(String courseId) async {
     try {
-      final resp = await _request(
-        'GET',
+      final resp = await _getWithFallback(
+        '/courses/${_segment(courseId)}/outline',
         '/courses/${_segment(courseId)}/blueprint',
       );
-      return _parseOne(resp, CourseBlueprint.fromJson);
+      return _parseOne(resp, Outline.fromJson);
     } on ApiException catch (error) {
       if (error.statusCode == 404) return null;
       rethrow;
@@ -387,38 +397,35 @@ class CourseApi implements CourseRepository {
   }
 
   @override
-  Future<CourseBlueprint> saveCourseBlueprint(
-    String courseId,
-    CourseBlueprint blueprint,
-  ) async {
+  Future<Outline> saveOutline(String courseId, Outline outline) async {
     final resp = await _request(
       'PUT',
-      '/courses/${_segment(courseId)}/blueprint',
-      body: blueprint.toJson(),
+      '/courses/${_segment(courseId)}/outline',
+      body: outline.toJson(),
       auth: true,
     );
-    return _parseOne(resp, CourseBlueprint.fromJson);
+    return _parseOne(resp, Outline.fromJson);
   }
 
-  // ── Example ──
+  // ── Case（案例，原例子版本）──
 
   @override
-  Future<List<CourseExample>> listExamples(String courseId) async {
-    final resp = await _request(
-      'GET',
+  Future<List<Case>> listCases(String courseId) async {
+    final resp = await _getWithFallback(
+      '/courses/${_segment(courseId)}/cases',
       '/courses/${_segment(courseId)}/examples',
     );
-    return _parseList(resp, CourseExample.fromJson);
+    return _parseList(resp, Case.fromJson);
   }
 
   @override
-  Future<CourseExample?> getExample(String courseId, String version) async {
+  Future<Case?> getCase(String courseId, String version) async {
     try {
-      final resp = await _request(
-        'GET',
+      final resp = await _getWithFallback(
+        '/courses/${_segment(courseId)}/cases/${_segment(version)}',
         '/courses/${_segment(courseId)}/examples/${_segment(version)}',
       );
-      return _parseOne(resp, CourseExample.fromJson);
+      return _parseOne(resp, Case.fromJson);
     } on ApiException catch (error) {
       if (error.statusCode == 404) return null;
       rethrow;
@@ -426,40 +433,41 @@ class CourseApi implements CourseRepository {
   }
 
   @override
-  Future<CourseExample> saveExample(
+  Future<Case> saveCase(
     String courseId,
     String version,
-    CourseExample example,
+    Case example,
   ) async {
     final resp = await _request(
       'PUT',
-      '/courses/${_segment(courseId)}/examples/${_segment(version)}',
+      '/courses/${_segment(courseId)}/cases/${_segment(version)}',
       body: example.toJson(),
       auth: true,
     );
-    return _parseOne(resp, CourseExample.fromJson);
+    return _parseOne(resp, Case.fromJson);
   }
 
-  // ── Prompt 预览 ──
+  // ── 备课预览（原提示词预览）──
 
   @override
-  Future<PromptPreview> getPromptPreview(
+  Future<PromptPreview> getPrepPreview(
     String courseId,
-    String example,
+    String caseVersion,
     String lessonId,
   ) async {
-    final resp = await _request(
-      'GET',
+    final resp = await _getWithFallback(
+      '/courses/${_segment(courseId)}/lesson-plans/preview/'
+          '${_segment(caseVersion)}/${_segment(lessonId)}',
       '/courses/${_segment(courseId)}/prompt/'
-          '${_segment(example)}/${_segment(lessonId)}',
+          '${_segment(caseVersion)}/${_segment(lessonId)}',
     );
     return _parseOne(resp, PromptPreview.fromJson);
   }
 
-  // ── Plan 计划 ──
+  // ── LessonPlan（教案，原计划）──
 
   @override
-  Future<List<Plan>> listPlans(
+  Future<List<LessonPlan>> listLessonPlans(
     String courseId, {
     String? example,
     String? scope,
@@ -467,8 +475,8 @@ class CourseApi implements CourseRepository {
     final params = <String, String>{};
     if (example != null && example.isNotEmpty) params['example'] = example;
     if (scope != null && scope.isNotEmpty) params['scope'] = scope;
-    var path = '/courses/${_segment(courseId)}/plans';
-    if (params.isNotEmpty) {
+    String withQuery(String base) {
+      if (params.isEmpty) return base;
       final query = params.entries
           .map(
             (entry) =>
@@ -476,26 +484,30 @@ class CourseApi implements CourseRepository {
                 '${Uri.encodeQueryComponent(entry.value)}',
           )
           .join('&');
-      path = '$path?$query';
+      return '$base?$query';
     }
-    final resp = await _request('GET', path);
-    return _parseList(resp, Plan.fromJson);
+
+    final resp = await _getWithFallback(
+      withQuery('/courses/${_segment(courseId)}/lesson-plans'),
+      withQuery('/courses/${_segment(courseId)}/plans'),
+    );
+    return _parseList(resp, LessonPlan.fromJson);
   }
 
   @override
-  Future<Plan> createPlan(
+  Future<LessonPlan> createLessonPlan(
     String courseId, {
     required String example,
     required String scope,
   }) async {
     final resp = await _request(
       'POST',
-      '/courses/${_segment(courseId)}/plans',
+      '/courses/${_segment(courseId)}/lesson-plans',
       body: {'example': example, 'scope': scope},
       auth: true,
       timeout: const Duration(seconds: 180),
     );
-    return _parseOne(resp, Plan.fromJson);
+    return _parseOne(resp, LessonPlan.fromJson);
   }
 }
 

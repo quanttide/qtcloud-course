@@ -381,7 +381,7 @@ class StudioTopBar extends StatelessWidget implements PreferredSizeWidget {
   }
 }
 
-/// 眉标组件（如 `课程 / 01`、`场景 / 01`）。
+/// 眉标组件（如 `课程 / 01`、`环节 / 01`）。
 class StudioEyebrow extends StatelessWidget {
   const StudioEyebrow(this.text, {super.key, this.color = StudioColors.muted});
 
@@ -421,7 +421,7 @@ class StudioErrorText extends StatelessWidget {
   }
 }
 
-/// 克制的扁平标签（如验收归属 `课时级`）。
+/// 克制的扁平标签（如评分细则归属 `课时级`）。
 class StudioTag extends StatelessWidget {
   const StudioTag(
     this.label, {

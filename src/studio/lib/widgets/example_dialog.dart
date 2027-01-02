@@ -3,13 +3,13 @@ import 'package:flutter/material.dart';
 import '../models/studio_models.dart';
 import '../theme/studio_theme.dart';
 
-/// 例子版本编辑对话框：版本、说明与各课时填空。
-Future<CourseExample?> showExampleDialog(
+/// 案例版本编辑对话框：版本、说明与各课时填空。
+Future<Case?> showExampleDialog(
   BuildContext context, {
   required List<StudioLesson> lessons,
-  CourseExample? example,
+  Case? example,
 }) {
-  return showDialog<CourseExample>(
+  return showDialog<Case>(
     context: context,
     builder: (_) => _ExampleDialog(lessons: lessons, example: example),
   );
@@ -29,8 +29,8 @@ class _LessonFillDraft {
       .where((line) => line.isNotEmpty)
       .toList();
 
-  ExampleLesson toLesson() =>
-      ExampleLesson(title: titleController.text.trim(), fills: fills);
+  CaseLesson toLesson() =>
+      CaseLesson(title: titleController.text.trim(), fills: fills);
 
   void dispose() {
     titleController.dispose();
@@ -42,7 +42,7 @@ class _ExampleDialog extends StatefulWidget {
   const _ExampleDialog({required this.lessons, this.example});
 
   final List<StudioLesson> lessons;
-  final CourseExample? example;
+  final Case? example;
 
   @override
   State<_ExampleDialog> createState() => _ExampleDialogState();
@@ -74,7 +74,7 @@ class _ExampleDialogState extends State<_ExampleDialog> {
       );
     }
     for (final entry
-        in (example?.lessons ?? const <String, ExampleLesson>{}).entries) {
+        in (example?.lessons ?? const <String, CaseLesson>{}).entries) {
       _drafts.putIfAbsent(
         entry.key,
         () => _LessonFillDraft(
@@ -106,21 +106,21 @@ class _ExampleDialogState extends State<_ExampleDialog> {
   void _submit() {
     final version = _version.text.trim();
     if (version.isEmpty) {
-      setState(() => _error = '例子版本不能为空');
+      setState(() => _error = '案例版本不能为空');
       return;
     }
     if (version.contains('/')) {
-      setState(() => _error = '例子版本不能包含斜杠');
+      setState(() => _error = '案例版本不能包含斜杠');
       return;
     }
-    final lessons = <String, ExampleLesson>{};
+    final lessons = <String, CaseLesson>{};
     for (final entry in _drafts.entries) {
       final lesson = entry.value.toLesson();
       if (!lesson.isEmpty) lessons[entry.key] = lesson;
     }
     Navigator.pop(
       context,
-      CourseExample(
+      Case(
         id: widget.example?.id ?? '',
         courseId: widget.example?.courseId ?? '',
         version: version,
@@ -134,7 +134,7 @@ class _ExampleDialogState extends State<_ExampleDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: Text(_editing ? '编辑例子版本' : '新建例子版本'),
+      title: Text(_editing ? '编辑案例版本' : '新建案例版本'),
       content: SizedBox(
         width: 640,
         child: ConstrainedBox(
@@ -151,10 +151,10 @@ class _ExampleDialogState extends State<_ExampleDialog> {
                   controller: _version,
                   readOnly: _editing,
                   decoration: InputDecoration(
-                    labelText: '例子版本',
+                    labelText: '案例版本',
                     helperText: _editing
                         ? '版本创建后不可修改'
-                        : '计划输入的版本标识，如 storefront',
+                        : '教案输入的版本标识，如 storefront',
                   ),
                 ),
                 const SizedBox(height: 14),
@@ -184,7 +184,7 @@ class _ExampleDialogState extends State<_ExampleDialog> {
                 ),
                 const SizedBox(height: 4),
                 const Text(
-                  '每个课时可填例子版标题与名物；名物每行一条。',
+                  '每个课时可填案例版标题与名物；名物每行一条。',
                   style: TextStyle(fontSize: 12.5, color: StudioColors.muted),
                 ),
                 const SizedBox(height: 12),
@@ -213,7 +213,7 @@ class _ExampleDialogState extends State<_ExampleDialog> {
                           key: ValueKey('example-${entry.key}-title'),
                           controller: entry.value.titleController,
                           decoration: const InputDecoration(
-                            labelText: '例子版课时标题',
+                            labelText: '案例版课时标题',
                           ),
                         ),
                         const SizedBox(height: 8),
@@ -244,7 +244,7 @@ class _ExampleDialogState extends State<_ExampleDialog> {
           onPressed: () => Navigator.pop(context),
           child: const Text('取消'),
         ),
-        FilledButton(onPressed: _submit, child: const Text('保存例子')),
+        FilledButton(onPressed: _submit, child: const Text('保存案例')),
       ],
     );
   }

@@ -32,12 +32,12 @@ class CourseDetail extends StatelessWidget {
   final VoidCallback onDeleteCourse;
   final VoidCallback onAddLesson;
   final ValueChanged<StudioLesson> onSelectLesson;
-  final CourseBlueprint? blueprint;
-  final List<CourseExample> examples;
-  final List<Plan> plans;
+  final Outline? blueprint;
+  final List<Case> examples;
+  final List<LessonPlan> plans;
   final VoidCallback onEditBlueprint;
   final VoidCallback onAddExample;
-  final ValueChanged<CourseExample> onEditExample;
+  final ValueChanged<Case> onEditExample;
   final Future<void> Function(String example, String scope) onCreatePlan;
 
   @override

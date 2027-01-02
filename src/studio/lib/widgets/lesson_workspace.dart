@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:quanttide_course/quanttide_course.dart' as qc;
 
 import '../models/studio_models.dart';
 import '../theme/studio_theme.dart';
 
-/// 课时工作区：场景为主内容，课时信息与教学层为辅助信息（只读）。
+/// 课时工作区：环节为主内容，课时信息与教学层为辅助信息（只读）。
 ///
 /// 默认展示态；点击「编辑课时信息」进入编辑态，统一随「保存课时」提交。
 class LessonWorkspace extends StatefulWidget {
@@ -29,18 +28,18 @@ class LessonWorkspace extends StatefulWidget {
 
   final StudioLesson lesson;
   final int lessonIndex;
-  final List<qc.Scene> scenes;
-  final List<qc.Criterion> criteria;
+  final List<Section> scenes;
+  final List<Rubric> criteria;
   final Future<bool> Function(StudioLesson) onSaveLesson;
   final Future<void> Function() onDeleteLesson;
   final VoidCallback onAddScene;
-  final ValueChanged<qc.Scene> onViewScene;
-  final ValueChanged<qc.Scene> onDeleteScene;
+  final ValueChanged<Section> onViewScene;
+  final ValueChanged<Section> onDeleteScene;
   final VoidCallback onAddCriterion;
-  final ValueChanged<qc.Criterion> onEditCriterion;
-  final ValueChanged<qc.Criterion> onMoveCriterion;
-  final ValueChanged<qc.Criterion> onDeleteCriterion;
-  final List<CourseExample> examples;
+  final ValueChanged<Rubric> onEditCriterion;
+  final ValueChanged<Rubric> onMoveCriterion;
+  final ValueChanged<Rubric> onDeleteCriterion;
+  final List<Case> examples;
   final ValueChanged<String> onPreviewPrompt;
 
   @override
@@ -164,7 +163,7 @@ class _LessonWorkspaceState extends State<LessonWorkspace> {
       setState(() => _error = '课时标题与课件路径都要填写');
       return;
     }
-    final blueprint = LessonBlueprint(
+    final outline = LessonOutline(
       scenes: _lines(_blueprintScenes.text),
       criteria: _lines(_blueprintCriteria.text),
       constraints: _lines(_blueprintConstraints.text),
@@ -183,7 +182,7 @@ class _LessonWorkspaceState extends State<LessonWorkspace> {
           status: _published ? 'published' : 'draft',
           requirement: _singleCard(_requirementTitle, _requirementContent),
           intent: _singleCard(_intentTitle, _intentContent),
-          blueprint: blueprint.isEmpty ? null : blueprint,
+          outline: outline.isEmpty ? null : outline,
         ),
       );
       if (ok && mounted) setState(() => _editing = false);
@@ -192,13 +191,13 @@ class _LessonWorkspaceState extends State<LessonWorkspace> {
     }
   }
 
-  String _sceneLabel(String sceneId) {
+  String _sceneLabel(String sectionId) {
     for (final scene in widget.scenes) {
-      if (scene.id == sceneId) {
-        return '场景：${scene.title ?? scene.slug}';
+      if (scene.id == sectionId) {
+        return '环节：${scene.title ?? scene.slug}';
       }
     }
-    return '场景：$sceneId';
+    return '环节：$sectionId';
   }
 
   @override
@@ -364,13 +363,13 @@ class _LessonWorkspaceState extends State<LessonWorkspace> {
           const SizedBox(height: 14),
           _TeachingCardView(label: '课时意图', card: lesson.intent),
           const SizedBox(height: 14),
-          const StudioEyebrow('课时蓝图'),
+          const StudioEyebrow('课时大纲'),
           const SizedBox(height: 6),
           if (!hasBlueprint)
-            const _MutedText('还没有填写课时蓝图')
+            const _MutedText('还没有填写课时大纲')
           else ...[
-            _BlueprintLines(label: '场景骨架', lines: blueprint.scenes),
-            _BlueprintLines(label: '验收文案', lines: blueprint.criteria),
+            _BlueprintLines(label: '环节骨架', lines: blueprint.scenes),
+            _BlueprintLines(label: '评分细则文案', lines: blueprint.criteria),
             if (blueprint.constraints.isNotEmpty)
               _BlueprintLines(label: '约束', lines: blueprint.constraints),
           ],
@@ -378,7 +377,7 @@ class _LessonWorkspaceState extends State<LessonWorkspace> {
           const Divider(),
           const SizedBox(height: 14),
           if (widget.examples.isEmpty)
-            const _MutedText('先在课程详情创建例子版本，才能预览提示词。')
+            const _MutedText('先在课程详情创建案例版本，才能做备课预览。')
           else
             Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -387,7 +386,7 @@ class _LessonWorkspaceState extends State<LessonWorkspace> {
                   key: ValueKey('prompt-example-${_exampleVersion ?? ''}'),
                   initialValue: _exampleVersion,
                   isExpanded: true,
-                  decoration: const InputDecoration(labelText: '提示词预览：例子版本'),
+                  decoration: const InputDecoration(labelText: '备课预览：案例版本'),
                   items: [
                     for (final example in widget.examples)
                       DropdownMenuItem(
@@ -410,7 +409,7 @@ class _LessonWorkspaceState extends State<LessonWorkspace> {
                       ? null
                       : () => widget.onPreviewPrompt(_exampleVersion!),
                   icon: const Icon(Icons.preview_outlined, size: 18),
-                  label: const Text('预览提示词'),
+                  label: const Text('备课预览'),
                 ),
               ],
             ),
@@ -431,7 +430,7 @@ class _LessonWorkspaceState extends State<LessonWorkspace> {
             runSpacing: 8,
             children: [
               Text(
-                '场景 (${widget.scenes.length})',
+                '环节 (${widget.scenes.length})',
                 style: const TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.w700,
@@ -449,7 +448,7 @@ class _LessonWorkspaceState extends State<LessonWorkspace> {
                   ),
                 ),
                 icon: const Icon(Icons.add, size: 18),
-                label: const Text('新建场景'),
+                label: const Text('新建环节'),
               ),
             ],
           ),
@@ -458,7 +457,7 @@ class _LessonWorkspaceState extends State<LessonWorkspace> {
             const Padding(
               padding: EdgeInsets.symmetric(vertical: 20),
               child: Text(
-                '这个课时还没有场景',
+                '这个课时还没有环节',
                 style: TextStyle(fontSize: 14, color: StudioColors.muted),
               ),
             )
@@ -500,7 +499,7 @@ class _LessonWorkspaceState extends State<LessonWorkspace> {
             runSpacing: 8,
             children: [
               Text(
-                '验收标准 (${widget.criteria.length})',
+                '评分细则 (${widget.criteria.length})',
                 style: const TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.w700,
@@ -510,7 +509,7 @@ class _LessonWorkspaceState extends State<LessonWorkspace> {
               OutlinedButton.icon(
                 onPressed: widget.onAddCriterion,
                 icon: const Icon(Icons.add, size: 18),
-                label: const Text('新建验收标准'),
+                label: const Text('新建评分细则'),
               ),
             ],
           ),
@@ -519,7 +518,7 @@ class _LessonWorkspaceState extends State<LessonWorkspace> {
             const Padding(
               padding: EdgeInsets.symmetric(vertical: 20),
               child: Text(
-                '这个课时还没有验收标准',
+                '这个课时还没有评分细则',
                 style: TextStyle(fontSize: 14, color: StudioColors.muted),
               ),
             )
@@ -536,9 +535,9 @@ class _LessonWorkspaceState extends State<LessonWorkspace> {
                     if (i > 0) const Divider(),
                     _CriterionRow(
                       criterion: widget.criteria[i],
-                      scopeLabel: widget.criteria[i].sceneId == null
+                      scopeLabel: widget.criteria[i].sectionId == null
                           ? '课时级'
-                          : _sceneLabel(widget.criteria[i].sceneId!),
+                          : _sceneLabel(widget.criteria[i].sectionId!),
                       onMove: () => widget.onMoveCriterion(widget.criteria[i]),
                       onEdit: () => widget.onEditCriterion(widget.criteria[i]),
                       onDelete: () =>
@@ -610,7 +609,7 @@ class _LessonWorkspaceState extends State<LessonWorkspace> {
               const SizedBox(height: 12),
               const _SectionTitle('教学层'),
               const SizedBox(height: 4),
-              const _MutedText('课时需求、课时意图与课时蓝图随课时保存，供计划组装使用。'),
+              const _MutedText('课时需求、课时意图与课时大纲随课时保存，供备课使用。'),
               const SizedBox(height: 14),
               TextField(
                 key: const ValueKey('lesson-requirement-title'),
@@ -643,8 +642,8 @@ class _LessonWorkspaceState extends State<LessonWorkspace> {
                 controller: _blueprintScenes,
                 maxLines: 4,
                 decoration: const InputDecoration(
-                  labelText: '课时蓝图：场景骨架',
-                  helperText: '每行一条；槽位写「（××随例子）」',
+                  labelText: '课时大纲：环节骨架',
+                  helperText: '每行一条；槽位写「（××随案例）」',
                 ),
               ),
               const SizedBox(height: 14),
@@ -653,7 +652,7 @@ class _LessonWorkspaceState extends State<LessonWorkspace> {
                 controller: _blueprintCriteria,
                 maxLines: 4,
                 decoration: const InputDecoration(
-                  labelText: '课时蓝图：验收文案',
+                  labelText: '课时大纲：评分细则文案',
                   helperText: '每行一条',
                 ),
               ),
@@ -663,7 +662,7 @@ class _LessonWorkspaceState extends State<LessonWorkspace> {
                 controller: _blueprintConstraints,
                 maxLines: 3,
                 decoration: const InputDecoration(
-                  labelText: '课时蓝图：约束',
+                  labelText: '课时大纲：约束',
                   helperText: '每行一条，可留空',
                 ),
               ),
@@ -863,7 +862,7 @@ class _SceneChapterRow extends StatefulWidget {
   });
 
   final int index;
-  final qc.Scene scene;
+  final Section scene;
   final VoidCallback onView;
   final VoidCallback onDelete;
 
@@ -879,13 +878,13 @@ class _SceneChapterRowState extends State<_SceneChapterRow> {
     final scene = widget.scene;
     final title = scene.title?.trim().isNotEmpty == true
         ? scene.title!
-        : '(未命名场景)';
+        : '(未命名环节)';
     final body = scene.body?.trim() ?? '';
 
     final summaryParts = <String>[
       '步骤 ${scene.steps.length}',
       '分支 ${scene.choices.length}',
-      if (scene.criteria.isNotEmpty) '验收标准 ${scene.criteria.join(', ')}',
+      if (scene.rubricIds.isNotEmpty) '评分细则 ${scene.rubricIds.join(', ')}',
       if (scene.videoUrl != null && scene.videoUrl!.isNotEmpty) '含视频',
       if (scene.fallback != null) '含救援方案',
     ];
@@ -1000,7 +999,7 @@ class _CriterionRow extends StatelessWidget {
     required this.onDelete,
   });
 
-  final qc.Criterion criterion;
+  final Rubric criterion;
   final String scopeLabel;
   final VoidCallback onMove;
   final VoidCallback onEdit;

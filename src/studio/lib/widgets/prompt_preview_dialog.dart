@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../models/studio_models.dart';
 import '../theme/studio_theme.dart';
 
-/// 组装提示词预览对话框：只读查看 system / user 提示词，不调用大模型。
+/// 备课预览对话框：只读查看 system / user 提示词，不调用大模型。
 Future<void> showPromptPreviewDialog(
   BuildContext context,
   PromptPreview preview,
@@ -11,7 +11,7 @@ Future<void> showPromptPreviewDialog(
   return showDialog<void>(
     context: context,
     builder: (context) => AlertDialog(
-      title: const Text('提示词预览'),
+      title: const Text('备课预览'),
       content: SizedBox(
         width: 720,
         child: ConstrainedBox(

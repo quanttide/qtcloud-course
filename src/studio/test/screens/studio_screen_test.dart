@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:quanttide_course/quanttide_course.dart' as qc;
 import 'package:qtcloud_course_studio/models/studio_models.dart';
 import 'package:qtcloud_course_studio/screens/studio_screen.dart';
 import 'package:qtcloud_course_studio/services/course_api.dart';
@@ -18,11 +17,11 @@ class FakeCourseRepository implements CourseRepository {
   ];
   final courses = <StudioCourse>[];
   final lessons = <StudioLesson>[];
-  final scenes = <qc.Scene>[];
-  final criteria = <qc.Criterion>[];
-  CourseBlueprint? blueprint;
-  final examples = <CourseExample>[];
-  final plans = <Plan>[];
+  final scenes = <Section>[];
+  final criteria = <Rubric>[];
+  Outline? blueprint;
+  final examples = <Case>[];
+  final plans = <LessonPlan>[];
   bool failSceneSave = false;
   int _nextCourse = 2;
   int _nextLesson = 2;
@@ -48,7 +47,7 @@ class FakeCourseRepository implements CourseRepository {
       ),
     );
     scenes.add(
-      const qc.Scene(
+      const Section(
         id: 'scene-1',
         lessonId: 'less-1',
         title: '开场',
@@ -59,11 +58,11 @@ class FakeCourseRepository implements CourseRepository {
       ),
     );
     criteria.add(
-      const qc.Criterion(
+      const Rubric(
         id: 'cri-1',
         lessonId: 'less-1',
         title: '完成第一课',
-        description: '做完场景',
+        description: '做完环节',
       ),
     );
   }
@@ -119,7 +118,7 @@ class FakeCourseRepository implements CourseRepository {
       status: lesson.status,
       requirement: lesson.requirement,
       intent: lesson.intent,
-      blueprint: lesson.blueprint,
+      outline: lesson.outline,
     );
     lessons.add(created);
     return created;
@@ -138,13 +137,13 @@ class FakeCourseRepository implements CourseRepository {
   }
 
   @override
-  Future<List<qc.Scene>> listScenes(String lessonId) async =>
+  Future<List<Section>> listSections(String lessonId) async =>
       scenes.where((item) => item.lessonId == lessonId).toList();
 
   @override
-  Future<qc.Scene> createScene(qc.Scene scene) async {
+  Future<Section> createSection(Section scene) async {
     final id = 'scene-${_nextScene++}';
-    final created = qc.Scene(
+    final created = Section(
       id: id,
       lessonId: scene.lessonId,
       title: scene.title,
@@ -156,14 +155,14 @@ class FakeCourseRepository implements CourseRepository {
       verifyTip: scene.verifyTip,
       fallback: scene.fallback,
       choices: scene.choices,
-      criteria: scene.criteria,
+      rubricIds: scene.rubricIds,
     );
     scenes.add(created);
     return created;
   }
 
   @override
-  Future<qc.Scene> updateScene(qc.Scene scene) async {
+  Future<Section> updateSection(Section scene) async {
     if (failSceneSave) throw Exception('保存失败，接口 500');
     final index = scenes.indexWhere((item) => item.id == scene.id);
     scenes[index] = scene;
@@ -171,20 +170,20 @@ class FakeCourseRepository implements CourseRepository {
   }
 
   @override
-  Future<void> deleteScene(String id) async {
+  Future<void> deleteSection(String id) async {
     scenes.removeWhere((item) => item.id == id);
   }
 
   @override
-  Future<List<qc.Criterion>> listCriteria(String lessonId) async =>
+  Future<List<Rubric>> listRubrics(String lessonId) async =>
       criteria.where((item) => item.lessonId == lessonId).toList();
 
   @override
-  Future<qc.Criterion> createCriterion(qc.Criterion criterion) async {
-    final created = qc.Criterion(
+  Future<Rubric> createRubric(Rubric criterion) async {
+    final created = Rubric(
       id: 'cri-${_nextCriterion++}',
       lessonId: criterion.lessonId,
-      sceneId: criterion.sceneId,
+      sectionId: criterion.sectionId,
       title: criterion.title,
       description: criterion.description,
     );
@@ -193,37 +192,37 @@ class FakeCourseRepository implements CourseRepository {
   }
 
   @override
-  Future<qc.Criterion> updateCriterion(qc.Criterion criterion) async {
+  Future<Rubric> updateRubric(Rubric criterion) async {
     final index = criteria.indexWhere((item) => item.id == criterion.id);
     criteria[index] = criterion;
     return criterion;
   }
 
   @override
-  Future<void> deleteCriterion(String id) async {
+  Future<void> deleteRubric(String id) async {
     criteria.removeWhere((item) => item.id == id);
   }
 
   @override
-  Future<CourseBlueprint?> getCourseBlueprint(String courseId) async =>
+  Future<Outline?> getOutline(String courseId) async =>
       blueprint;
 
   @override
-  Future<CourseBlueprint> saveCourseBlueprint(
+  Future<Outline> saveOutline(
     String courseId,
-    CourseBlueprint blueprint,
+    Outline blueprint,
   ) async {
-    final saved = CourseBlueprint(id: courseId, chapters: blueprint.chapters);
+    final saved = Outline(id: courseId, chapters: blueprint.chapters);
     this.blueprint = saved;
     return saved;
   }
 
   @override
-  Future<List<CourseExample>> listExamples(String courseId) async =>
+  Future<List<Case>> listCases(String courseId) async =>
       List.of(examples);
 
   @override
-  Future<CourseExample?> getExample(String courseId, String version) async {
+  Future<Case?> getCase(String courseId, String version) async {
     for (final example in examples) {
       if (example.version == version) return example;
     }
@@ -231,12 +230,12 @@ class FakeCourseRepository implements CourseRepository {
   }
 
   @override
-  Future<CourseExample> saveExample(
+  Future<Case> saveCase(
     String courseId,
     String version,
-    CourseExample example,
+    Case example,
   ) async {
-    final saved = CourseExample(
+    final saved = Case(
       id: '$courseId:$version',
       courseId: courseId,
       version: version,
@@ -254,14 +253,14 @@ class FakeCourseRepository implements CourseRepository {
   }
 
   @override
-  Future<PromptPreview> getPromptPreview(
+  Future<PromptPreview> getPrepPreview(
     String courseId,
     String example,
     String lessonId,
   ) async => PromptPreview(system: '系统提示词', user: '用户提示词 $example $lessonId');
 
   @override
-  Future<List<Plan>> listPlans(
+  Future<List<LessonPlan>> listLessonPlans(
     String courseId, {
     String? example,
     String? scope,
@@ -274,22 +273,22 @@ class FakeCourseRepository implements CourseRepository {
       .toList();
 
   @override
-  Future<Plan> createPlan(
+  Future<LessonPlan> createLessonPlan(
     String courseId, {
     required String example,
     required String scope,
   }) async {
     final lesson = lessons.firstWhere((item) => item.courseId == courseId);
-    final plan = Plan(
+    final plan = LessonPlan(
       id: '$courseId:$example:$scope',
       courseId: courseId,
       example: example,
       scope: scope,
       lessons: [
-        PlanLesson(
+        LessonPlanLesson(
           lessonId: lesson.id ?? '',
           title: lesson.title,
-          scenes: const ['生成场景'],
+          scenes: const ['生成环节'],
           criteria: const ['生成验收'],
           checks: const PlanChecks(scenes: '1/1', criteria: '1/1'),
         ),
@@ -369,8 +368,8 @@ void main() {
     // 进入课时工作区：从右侧课时目录点击进入，三段式展示
     await tester.tap(find.text('第一课').last);
     await tester.pumpAndSettle();
-    expect(find.text('场景 (1)'), findsOneWidget);
-    expect(find.text('验收标准 (1)'), findsOneWidget);
+    expect(find.text('环节 (1)'), findsOneWidget);
+    expect(find.text('评分细则 (1)'), findsOneWidget);
     expect(find.text('开场'), findsOneWidget);
     expect(find.text('完成第一课'), findsOneWidget);
   });
@@ -472,48 +471,48 @@ void main() {
 
     expect(repository.lessons.length, 2);
     expect(find.text('第二课'), findsWidgets);
-    expect(find.text('场景 (0)'), findsOneWidget);
+    expect(find.text('环节 (0)'), findsOneWidget);
   });
 
-  testWidgets('新建、展示、编辑与删除场景与验收标准', (tester) async {
+  testWidgets('新建、展示、编辑与删除环节与评分细则', (tester) async {
     final repository = FakeCourseRepository()..seed();
     await pumpStudio(tester, repository);
     await selectCourseAndLesson(tester);
 
-    // 新建场景：分区编辑器，标题在基本信息，正文在学习内容
-    await tester.tap(find.text('新建场景'));
+    // 新建环节：分区编辑器，标题在基本信息，正文在学习内容
+    await tester.tap(find.text('新建环节'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byKey(const ValueKey('scene-title')), '新场景');
+    await tester.enterText(find.byKey(const ValueKey('scene-title')), '新环节');
     await tester.tap(find.byKey(const ValueKey('scene-tab-1')));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const ValueKey('scene-body')), '新正文');
-    await tester.tap(find.text('保存场景'));
+    await tester.tap(find.text('保存环节'));
     await tester.pumpAndSettle();
     await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
     expect(repository.scenes.length, 2);
 
-    // 保存后进入场景展示页
+    // 保存后进入环节展示页
     expect(find.byKey(const ValueKey('scene-view-title')), findsOneWidget);
-    expect(find.text('新场景'), findsOneWidget);
+    expect(find.text('新环节'), findsOneWidget);
     expect(find.text('新正文'), findsOneWidget);
 
     // 从展示页进入编辑
     await openSceneEditorFromView(tester);
-    await tester.enterText(find.byKey(const ValueKey('scene-title')), '改后的场景');
-    await tester.tap(find.text('保存场景'));
+    await tester.enterText(find.byKey(const ValueKey('scene-title')), '改后的环节');
+    await tester.tap(find.text('保存环节'));
     await tester.pumpAndSettle();
     await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
-    expect(repository.scenes.any((s) => s.title == '改后的场景'), isTrue);
-    expect(find.text('改后的场景'), findsOneWidget);
+    expect(repository.scenes.any((s) => s.title == '改后的环节'), isTrue);
+    expect(find.text('改后的环节'), findsOneWidget);
 
-    // 返回课时工作区，新建验收标准
+    // 返回课时工作区，新建评分细则
     await tester.tap(find.byKey(const ValueKey('scene-view-back')));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('新建验收标准'));
+    await tester.ensureVisible(find.text('新建评分细则'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('新建验收标准'));
+    await tester.tap(find.text('新建评分细则'));
     await tester.pumpAndSettle();
     await tester.enterText(
       find.byKey(const ValueKey('criterion-title')),
@@ -523,12 +522,12 @@ void main() {
       find.byKey(const ValueKey('criterion-description')),
       '新判定规则',
     );
-    await tester.tap(find.text('保存验收标准'));
+    await tester.tap(find.text('保存评分细则'));
     await tester.pumpAndSettle();
     expect(repository.criteria.length, 2);
     expect(find.text('新标准'), findsOneWidget);
 
-    // 从场景展示页删除场景（带确认）
+    // 从环节展示页删除环节（带确认）
     await openSceneView(tester);
     await tester.tap(find.byKey(const ValueKey('scene-view-delete')));
     await tester.pumpAndSettle();
@@ -536,24 +535,24 @@ void main() {
     await tester.tap(find.text('确认删除'));
     await tester.pumpAndSettle();
     expect(repository.scenes.length, 1);
-    expect(find.text('场景 (1)'), findsOneWidget);
+    expect(find.text('环节 (1)'), findsOneWidget);
   });
 
-  testWidgets('场景编辑器分五组字段，分区切换保留输入并验收关联多选', (tester) async {
+  testWidgets('环节编辑器分五组字段，分区切换保留输入并评分细则关联多选', (tester) async {
     final repository = FakeCourseRepository()..seed();
     await pumpStudio(tester, repository);
     await selectCourseAndLesson(tester);
 
-    await tester.tap(find.text('新建场景'));
+    await tester.tap(find.text('新建环节'));
     await tester.pumpAndSettle();
-    for (final section in ['基本信息', '学习内容', '学习过程', '学习支持', '验收关联']) {
+    for (final section in ['基本信息', '学习内容', '学习过程', '学习支持', '评分细则关联']) {
       expect(find.text(section), findsOneWidget);
     }
     expect(find.byKey(const ValueKey('scene-title')), findsOneWidget);
     expect(find.byKey(const ValueKey('scene-body')), findsNothing);
     expect(find.text('已关联 0 项'), findsNothing);
 
-    await tester.enterText(find.byKey(const ValueKey('scene-title')), '分区场景');
+    await tester.enterText(find.byKey(const ValueKey('scene-title')), '分区环节');
     await tester.pumpAndSettle();
     expect(find.text('未保存修改'), findsOneWidget);
 
@@ -570,7 +569,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.enterText(find.widgetWithText(TextField, '步骤内容'), '第一步');
 
-    // 验收关联
+    // 评分细则关联
     await tester.tap(find.byKey(const ValueKey('scene-tab-4')));
     await tester.pumpAndSettle();
     expect(find.text('已关联 0 项'), findsOneWidget);
@@ -584,18 +583,18 @@ void main() {
     final titleField = tester.widget<TextField>(
       find.byKey(const ValueKey('scene-title')),
     );
-    expect(titleField.controller?.text, '分区场景');
-    await tester.tap(find.text('保存场景'));
+    expect(titleField.controller?.text, '分区环节');
+    await tester.tap(find.text('保存环节'));
     await tester.pumpAndSettle();
 
     expect(repository.scenes.length, 2);
     final saved = repository.scenes.last;
     expect(saved.body, '分区正文');
     expect(saved.steps.single.content, '第一步');
-    expect(saved.criteria, ['cri-1']);
+    expect(saved.rubricIds, ['cri-1']);
   });
 
-  testWidgets('场景有未保存修改时切换分区保留输入，取消先提示', (tester) async {
+  testWidgets('环节有未保存修改时切换分区保留输入，取消先提示', (tester) async {
     final repository = FakeCourseRepository()..seed();
     await pumpStudio(tester, repository);
     await selectCourseAndLesson(tester);
@@ -621,18 +620,18 @@ void main() {
     expect(find.text('有未保存的修改'), findsOneWidget);
     await tester.tap(find.text('留在此处'));
     await tester.pumpAndSettle();
-    expect(find.text('编辑场景 / 开场'), findsOneWidget);
+    expect(find.text('编辑环节 / 开场'), findsOneWidget);
 
     await tester.tap(find.text('取消'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('丢弃修改继续'));
     await tester.pumpAndSettle();
-    // 回到场景展示页
+    // 回到环节展示页
     expect(find.byKey(const ValueKey('scene-view-title')), findsOneWidget);
     expect(repository.scenes.first.title, '开场');
   });
 
-  testWidgets('场景保存失败保留输入并留在工作区', (tester) async {
+  testWidgets('环节保存失败保留输入并留在工作区', (tester) async {
     final repository = FakeCourseRepository()..seed();
     repository.failSceneSave = true;
     await pumpStudio(tester, repository);
@@ -641,7 +640,7 @@ void main() {
     await openSceneView(tester);
     await openSceneEditorFromView(tester);
     await tester.enterText(find.byKey(const ValueKey('scene-title')), '改不动');
-    await tester.tap(find.text('保存场景'));
+    await tester.tap(find.text('保存环节'));
     await tester.pumpAndSettle();
 
     expect(find.textContaining('保存失败'), findsOneWidget);
@@ -649,10 +648,10 @@ void main() {
       find.byKey(const ValueKey('scene-title')),
     );
     expect(titleField.controller?.text, '改不动');
-    expect(find.text('保存场景'), findsOneWidget);
+    expect(find.text('保存环节'), findsOneWidget);
   });
 
-  testWidgets('验收标准移动归属只改归属', (tester) async {
+  testWidgets('评分细则移动归属只改归属', (tester) async {
     final repository = FakeCourseRepository()..seed();
     await pumpStudio(tester, repository);
     await selectCourseAndLesson(tester);
@@ -664,13 +663,13 @@ void main() {
     expect(find.textContaining('移动只改归属，不改标准 ID 与已有引用'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('criterion-move-target')));
     await tester.pumpAndSettle();
-    await tester.tap(find.textContaining('场景：开场').last);
+    await tester.tap(find.textContaining('环节：开场').last);
     await tester.pumpAndSettle();
     await tester.tap(find.text('保存归属'));
     await tester.pumpAndSettle();
 
     final moved = repository.criteria.first;
-    expect(moved.sceneId, 'scene-1');
+    expect(moved.sectionId, 'scene-1');
     expect(moved.id, 'cri-1');
   });
 
@@ -697,11 +696,11 @@ void main() {
     await pumpStudio(tester, repository);
     await selectCourseAndLesson(tester);
 
-    expect(find.text('场景 (1)'), findsOneWidget);
+    expect(find.text('环节 (1)'), findsOneWidget);
     await tester.tap(find.byTooltip('刷新'));
     await tester.pumpAndSettle();
 
-    expect(find.text('场景 (1)'), findsOneWidget);
+    expect(find.text('环节 (1)'), findsOneWidget);
     expect(find.text('开场'), findsOneWidget);
   });
 
@@ -728,14 +727,14 @@ void main() {
 
     // 抽屉关闭，主区进入课时工作区且标题处能看到当前课程与课时
     expect(find.text('新建课时'), findsNothing);
-    expect(find.text('场景 (1)'), findsOneWidget);
+    expect(find.text('环节 (1)'), findsOneWidget);
     expect(
       tester.widget<Text>(find.byKey(const ValueKey('main-breadcrumb'))).data,
       '生产实习 / 第一课',
     );
   });
 
-  testWidgets('窄窗 600px：课程首页、课程详情、课时工作区与场景编辑器均无溢出', (tester) async {
+  testWidgets('窄窗 600px：课程首页、课程详情、课时工作区与环节编辑器均无溢出', (tester) async {
     final repository = FakeCourseRepository()..seed();
     await pumpStudio(tester, repository, size: const Size(600, 900));
 
@@ -746,9 +745,9 @@ void main() {
 
     await tester.tap(find.text('第一课'));
     await tester.pumpAndSettle();
-    expect(find.text('场景 (1)'), findsOneWidget);
+    expect(find.text('环节 (1)'), findsOneWidget);
 
-    await tester.tap(find.text('新建场景'));
+    await tester.tap(find.text('新建环节'));
     await tester.pumpAndSettle();
     expect(find.text('基本信息'), findsOneWidget);
 
@@ -758,41 +757,41 @@ void main() {
     expect(find.byKey(const ValueKey('scene-view-title')), findsOneWidget);
   });
 
-  testWidgets('场景编辑器校验：标题为空、分支半填、救援方案未填完整均就地报错', (tester) async {
+  testWidgets('环节编辑器校验：标题为空、分支半填、救援方案未填完整均就地报错', (tester) async {
     final repository = FakeCourseRepository()..seed();
     await pumpStudio(tester, repository);
     await selectCourseAndLesson(tester);
 
-    await tester.tap(find.text('新建场景'));
+    await tester.tap(find.text('新建环节'));
     await tester.pumpAndSettle();
 
     // 标题为空（校验失败自动留在基本信息分区）
-    await tester.tap(find.text('保存场景'));
+    await tester.tap(find.text('保存环节'));
     await tester.pumpAndSettle();
-    expect(find.text('场景标题不能为空'), findsOneWidget);
+    expect(find.text('环节标题不能为空'), findsOneWidget);
     expect(find.byKey(const ValueKey('scene-title')), findsOneWidget);
 
     // 分支只填一半（切到学习过程分区）
-    await tester.enterText(find.byKey(const ValueKey('scene-title')), '测试场景');
+    await tester.enterText(find.byKey(const ValueKey('scene-title')), '测试环节');
     await tester.tap(find.byKey(const ValueKey('scene-tab-2')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('添加分支'));
     await tester.pumpAndSettle();
     await tester.enterText(find.widgetWithText(TextField, '分支标签'), '继续');
-    await tester.tap(find.text('保存场景'));
+    await tester.tap(find.text('保存环节'));
     await tester.pumpAndSettle();
-    expect(find.text('分支选项的标签与跳转场景 ID 都要填写'), findsOneWidget);
+    expect(find.text('分支选项的标签与跳转环节 ID 都要填写'), findsOneWidget);
 
     // 启用救援方案但未填完整（切到学习支持分区）
     await tester.enterText(
-      find.widgetWithText(TextField, '跳转场景 ID'),
+      find.widgetWithText(TextField, '跳转环节 ID'),
       'scene-1',
     );
     await tester.tap(find.byKey(const ValueKey('scene-tab-3')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('启用救援方案'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('保存场景'));
+    await tester.tap(find.text('保存环节'));
     await tester.pumpAndSettle();
     expect(find.text('启用救援方案时，卡住的情形与处置办法都要填写'), findsOneWidget);
   });
@@ -854,10 +853,10 @@ void main() {
     expect(repository.courses.first.intent.last.content, '新增意图');
   });
 
-  testWidgets('课时教学层随课时保存，并可预览提示词', (tester) async {
+  testWidgets('课时教学层随课时保存，并可备课预览', (tester) async {
     final repository = FakeCourseRepository()..seed();
     repository.examples.add(
-      const CourseExample(
+      const Case(
         id: 'cour-1:storefront',
         courseId: 'cour-1',
         version: 'storefront',
@@ -885,7 +884,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.enterText(
       find.byKey(const ValueKey('lesson-blueprint-scenes')),
-      '场景A\n场景B',
+      '环节A\n环节B',
     );
     await tester.ensureVisible(find.text('保存课时'));
     await tester.pumpAndSettle();
@@ -894,7 +893,7 @@ void main() {
 
     final saved = repository.lessons.first;
     expect(saved.requirement?.content, '课时需求正文');
-    expect(saved.blueprint?.scenes, ['场景A', '场景B']);
+    expect(saved.blueprint?.scenes, ['环节A', '环节B']);
     // 保存后回到展示态，教学层直接可见
     expect(find.byKey(const ValueKey('lesson-title')), findsNothing);
     expect(find.text('课时需求正文'), findsOneWidget);
@@ -905,27 +904,27 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('lesson-preview-prompt')));
     await tester.pumpAndSettle();
-    expect(find.text('提示词预览'), findsOneWidget);
+    expect(find.text('备课预览'), findsWidgets);
     expect(find.text('用户提示词 storefront less-1'), findsOneWidget);
   });
 
-  testWidgets('场景展示页完整呈现场景内容，并可从展示页进入编辑', (tester) async {
+  testWidgets('环节展示页完整呈现环节内容，并可从展示页进入编辑', (tester) async {
     final repository = FakeCourseRepository()..seed();
-    repository.scenes[0] = const qc.Scene(
+    repository.scenes[0] = const Section(
       id: 'scene-1',
       lessonId: 'less-1',
       title: '开场',
       slug: 'open',
-      body: '场景正文',
+      body: '环节正文',
       sortOrder: 1,
-      steps: [qc.Step(order: 1, content: '第一步')],
-      choices: [qc.Choice(label: '继续', targetSceneId: 'scene-2')],
+      steps: [SectionStep(order: 1, content: '第一步')],
+      choices: [SectionChoice(label: '继续', targetSectionId: 'scene-2')],
       verifyTip: '确认完成',
-      fallback: qc.Fallback(title: '卡住', description: '求助'),
-      criteria: ['cri-1'],
+      fallback: SectionFallback(title: '卡住', description: '求助'),
+      rubricIds: ['cri-1'],
     );
     repository.scenes.add(
-      const qc.Scene(
+      const Section(
         id: 'scene-2',
         lessonId: 'less-1',
         title: '第二幕',
@@ -941,8 +940,8 @@ void main() {
     expect(find.text('学习内容'), findsOneWidget);
     expect(find.text('学习过程'), findsOneWidget);
     expect(find.text('学习支持'), findsOneWidget);
-    expect(find.text('验收关联'), findsOneWidget);
-    expect(find.text('场景正文'), findsOneWidget);
+    expect(find.text('评分细则关联'), findsOneWidget);
+    expect(find.text('环节正文'), findsOneWidget);
     expect(find.text('第一步'), findsOneWidget);
     expect(find.text('继续'), findsOneWidget);
     expect(find.textContaining('第二幕'), findsWidgets);
@@ -950,14 +949,14 @@ void main() {
     expect(find.text('卡住'), findsOneWidget);
     expect(find.text('求助'), findsOneWidget);
     expect(find.text('完成第一课'), findsOneWidget);
-    expect(find.text('做完场景'), findsOneWidget);
+    expect(find.text('做完环节'), findsOneWidget);
 
     await openSceneEditorFromView(tester);
-    expect(find.text('编辑场景 / 开场'), findsOneWidget);
+    expect(find.text('编辑环节 / 开场'), findsOneWidget);
     expect(find.byKey(const ValueKey('scene-tab-0')), findsOneWidget);
   });
 
-  testWidgets('课程蓝图、例子版本与计划组装走新接口', (tester) async {
+  testWidgets('课程大纲、案例版本与备课走新接口', (tester) async {
     final repository = FakeCourseRepository()..seed();
     await pumpStudio(tester, repository);
     await tester.tap(find.text('生产实习'));
@@ -974,7 +973,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('第一课（less-1）').last);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('保存蓝图'));
+    await tester.tap(find.text('保存大纲'));
     await tester.pumpAndSettle();
     expect(repository.blueprint?.chapters.single.lessons, ['less-1']);
 
@@ -998,7 +997,7 @@ void main() {
       find.byKey(const ValueKey('example-less-1-fills')),
       '壳＝城市地图',
     );
-    await tester.tap(find.text('保存例子'));
+    await tester.tap(find.text('保存案例'));
     await tester.pumpAndSettle();
     expect(repository.examples.single.version, 'storefront');
 
@@ -1007,6 +1006,6 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('generate-plan')));
     await tester.pumpAndSettle();
     expect(repository.plans.single.scope, 'all');
-    expect(find.textContaining('场景 1/1 · 验收标准 1/1'), findsOneWidget);
+    expect(find.textContaining('环节 1/1 · 评分细则 1/1'), findsOneWidget);
   });
 }
