@@ -2,6 +2,20 @@
 
 ## [Unreleased]
 
+## [0.3.1-alpha.4] - 2026-12-31
+
+### Added
+
+- 评分细则 `Rubric`（原 `Criterion` 新名；`Rubric = Criterion` 别名并存到收口）；`Criterion.Points`（`json:"points,omitempty"`，缺省保留、不强制）
+- 环节侧评分细则引用 `Scene.RubricIDs`（`json:"rubricIds,omitempty"`）
+- 评分细则路由 `GET /rubrics`、`GET / PUT / DELETE /rubrics/{id}`、`GET / POST /lessons/{lessonId}/rubrics`、`GET / POST /sections/{sectionId}/rubrics`，与 `/criteria` 路由同 `CriterionStore` 同存储（表 `cri` 复用）
+
+### Changed
+
+- `rubricIds` ↔ `criteria` 双读双写（`NormalizeScene`，只补缺的一侧、不改写已给的字段）；环节级评分细则创建 / 删除时两端引用一起回填 / 清掉
+- 归属规则不变：课时级（无 `sceneId` / `sectionId`）为总评，环节级为分项；移动归属只改 `sceneId` / `sectionId`
+- 单测与集成：`domain_test.go`、`criterion_test.go` 补评分细则 CRUD、`points` 可空与有值、归属移动、级联删除断言
+
 ## [0.3.1-alpha.3] - 2026-12-31
 
 ### Added

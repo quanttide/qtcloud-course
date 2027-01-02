@@ -78,6 +78,11 @@ func setupMuxWithBlueprint() (*http.ServeMux, *store.CourseStore, *store.LessonS
 	mux.HandleFunc("POST /lessons/{lessonId}/criteria", crith.CreateByLesson)
 	mux.HandleFunc("PUT /criteria/{id}", crith.Update)
 	mux.HandleFunc("DELETE /criteria/{id}", crith.Delete)
+	// Rubric（评分细则，Criterion 新名）
+	mux.HandleFunc("GET /lessons/{lessonId}/rubrics", crith.ListRubricsByLesson)
+	mux.HandleFunc("POST /lessons/{lessonId}/rubrics", crith.CreateRubricByLesson)
+	mux.HandleFunc("POST /sections/{sectionId}/rubrics", crith.CreateRubricBySection)
+	mux.HandleFunc("GET /sections/{sectionId}/rubrics", crith.ListRubricsBySection)
 	// Blueprint（课时顺序的正本）
 	mux.HandleFunc("GET /courses/{courseId}/blueprint", bph.Get)
 	mux.HandleFunc("PUT /courses/{courseId}/blueprint", bph.Put)

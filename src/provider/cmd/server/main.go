@@ -215,6 +215,16 @@ func buildMux(auth *identity.Client, ch *handler.CourseHandler, crh *handler.Cou
 	mux.HandleFunc(http.MethodGet+" "+domain.RouteSceneCriteria, crith.ListByScene)
 	mux.HandleFunc(http.MethodPost+" "+domain.RouteSceneCriteria, admin(crith.CreateByScene))
 
+	// Rubric（评分细则，Criterion 新名；与 /criteria 同存储）
+	mux.HandleFunc(http.MethodGet+" /rubrics", crith.ListAllRubrics)
+	mux.HandleFunc(http.MethodGet+" /rubrics/{id}", crith.GetRubric)
+	mux.HandleFunc(http.MethodPut+" /rubrics/{id}", admin(crith.UpdateRubric))
+	mux.HandleFunc(http.MethodDelete+" /rubrics/{id}", admin(crith.DeleteRubric))
+	mux.HandleFunc(http.MethodGet+" /lessons/{lessonId}/rubrics", crith.ListRubricsByLesson)
+	mux.HandleFunc(http.MethodPost+" /lessons/{lessonId}/rubrics", admin(crith.CreateRubricByLesson))
+	mux.HandleFunc(http.MethodGet+" /sections/{sectionId}/rubrics", crith.ListRubricsBySection)
+	mux.HandleFunc(http.MethodPost+" /sections/{sectionId}/rubrics", admin(crith.CreateRubricBySection))
+
 	// Blueprint / Example / Plan（方案组装：蓝图 + 例子 → 计划）
 	mux.HandleFunc(http.MethodGet+" /courses/{courseId}/blueprint", bph.Get)
 	mux.HandleFunc(http.MethodPut+" /courses/{courseId}/blueprint", admin(bph.Put))

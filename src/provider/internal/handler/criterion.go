@@ -101,11 +101,12 @@ func (h *CriterionHandler) create(w http.ResponseWriter, r *http.Request, lesson
 	c.SceneID = sceneID
 	domain.NormalizeCriterion(&c)
 	created := h.store.Create(&c)
-	// 回填场景侧的 criteria 引用：Criterion 指向归属，场景也要指回标准（引用两端闭合）。
+	// 回填场景侧的 criteria / rubricIds 引用：Criterion 指向归属，场景也要指回标准（引用两端闭合）。
 	// 课时侧的验收标准按 lessonId 现查现得，不再在课时上存副本。
 	if sceneID != "" {
 		if scene, ok := h.sceneStore.Get(sceneID); ok {
 			scene.Criteria = appendUnique(scene.Criteria, created.ID)
+			scene.RubricIDs = appendUnique(scene.RubricIDs, created.ID)
 			h.sceneStore.Update(scene)
 		}
 	}
@@ -214,10 +215,11 @@ func (h *CriterionHandler) Delete(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, `{"error":"criterion not found"}`, http.StatusNotFound)
 		return
 	}
-	// 引用两端闭合：场景侧的 criteria 引用随标准删除一起清掉。
+	// 引用两端闭合：场景侧的 criteria / rubricIds 引用随标准删除一起清掉。
 	if c.SceneID != "" {
 		if scene, ok := h.sceneStore.Get(c.SceneID); ok {
 			scene.Criteria = removeID(scene.Criteria, id)
+			scene.RubricIDs = removeID(scene.RubricIDs, id)
 			h.sceneStore.Update(scene)
 		}
 	}
@@ -233,4 +235,51 @@ func removeID(ids []string, target string) []string {
 		}
 	}
 	return out
+}
+
+// —— 评分细则 Rubric（Criterion 的新名；与 /criteria 同存储、同响应）——
+
+// ListAllRubrics GET /rubrics（与 /criteria 同存储）。
+func (h *CriterionHandler) ListAllRubrics(w http.ResponseWriter, r *http.Request) { h.ListAll(w, r) }
+
+// GetRubric GET /rubrics/{id}（与 /criteria/{id} 同存储）。
+func (h *CriterionHandler) GetRubric(w http.ResponseWriter, r *http.Request) { h.Get(w, r) }
+
+// UpdateRubric PUT /rubrics/{id}（与 /criteria/{id} 同存储）。
+func (h *CriterionHandler) UpdateRubric(w http.ResponseWriter, r *http.Request) { h.Update(w, r) }
+
+// DeleteRubric DELETE /rubrics/{id}（与 /criteria/{id} 同存储）。
+func (h *CriterionHandler) DeleteRubric(w http.ResponseWriter, r *http.Request) { h.Delete(w, r) }
+
+// ListRubricsByLesson GET /lessons/{lessonId}/rubrics（与 /lessons/{id}/criteria 同存储）。
+func (h *CriterionHandler) ListRubricsByLesson(w http.ResponseWriter, r *http.Request) {
+	h.ListByLesson(w, r)
+}
+
+// CreateRubricByLesson POST /lessons/{lessonId}/rubrics（与 /lessons/{id}/criteria 同存储）。
+func (h *CriterionHandler) CreateRubricByLesson(w http.ResponseWriter, r *http.Request) {
+	h.CreateByLesson(w, r)
+}
+
+// ListRubricsBySection GET /sections/{sectionId}/rubrics（与 /scenes/{id}/criteria 同存储）。
+func (h *CriterionHandler) ListRubricsBySection(w http.ResponseWriter, r *http.Request) {
+	sectionID := r.PathValue("sectionId")
+	out := h.store.ListWhere("sceneId", sectionID)
+	if out == nil {
+		out = []*domain.Criterion{}
+	}
+	setETag(w, h.store.ETag())
+	writeJSON(w, http.StatusOK, normalizeCriterionCopies(out))
+}
+
+// CreateRubricBySection POST /sections/{sectionId}/rubrics（与 /scenes/{id}/criteria 同存储）：
+// 自动回填所属课时。
+func (h *CriterionHandler) CreateRubricBySection(w http.ResponseWriter, r *http.Request) {
+	sectionID := r.PathValue("sectionId")
+	sc, ok := h.sceneStore.Get(sectionID)
+	if !ok {
+		http.Error(w, `{"error":"section not found"}`, http.StatusNotFound)
+		return
+	}
+	h.create(w, r, sc.LessonID, sc.ID)
 }

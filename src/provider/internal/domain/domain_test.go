@@ -250,3 +250,39 @@ func TestNormalizeCriterion_DualSection(t *testing.T) {
 		t.Errorf("criterion dual normalize failed: %+v", c2)
 	}
 }
+
+// 评分细则 Rubric（Criterion 新名）：别名同体、points 可空与有值。
+func TestRubric_Points(t *testing.T) {
+	var r Rubric = Criterion{ID: "cri-1", LessonID: "less-1", Title: "需求成立", Description: "写清验收口径"}
+	b, _ := json.Marshal(r)
+	if strings.Contains(string(b), `"points"`) {
+		t.Fatalf("points should be omitted when nil: %s", b)
+	}
+	pts := 20
+	r.Points = &pts
+	b, _ = json.Marshal(r)
+	var got Rubric
+	json.Unmarshal(b, &got)
+	if got.Points == nil || *got.Points != 20 || got.Title != "需求成立" {
+		t.Fatalf("rubric roundtrip = %+v", got)
+	}
+}
+
+// 环节评分细则引用：criteria ↔ rubricIds 双写，只补缺的一侧。
+func TestNormalizeScene_DualRubricIDs(t *testing.T) {
+	old := &Scene{Criteria: []string{"cri-1"}}
+	NormalizeScene(old)
+	if len(old.RubricIDs) != 1 || old.RubricIDs[0] != "cri-1" {
+		t.Errorf("criteria -> rubricIds failed: %+v", old)
+	}
+	cur := &Scene{RubricIDs: []string{"cri-2"}}
+	NormalizeScene(cur)
+	if len(cur.Criteria) != 1 || cur.Criteria[0] != "cri-2" {
+		t.Errorf("rubricIds -> criteria failed: %+v", cur)
+	}
+	both := &Scene{Criteria: []string{"cri-3"}, RubricIDs: []string{"cri-4"}}
+	NormalizeScene(both)
+	if both.Criteria[0] != "cri-3" || both.RubricIDs[0] != "cri-4" {
+		t.Errorf("existing values should not be rewritten: %+v", both)
+	}
+}

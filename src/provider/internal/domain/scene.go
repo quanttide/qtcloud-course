@@ -2,7 +2,8 @@ package domain
 
 // 场景与验收标准是课程云自己的领域类型（原先复用 quanttide-course-toolkit 的 Go 包，
 // 现改由本包定义，改名与字段调整不再依赖跨仓发版）。
-// 场景的新名是「环节 Section」：兼容期 Section 与 Scene 并存、双读双写，收口后删旧名。
+// 场景的新名是「环节 Section」、验收标准的新名是「评分细则 Rubric」：
+// 兼容期新旧并存、双读双写，收口后删旧名。
 
 // Scene 是课时里的一段内容，互动课时的基本单元；新名 Section（环节）。
 //
@@ -23,6 +24,8 @@ type Scene struct {
 	// Criteria 引用本场景完成的验收标准（每步判定——与课时级同构，
 	// 课时总验收 = 场景全过 + 跨场景约束）。
 	Criteria []string `json:"criteria,omitempty"`
+	// RubricIDs 是 Criteria 的新名（评分细则）；双读双写见 NormalizeScene。
+	RubricIDs []string `json:"rubricIds,omitempty"`
 }
 
 // Section 是 Scene 的新名（环节）；兼容期两者是同一类型，收口后删 Scene。
@@ -38,7 +41,12 @@ type Criterion struct {
 	SectionID   string `json:"sectionId,omitempty"` // 所属环节（新名，与 sceneId 同义）
 	Title       string `json:"title"`               // 标准名称（人类可读，用于展示与检索）
 	Description string `json:"description"`         // 判定规则（什么算做对）
+	// Points 是评分细则的分值；缺省保留、不强制（nil 表示未设分值）。
+	Points *int `json:"points,omitempty"`
 }
+
+// Rubric 是 Criterion 的新名（评分细则）；兼容期两者是同一类型，收口后删 Criterion。
+type Rubric = Criterion
 
 // Fallback 是场景做不下去时的救援方案：什么情况、怎么救。
 type Fallback struct {
@@ -61,7 +69,7 @@ type Choice struct {
 }
 
 // NormalizeScene 归一化场景实体与旧字段：每个分支选项的 targetSectionId ↔ targetSceneId 双写，
-// 只补缺的一侧、不改写已给的字段。
+// 评分细则引用 rubricIds ↔ criteria 双写，只补缺的一侧、不改写已给的字段。
 func NormalizeScene(sc *Scene) {
 	if sc == nil {
 		return
@@ -74,6 +82,12 @@ func NormalizeScene(sc *Scene) {
 		if ch.TargetSceneID == "" && ch.TargetSectionID != "" {
 			ch.TargetSceneID = ch.TargetSectionID
 		}
+	}
+	if len(sc.RubricIDs) == 0 && len(sc.Criteria) > 0 {
+		sc.RubricIDs = append([]string(nil), sc.Criteria...)
+	}
+	if len(sc.Criteria) == 0 && len(sc.RubricIDs) > 0 {
+		sc.Criteria = append([]string(nil), sc.RubricIDs...)
 	}
 }
 
