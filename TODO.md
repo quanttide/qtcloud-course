@@ -41,12 +41,13 @@
 
 ### provider 0.3.1-alpha.4 — 评分细则 rubric
 
-- [ ] `internal/domain/course.go`：`Rubric = course.Rubric` 别名与 `Criterion` 并存
-- [ ] `internal/handler/criterion.go`：加 `/rubrics`（全局清单）、`/rubrics/{id}`（GET / PUT / DELETE）、`/lessons/{id}/rubrics`、`/sections/{id}/rubrics`，与旧 `/criteria` 子路由同存储（表 `cri` / `criteria` 复用）
-- [ ] 写入 / 读取：`rubricIds` ↔ 环节的 `criteria` 双写；`points` 缺省保留、不强制
-- [ ] 归属规则不变：课时级（无 `sceneId` / `sectionId`）为总评，环节级为分项；移动归属只改 `sceneId` / `sectionId`
-- [ ] 测试：评分细则 CRUD、`points` 可空与有值、归属移动、级联删除（删课程 / 课时）断言；`go test ./... -count=1 -cover` 过
-- [ ] 出口：部署后回读 `/rubrics`、`/lessons/{id}/rubrics`、`/sections/{id}/rubrics` 与旧 `/criteria` 等价
+- [x] `internal/domain/scene.go`：`Rubric = Criterion` 别名与 `Criterion` 并存（与 `Section = Scene` 同处定义）
+- [x] `internal/handler/criterion.go`：加 `/rubrics`（全局清单）、`/rubrics/{id}`（GET / PUT / DELETE）、`/lessons/{id}/rubrics`、`/sections/{id}/rubrics`，与旧 `/criteria` 子路由同存储（表 `cri` / `criteria` 复用）
+- [x] 写入 / 读取：`rubricIds` ↔ 环节的 `criteria` 双写；`points` 缺省保留、不强制
+- [x] 归属规则不变：课时级（无 `sceneId` / `sectionId`）为总评，环节级为分项；移动归属只改 `sceneId` / `sectionId`
+- [x] 测试：评分细则 CRUD、`points` 可空与有值、归属移动、级联删除（删课程 / 课时）断言；`go test ./... -count=1 -cover` 过
+- [x] 出口：部署后回读 `/rubrics`、`/lessons/{id}/rubrics`、`/sections/{id}/rubrics` 与旧 `/criteria` 等价
+- [x] 出口（2026-12-31 部署回读）：Deploy Provider run `53278531789` success；FC 直连回读 `/rubrics` 与 `/criteria` 均 200 且 424 条逐条相等（`/lessons/advanced-econometrics-00-workflow/rubrics` 4 条、`/sections/advanced-econometrics-00-repro-dir/rubrics` 1 条）；公网 `api.quanttide.com/qtcloud-course/rubrics` 仍 404，待网关补登 8 条 rubric 路由
 
 ### provider 0.3.1-alpha.5 — 案例 case 与教案 lessonPlan
 
