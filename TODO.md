@@ -69,9 +69,10 @@
 
 ### provider 0.3.1-beta.1 — 生产数据核对
 
-- [ ] 部署后回读生产桶：`courses` / `lessons` 快照含 `goal` / `outline` / `blueprint`，`sections` / `rubrics` / `cases` / `plans` 新旧字段齐全
-- [ ] 逐条回读：`/courses`、`/courses/{id}/outline`、`/lessons/{id}/sections`、`/lessons/{id}/rubrics`、`/courses/{id}/cases`、`/courses/{id}/lesson-plans` 200 且新词字段存在；旧字段行为不变
-- [ ] 出口：生产核对通过；交用户定版再进 rc（可跳，须用户明示）
+- [x] 部署后回读生产桶：`courses` / `lessons` 快照含 `goal` / `outline` / `blueprint`，`sections` / `rubrics` / `cases` / `plans` 新旧字段齐全
+- [x] 逐条回读：`/courses`、`/courses/{id}/outline`、`/lessons/{id}/sections`、`/lessons/{id}/rubrics`、`/courses/{id}/cases`、`/courses/{id}/lesson-plans` 200 且新词字段存在；旧字段行为不变
+- [x] 出口：生产核对通过；交用户定版再进 rc（可跳，须用户明示）
+- [x] 出口（2026-12-31 生产回读）：FC 直连全量核对通过 —— `/courses` 18 门：4 门带 `goal` 且与旧 `requirement` / `intent` 并存，14 门两项皆无（未填）；`/lessons` 99 条：59 条 `outline` 与 `blueprint` 并存（40 条大纲未填），57 条 `goal` 与旧字段并存（42 条目标未填）；54 个课时共 272 个环节，其中 51 个带引用且 `rubricIds` 与 `criteria` 全等，0 处不一致（生产无 `choices` 数据）；`/rubrics` 与 `/criteria` 均 424 条全等，0 条 `sceneId` ≠ `sectionId`（51 条环节级）；`/courses/advanced-econometrics/outline` 9 章与 `/blueprint` 相等；`vibe-coding` 的 `/cases` 2 条、`/lesson-plans` 3 条与 `/examples`、`/plans` 相等
 
 ### provider 0.3.1-rc.1 — 终验与发布前回读
 
